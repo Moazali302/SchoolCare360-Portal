@@ -119,7 +119,11 @@
                   </span>
                 </td>
                 <td class="student-listing__actions-cell">
-                  <span class="student-listing__row-action" aria-hidden="true">⋮</span>
+                  <button type="button" class="student-listing__row-action" [matMenuTriggerFor]="menu"
+                    [attr.aria-label]="'Actions for ' + studentName(student)">⋮</button>
+                  <mat-menu #menu="matMenu" xPosition="before" class="app-action-menu-panel">
+                    <a mat-menu-item [routerLink]="['/admin/students', student.id]">View detail</a>
+                  </mat-menu>
                 </td>
               </tr>
             }

@@ -277,7 +277,20 @@
 
   &__actions-heading,
   &__actions-cell { width: 30px; text-align: center !important; }
-  &__row-action { color: #526687; font-size: 17px; line-height: 1; }
+  &__row-action {
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #526687;
+    font-size: 17px;
+    line-height: 1;
+    cursor: pointer;
+
+    &:hover { background: #f1f5fb; }
+    &:focus-visible { outline: 3px solid rgb(16 30 90 / 22%); }
+  }
 
   &__pagination {
     display: flex;

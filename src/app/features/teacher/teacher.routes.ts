@@ -3,12 +3,16 @@ import { TeacherDashboardComponent } from './pages/dashboard/teacher-dashboard.c
 import { TeacherClassesComponent } from './pages/classes/teacher-classes.component';
 import { TeacherAttendanceComponent } from './pages/attendance/teacher-attendance.component';
 import { TeacherExamsComponent } from './pages/exams/teacher-exams.component';
+import { TeacherStudentsComponent } from './pages/students/teacher-students.component';
 import { PaperMarksComponent } from '../exams/paper-marks/paper-marks';
+import { StudentPerformanceComponent } from '../students/student-performance/student-performance';
 import { RecipientAnnouncementsComponent } from '../announcements/recipient-announcements';
 
 export const teacherRoutes: Routes = [
   { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
   { path: 'dashboard', component: TeacherDashboardComponent },
+  { path: 'students', component: TeacherStudentsComponent },
+  { path: 'students/:studentId', component: StudentPerformanceComponent, data: { viewer: 'teacher' } },
   { path: 'classes', component: TeacherClassesComponent },
   { path: 'attendance', component: TeacherAttendanceComponent },
   { path: 'exams', component: TeacherExamsComponent },

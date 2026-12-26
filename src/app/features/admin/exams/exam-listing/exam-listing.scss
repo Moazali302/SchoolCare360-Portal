@@ -62,36 +62,9 @@
   }
 }
 
-.stats {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
-  margin-bottom: 20px;
-}
+.stats { @include theme.stats; }
 
-.stat {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 18px 20px;
-
-  span,
-  small { color: theme.$muted; font-size: 12px; }
-  small { font-weight: 500; }
-
-  strong {
-    font-family: 'Manrope', sans-serif;
-    font-size: 24px;
-    font-weight: 700;
-  }
-
-  &--alert { border-top: 2px solid #d9574a; }
-  &--warn { border-top: 2px solid #f0b400; }
-
-  .stat__good { color: #17693f; }
-  .stat__bad { color: theme.$danger; }
-  .stat__warn { color: #7a5600; }
-}
+.stat { @include theme.stat; }
 
 .papers {
   overflow: hidden;
@@ -153,24 +126,7 @@
     font-weight: 700;
   }
 
-  &__pagination {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 16px 24px;
-    color: theme.$muted;
-    font-size: 12px;
-
-    nav {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    strong { color: theme.$navy-dark; font-weight: 600; }
-  }
+  &__pagination { @include theme.pagination; }
 }
 
 .person {
@@ -181,27 +137,7 @@
   &__avatar { @include theme.avatar; }
 }
 
-.progress {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: theme.$muted;
-  font-size: 12px;
-
-  progress {
-    width: 90px;
-    height: 7px;
-    overflow: hidden;
-    border: 0;
-    border-radius: 99px;
-    appearance: none;
-    background: #e3e6ef;
-
-    &::-webkit-progress-bar { background: #e3e6ef; }
-    &::-webkit-progress-value { border-radius: 99px; background: theme.$navy; }
-    &::-moz-progress-bar { border-radius: 99px; background: theme.$navy; }
-  }
-}
+.progress { @include theme.progress; }
 
 @media (max-width: 1280px) {
   // The panel comes first, so opening it from a long table stays visible.

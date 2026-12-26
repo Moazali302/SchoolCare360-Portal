@@ -248,6 +248,12 @@ $danger: #a62b1f;
   &[data-status='in_progress'] { background: #fef1c9; color: #7a5600; }
   &[data-status='needs_review'] { background: #efe5fd; color: #6a35a8; }
   &[data-status='approved'] { background: #dcf4e6; color: #17693f; }
+
+  // Student performance
+  &[data-status='excelling'] { background: #dcf4e6; color: #17693f; }
+  &[data-status='on_track'] { background: #e4eafe; color: #263c9c; }
+  &[data-status='needs_attention'] { background: #fde3df; color: #a62b1f; }
+  &[data-status='not_rated'] { background: #eceff4; color: #4b5568; }
 }
 
 @mixin note {
@@ -270,4 +276,76 @@ $danger: #a62b1f;
   p {
     margin: 0 0 14px;
   }
+}
+
+@mixin stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+@mixin stat {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 18px 20px;
+
+  span,
+  small { color: $muted; font-size: 12px; }
+  small { font-weight: 500; }
+
+  strong {
+    font-family: 'Manrope', sans-serif;
+    font-size: 24px;
+    font-weight: 700;
+  }
+
+  &--alert { border-top: 2px solid #d9574a; }
+  &--warn { border-top: 2px solid #f0b400; }
+
+  .stat__good { color: #17693f; }
+  .stat__bad { color: $danger; }
+  .stat__warn { color: #7a5600; }
+}
+
+@mixin progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: $muted;
+  font-size: 12px;
+
+  progress {
+    width: 90px;
+    height: 7px;
+    overflow: hidden;
+    border: 0;
+    border-radius: 99px;
+    appearance: none;
+    background: #e3e6ef;
+
+    &::-webkit-progress-bar { background: #e3e6ef; }
+    &::-webkit-progress-value { border-radius: 99px; background: $navy; }
+    &::-moz-progress-bar { border-radius: 99px; background: $navy; }
+  }
+}
+
+@mixin pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 24px;
+  color: $muted;
+  font-size: 12px;
+
+  nav {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  strong { color: $navy-dark; font-weight: 600; }
 }

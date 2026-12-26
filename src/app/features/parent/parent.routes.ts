@@ -4,7 +4,7 @@ import { RecipientAnnouncementsComponent } from '../announcements/recipient-anno
 
 export const parentRoutes: Routes = [
   { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
-  { path: 'dashboard', component: ParentDashboardComponent },
+  { path: 'dashboard', component: ParentDashboardComponent, data: { viewer: 'student' } },
   {
     path: 'announcements',
     component: RecipientAnnouncementsComponent,

@@ -1,10 +1,10 @@
 import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { StudentPerformanceComponent } from '@app/features/students/student-performance/student-performance';
 
 @Component({
   selector: 'app-parent-dashboard',
   standalone: true,
-  imports: [CommonModule],
-  template: `<div>Parent Dashboard Placeholder</div>`,
+  imports: [StudentPerformanceComponent],
+  template: `<app-student-performance />`,
 })
 export class ParentDashboardComponent {}

@@ -60,6 +60,13 @@ export const API = {
     SUBMIT: '/student-attendance/SubmitAttendanceRegister',
     UPDATE: '/student-attendance/UpdateAttendanceRegister'
   },
+  STUDENT_PERFORMANCE: {
+    MY_STUDENTS: '/student-performance/GetMyStudents',
+    MY_SUMMARY: '/student-performance/GetMyStudentsSummary',
+    OWN: '/student-performance/GetMyPerformance',
+    GET: (studentId: string) => `/student-performance/GetStudentPerformance/${encodeURIComponent(studentId)}`,
+    SAVE_REMARK: (studentId: string) => `/student-performance/SaveStudentRemark/${encodeURIComponent(studentId)}`
+  },
   EXAMS: {
     LIST: '/exams/GetAllExams',
     CREATE: '/exams/CreateExam',

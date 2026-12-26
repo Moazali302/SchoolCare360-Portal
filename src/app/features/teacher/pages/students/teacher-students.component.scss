@@ -1,0 +1,108 @@
+@use '../../../exams/exams-theme' as theme;
+
+.btn { @include theme.button; }
+.card { @include theme.card; }
+.chip { @include theme.chip; }
+.badge { @include theme.status-badge; }
+.state { @include theme.state; }
+.stats { @include theme.stats; }
+.stat { @include theme.stat; }
+
+.students {
+  @include theme.page;
+
+  &__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 20px;
+
+    h1 { @include theme.title; }
+    p { @include theme.subtitle; }
+  }
+}
+
+.list {
+  overflow: hidden;
+
+  &__filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    padding: 20px 24px;
+
+    input,
+    select { @include theme.control; }
+    input { min-width: 200px; flex: 1; }
+  }
+
+  &__classes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  &__scroll {
+    overflow-x: auto;
+
+    &.is-loading {
+      opacity: 0.5;
+      pointer-events: none;
+    }
+  }
+
+  table {
+    @include theme.table;
+
+    min-width: 760px;
+  }
+
+  td strong { color: theme.$navy-dark; font-weight: 600; }
+
+  &__menu {
+    width: 32px;
+    padding: 0;
+    font-weight: 700;
+  }
+
+  &__pagination { @include theme.pagination; }
+}
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+
+  &__avatar { @include theme.avatar; }
+}
+
+.tag {
+  display: inline-block;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: #e4eafe;
+  color: #263c9c;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.progress {
+  @include theme.progress;
+
+  &--low progress {
+    &::-webkit-progress-value { background: #d9574a; }
+    &::-moz-progress-bar { background: #d9574a; }
+  }
+}
+
+@media (max-width: 900px) {
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 520px) {
+  .stats { grid-template-columns: 1fr; }
+}

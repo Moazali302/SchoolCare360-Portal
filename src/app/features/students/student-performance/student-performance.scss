@@ -1,0 +1,136 @@
+@use '../../exams/exams-theme' as theme;
+
+.btn { @include theme.button; }
+.card { @include theme.card; }
+.badge { @include theme.status-badge; }
+.state { @include theme.state; }
+.stat { @include theme.stat; }
+
+.stats {
+  @include theme.stats;
+
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.student {
+  @include theme.page;
+
+  &--admin { @include theme.admin-page; }
+
+  h2 { @include theme.heading; }
+
+  &__header {
+    margin-bottom: 18px;
+
+    h1 {
+      @include theme.title;
+
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    p:last-child { @include theme.subtitle; }
+  }
+
+  &__breadcrumb {
+    margin: 0 0 6px;
+    color: theme.$muted;
+    font-size: 12px;
+
+    a { color: theme.$navy; font-weight: 600; }
+  }
+
+  &__layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    align-items: start;
+    gap: 20px;
+
+    @media (max-width: 1280px) { grid-template-columns: minmax(0, 1fr); }
+  }
+}
+
+.results {
+  overflow: hidden;
+
+  h2 { padding: 20px 24px; }
+
+  &__scroll { overflow-x: auto; }
+  &__date { white-space: nowrap; }
+
+  table {
+    @include theme.table;
+
+    min-width: 640px;
+  }
+
+  td strong { color: theme.$navy-dark; font-weight: 600; }
+}
+
+.remarks {
+  padding: 20px 24px;
+
+  &__header {
+    display: flex;
+    min-height: 32px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  &__form {
+    margin-top: 16px;
+
+    label { @include theme.label; }
+    textarea { @include theme.textarea; }
+  }
+
+  &__hint {
+    margin: 6px 0 0;
+    color: theme.$muted;
+    font-size: 12px;
+  }
+
+  &__error { @include theme.error; }
+
+  &__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li:not(.state) {
+    padding: 14px 0;
+
+    & + li { border-top: 1px solid theme.$border; }
+
+    p {
+      margin: 0 0 6px;
+      font-size: 13px;
+      line-height: 1.5;
+      white-space: pre-line;
+      overflow-wrap: anywhere;
+    }
+
+    small { color: theme.$muted; font-size: 12px; }
+  }
+}
+
+.result {
+  font-size: 12px;
+  font-weight: 600;
+
+  &[data-result='Pass'] { color: #17693f; }
+  &[data-result='Fail'] { color: theme.$danger; }
+  &[data-result='Absent'] { color: #7a5600; }
+}

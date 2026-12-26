@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { MatMenuModule } from '@angular/material/menu';
 import { Subject, Subscription, debounceTime, distinctUntilChanged, takeUntil } from 'rxjs';
 import { AdminStudentsService, StudentSummary } from '@app/core/services/admin-students.service';
 import {
@@ -18,7 +19,7 @@ import { downloadCsv } from '@app/shared/utlis/csv-export.util';
 @Component({
   selector: 'app-student-listing',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, MatMenuModule, RouterLink],
   templateUrl: './student-listing.html',
   styleUrl: './student-listing.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

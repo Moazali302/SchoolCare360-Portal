@@ -1,0 +1,122 @@
+<main class="student" [class.student--admin]="viewer === 'admin'">
+  @if (loadError()) {
+    <section class="card state" role="alert">
+      <p>{{ loadError() }}</p>
+      <button type="button" class="btn btn--sm" (click)="load()">Try again</button>
+    </section>
+  } @else if (student(); as current) {
+    <header class="student__header">
+      @if (viewer !== 'student') {
+        <p class="student__breadcrumb">
+          <a [routerLink]="viewer === 'admin' ? '/admin/students' : '/teacher/students'">Students</a> › Detail
+        </p>
+      }
+      <h1>
+        {{ current.name }}
+        <span class="badge" [attr.data-status]="current.status">{{ statusLabels[current.status] }}</span>
+      </h1>
+      <p>{{ subtitle() }}</p>
+    </header>
+
+    <section class="stats" aria-label="Performance summary">
+      <article class="card stat">
+        <span>Attendance</span>
+        <strong>{{ current.attendancePercent === null ? '—' : current.attendancePercent + '%' }}</strong>
+        <small>{{ current.present }} present · {{ current.absent }} absent · {{ current.leave }} leave</small>
+      </article>
+      <article class="card stat">
+        <span>Average marks</span>
+        <strong>{{ current.marksPercent === null ? '—' : current.marksPercent + '%' }}</strong>
+        <small>{{ current.results.length }} {{ current.results.length === 1 ? 'result' : 'results' }}</small>
+      </article>
+    </section>
+
+    <div class="student__layout">
+      <section class="card results" aria-labelledby="results-title">
+        <h2 id="results-title">Exam results</h2>
+        @if (current.results.length) {
+          <div class="results__scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Exam</th>
+                  <th scope="col">Subject</th>
+                  <th scope="col">Date</th>
+                  <th scope="col">Marks</th>
+                  <th scope="col">Result</th>
+                  <th scope="col">Remark</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (result of current.results; track result.paperId) {
+                  <tr>
+                    <td><strong>{{ result.examName }}</strong></td>
+                    <td>{{ result.subject }}</td>
+                    <td class="results__date">{{ result.examDate | date: 'd MMM y' }}</td>
+                    <td>{{ result.marks ?? '—' }} / {{ result.totalMarks }}</td>
+                    <td><span class="result" [attr.data-result]="resultOf(result)">{{ resultOf(result) }}</span></td>
+                    <td>{{ result.remark || '—' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="state">No exam results yet.</p>
+        }
+      </section>
+
+      <section class="card remarks" aria-labelledby="remarks-title">
+        <div class="remarks__header">
+          <h2 id="remarks-title">Teacher remarks</h2>
+          @if (viewer === 'teacher' && !isEditing()) {
+            <button type="button" class="btn btn--sm" (click)="editRemark()">
+              {{ myRemark() ? 'Edit remark' : 'Add remark' }}
+            </button>
+          }
+        </div>
+
+        @if (isEditing()) {
+          <form class="remarks__form" (submit)="$event.preventDefault(); saveRemark()">
+            <label for="student-remark">Your remark</label>
+            <textarea
+              id="student-remark"
+              placeholder="e.g. Good progress in class, needs practice in algebra"
+              [attr.maxlength]="remarkMaxLength"
+              [value]="draft()"
+              [disabled]="isSaving()"
+              (input)="draft.set($any($event.target).value)"
+            ></textarea>
+            <p class="remarks__hint">The admin and the student can read this. Clear it to remove your remark.</p>
+            @if (saveError()) { <p class="remarks__error" role="alert">{{ saveError() }}</p> }
+            <div class="remarks__actions">
+              <button type="button" class="btn btn--sm" [disabled]="isSaving()" (click)="isEditing.set(false)">
+                Cancel
+              </button>
+              <button type="submit" class="btn btn--sm btn--primary" [disabled]="!canSave()">
+                {{ isSaving() ? 'Saving…' : 'Save remark' }}
+              </button>
+            </div>
+          </form>
+        }
+
+        <ul>
+          @for (item of current.remarks; track item.id) {
+            @if (!(item.isMine && isEditing())) {
+              <li>
+                <p>{{ item.remark }}</p>
+                <small>
+                  {{ item.isMine ? 'You' : item.teacherName }} · {{ item.updatedAt | date: 'd MMM y, h:mm a' }}
+                </small>
+              </li>
+            }
+          } @empty {
+            @if (!isEditing()) { <li class="state">No remarks yet.</li> }
+          }
+        </ul>
+      </section>
+    </div>
+  } @else {
+    <section class="card state" role="status"><p>Loading student…</p></section>
+  }
+</main>
