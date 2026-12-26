@@ -57,6 +57,26 @@ export interface StudentListQuery {
   sortOrder: StudentSortOrder;
 }
 
+export interface StudentDetail {
+  id: string;
+  name: string;
+  /** Empty when the student has no login account. */
+  email: string;
+  gender: StudentGender;
+  dob: string;
+  cnic: string | null;
+  class: { id: string; name: string; section: string } | null;
+  roll_no: string;
+  admission_date: string;
+  status: string;
+  address: string | null;
+  parent_name: string;
+  parent_phone: string | null;
+  parent_email: string | null;
+  monthly_fee: number;
+  discount: number;
+}
+
 export interface CreateStudentPayload {
   name: string;
   email: string;
@@ -75,3 +95,6 @@ export interface CreateStudentPayload {
   parent_phone: string;
   parent_email?: string;
 }
+
+/** Replaces every editable field; `email` is left out without a login account. */
+export type UpdateStudentPayload = Omit<CreateStudentPayload, 'email' | 'password'> & { email?: string };

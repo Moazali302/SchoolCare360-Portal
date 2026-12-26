@@ -6,10 +6,12 @@ import { ApiResponse } from '../models/api-response.model';
 import {
   CreateStudentPayload,
   StudentClassOption,
+  StudentDetail,
   StudentListQuery,
   StudentPage,
   StudentListItem,
   StudentStatusOption,
+  UpdateStudentPayload,
 } from '../models/student.model';
 import { ApiService } from './api.service';
 
@@ -144,6 +146,14 @@ export class AdminStudentsService {
 
   createStudent(payload: CreateStudentPayload): Observable<ApiResponse<StudentListItem>> {
     return this.api.post<StudentListItem>(API.STUDENTS.CREATE, payload);
+  }
+
+  getStudent(id: string): Observable<ApiResponse<StudentDetail>> {
+    return this.api.get<StudentDetail>(API.STUDENTS.GET(id));
+  }
+
+  updateStudent(id: string, payload: UpdateStudentPayload): Observable<ApiResponse<StudentDetail>> {
+    return this.api.put<StudentDetail>(API.STUDENTS.UPDATE(id), payload);
   }
 }
 

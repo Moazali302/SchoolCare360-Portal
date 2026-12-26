@@ -9,6 +9,25 @@ export const PERFORMANCE_STATUS_LABELS = {
 
 export type PerformanceStatus = keyof typeof PERFORMANCE_STATUS_LABELS;
 
+/** The worst status over all fee months of a student. */
+export const FEE_STATUS_LABELS = {
+  paid: 'Paid',
+  partial: 'Partial',
+  pending: 'Pending',
+  overdue: 'Overdue',
+  no_fee: 'No fee',
+} as const;
+
+export type StudentFeeStatus = keyof typeof FEE_STATUS_LABELS;
+
+export const STUDENT_STATUS_LABELS = {
+  Active: 'Active',
+  StruckOff: 'Struck off',
+  PassOut: 'Pass out',
+} as const;
+
+export type StudentRecordStatus = keyof typeof STUDENT_STATUS_LABELS;
+
 export interface StudentPerformance {
   id: string;
   rollNo: string;
@@ -53,8 +72,26 @@ export interface StudentPerformanceDetail extends StudentPerformance {
   remarks: StudentRemark[];
 }
 
-export interface StudentPerformancePage {
-  items: StudentPerformance[];
+/** A row of the admin's records grid. */
+export interface StudentRecord extends StudentPerformance {
+  monthlyFee: number;
+  feeStatus: StudentFeeStatus;
+  studentStatus: StudentRecordStatus;
+}
+
+/** Counts active students only. */
+export interface StudentRecordsSummary {
+  students: number;
+  attendancePercent: number | null;
+  /** Percentage points against last month; null without data in both months. */
+  attendanceChange: number | null;
+  feeDefaulters: number;
+  needsAttention: number;
+  excelling: number;
+}
+
+export interface StudentPerformancePage<T = StudentPerformance> {
+  items: T[];
   total: number;
   page: number;
   limit: number;
@@ -65,6 +102,11 @@ export interface StudentPerformanceFilters {
   search?: string;
   classId?: string;
   status?: PerformanceStatus;
+}
+
+export interface StudentRecordFilters extends StudentPerformanceFilters {
+  feeStatus?: StudentFeeStatus;
+  isActive?: 'true' | 'false';
 }
 
 export interface MyStudentsSummary {

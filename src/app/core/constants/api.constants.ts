@@ -15,8 +15,8 @@ export const API = {
     LIST: '/students/GetAllStudents',
     CREATE: '/students/CreateStudent',
     STATUS_OPTIONS: '/students/GetStudentStatusOptions',
-    GET: (id: string) => `/students/${id}`,
-    UPDATE: (id: string) => `/students/${id}`,
+    GET: (id: string) => `/students/GetStudent/${encodeURIComponent(id)}`,
+    UPDATE: (id: string) => `/students/UpdateStudent/${encodeURIComponent(id)}`,
     DELETE: (id: string) => `/students/${id}`,
     RESTORE: (id: string) => `/students/restore/${id}`,
     FEE_HISTORY: (id: string) => `/students/${id}/fee-history`,
@@ -63,6 +63,8 @@ export const API = {
   STUDENT_PERFORMANCE: {
     MY_STUDENTS: '/student-performance/GetMyStudents',
     MY_SUMMARY: '/student-performance/GetMyStudentsSummary',
+    RECORDS: '/student-performance/GetStudentRecords',
+    RECORDS_SUMMARY: '/student-performance/GetStudentRecordsSummary',
     OWN: '/student-performance/GetMyPerformance',
     GET: (studentId: string) => `/student-performance/GetStudentPerformance/${encodeURIComponent(studentId)}`,
     SAVE_REMARK: (studentId: string) => `/student-performance/SaveStudentRemark/${encodeURIComponent(studentId)}`
