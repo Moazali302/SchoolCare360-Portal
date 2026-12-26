@@ -1,0 +1,273 @@
+// Shared look of the exam screens in both portals.
+$navy: #101e5a;
+$navy-dark: #0b1547;
+$muted: #6b7280;
+$border: #e8eaf1;
+$control-border: #dde1ec;
+$danger: #a62b1f;
+
+@mixin focus-ring {
+  &:focus-visible {
+    outline: 3px solid rgb(16 30 90 / 22%);
+    outline-offset: 2px;
+  }
+}
+
+@mixin page {
+  min-height: calc(100vh - 64px);
+  padding: 36px 36px 48px;
+  background: #f1f3f9;
+  color: $navy-dark;
+  font-family: 'Inter', sans-serif;
+
+  @media (max-width: 760px) {
+    padding: 20px 16px 32px;
+  }
+}
+
+/// Admin pages sit inside a padded layout; this lets the page reach its edges.
+@mixin admin-page {
+  @include page;
+
+  margin: -24px -32px;
+}
+
+@mixin title {
+  margin: 0;
+  color: $navy-dark;
+  font-family: 'Manrope', sans-serif;
+  font-size: 25px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+@mixin heading {
+  margin: 0;
+  color: $navy-dark;
+  font-family: 'Manrope', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+@mixin subtitle {
+  margin: 6px 0 0;
+  color: $muted;
+  font-size: 14px;
+}
+
+@mixin card {
+  border: 1px solid $border;
+  border-radius: 18px;
+  background: #fff;
+}
+
+@mixin control {
+  box-sizing: border-box;
+  height: 42px;
+  padding: 0 14px;
+  border: 1px solid $control-border;
+  border-radius: 10px;
+  background: #fff;
+  color: $navy-dark;
+  font: 400 13px 'Inter', sans-serif;
+
+  &::placeholder {
+    color: $muted;
+  }
+
+  &:disabled {
+    background: #f6f7fb;
+    color: $muted;
+    cursor: not-allowed;
+  }
+
+  &[aria-invalid='true'] {
+    border-color: #d9574a;
+  }
+
+  @include focus-ring;
+}
+
+@mixin textarea {
+  @include control;
+
+  width: 100%;
+  height: auto;
+  min-height: 92px;
+  padding: 12px 14px;
+  resize: vertical;
+}
+
+@mixin label {
+  display: block;
+  margin-bottom: 7px;
+  color: $navy-dark;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+@mixin error {
+  margin: 5px 0 0;
+  color: $danger;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+@mixin chip {
+  height: 36px;
+  padding: 0 16px;
+  border: 1px solid $control-border;
+  border-radius: 999px;
+  background: #fff;
+  color: $navy-dark;
+  font: 500 13px 'Inter', sans-serif;
+  cursor: pointer;
+
+  &.is-active {
+    border-color: $navy;
+    background: $navy;
+    color: #fff;
+    font-weight: 600;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+
+  @include focus-ring;
+}
+
+@mixin button {
+  display: inline-flex;
+  height: 42px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 20px;
+  border: 1px solid $control-border;
+  border-radius: 10px;
+  background: #fff;
+  color: $navy-dark;
+  font: 500 13px 'Inter', sans-serif;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: #f6f7fb;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  &--primary {
+    border-color: $navy;
+    background: $navy;
+    color: #fff;
+    font-weight: 600;
+
+    &:hover:not(:disabled) {
+      background: $navy-dark;
+    }
+  }
+
+  &--sm {
+    height: 32px;
+    padding: 0 13px;
+    border-radius: 8px;
+    font-size: 12px;
+  }
+
+  &--danger {
+    color: $danger;
+  }
+
+  @include focus-ring;
+}
+
+@mixin table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th {
+    padding: 13px 12px;
+    background: #eceff7;
+    color: $muted;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-align: left;
+    text-transform: uppercase;
+  }
+
+  td {
+    padding: 11px 12px;
+    border-bottom: 1px solid #eef0f5;
+    color: #34415d;
+    font-size: 13px;
+    text-align: left;
+  }
+
+  th:first-child,
+  td:first-child {
+    padding-left: 24px;
+  }
+
+  th:last-child,
+  td:last-child {
+    padding-right: 24px;
+  }
+}
+
+@mixin avatar {
+  display: inline-flex;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #e4eafe;
+  color: #263c9c;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+@mixin status-badge {
+  display: inline-block;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &[data-status='unassigned'] { background: #fde3df; color: #a62b1f; }
+  &[data-status='assigned'] { background: #e4eafe; color: #263c9c; }
+  &[data-status='in_progress'] { background: #fef1c9; color: #7a5600; }
+  &[data-status='needs_review'] { background: #efe5fd; color: #6a35a8; }
+  &[data-status='approved'] { background: #dcf4e6; color: #17693f; }
+}
+
+@mixin note {
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid #f3dc8f;
+  border-radius: 10px;
+  background: #fff8e1;
+  color: #263656;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+@mixin state {
+  padding: 44px 24px;
+  color: $muted;
+  font-size: 13px;
+  text-align: center;
+
+  p {
+    margin: 0 0 14px;
+  }
+}

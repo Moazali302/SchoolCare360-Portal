@@ -1,0 +1,191 @@
+<main class="marks" [class.marks--review]="isReview">
+  @if (loadError()) {
+    <section class="card state" role="alert">
+      <p>{{ loadError() }}</p>
+      <button type="button" class="btn btn--sm" (click)="load()">Try again</button>
+    </section>
+  } @else if (paper(); as current) {
+    <header class="marks__header">
+      <p class="marks__breadcrumb">
+        @if (isReview) {
+          <a routerLink="/admin/exams" [queryParams]="{ examId: current.examId }">Exams</a>
+        } @else {
+          <a routerLink="/teacher/exams">Exams</a>
+        }
+        › {{ current.examName }}
+      </p>
+      <h1>
+        {{ title() }}
+        <span class="badge" [attr.data-status]="current.status">{{ statusLabels[current.status] }}</span>
+      </h1>
+      <p>
+        {{ current.examDate | date: 'EEE, d MMM y' }}, {{ formatTime(current.startTime) }} · Total
+        {{ current.totalMarks }} · Pass {{ current.passMarks }} · Result due {{ current.resultDueDate | date: 'd MMM y' }}
+        @if (isReview) { · Checked by {{ current.teacherName ?? 'nobody yet' }} }
+      </p>
+    </header>
+
+    @if (current.reviewNote) {
+      <p class="marks__note"><strong>Returned for correction:</strong> {{ current.reviewNote }}</p>
+    }
+    @if (current.instructions) {
+      <p class="marks__note"><strong>Instructions:</strong> {{ current.instructions }}</p>
+    }
+    @if (!isReview && !current.canEnterMarks && !current.submittedAt) {
+      <p class="marks__note">You can enter marks from the exam date onwards.</p>
+    }
+
+    <section class="card marks__card" aria-label="Student marks">
+      <div class="marks__stats">
+        <span>Entered <strong>{{ entered().length }}/{{ rows().length }}</strong></span>
+        <span>Passed <strong>{{ stats().passed }}</strong></span>
+        <span>Failed <strong>{{ stats().failed }}</strong></span>
+        <span>Absent <strong>{{ stats().absent }}</strong></span>
+        <span>Average <strong>{{ stats().average === null ? '—' : stats().average!.toFixed(1) }}</strong></span>
+      </div>
+
+      <div class="marks__scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Roll</th>
+              <th scope="col">Student</th>
+              <th scope="col">Marks / {{ current.totalMarks }}</th>
+              <th scope="col">Absent</th>
+              <th scope="col">Result</th>
+              <th scope="col">Remark</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows(); track row.studentId) {
+              <tr>
+                <td>{{ formatRollNo(row.rollNo) }}</td>
+                <td>
+                  <div class="person">
+                    <span class="person__avatar" aria-hidden="true">{{ initials(row.name) }}</span>
+                    <strong>{{ row.name }}</strong>
+                  </div>
+                </td>
+                @if (canEdit()) {
+                  <td>
+                    <input
+                      type="text"
+                      inputmode="decimal"
+                      class="marks__mark"
+                      maxlength="7"
+                      [attr.aria-label]="'Marks of ' + row.name"
+                      [attr.aria-invalid]="!!errorOf(row)"
+                      [value]="row.isAbsent ? '' : row.marks"
+                      [disabled]="row.isAbsent || !!pending()"
+                      (input)="editRow(row.studentId, { marks: $any($event.target).value })"
+                    />
+                    @if (errorOf(row); as message) { <p class="marks__error">{{ message }}</p> }
+                  </td>
+                  <td>
+                    <input
+                      type="checkbox"
+                      [attr.aria-label]="row.name + ' was absent'"
+                      [checked]="row.isAbsent"
+                      [disabled]="!!pending()"
+                      (change)="editRow(row.studentId, { isAbsent: $any($event.target).checked })"
+                    />
+                  </td>
+                } @else {
+                  <td><strong>{{ row.marks || '—' }}</strong></td>
+                  <td>{{ row.isAbsent ? 'Yes' : '—' }}</td>
+                }
+                <td>
+                  @if (resultOf(row); as result) {
+                    <span class="result" [attr.data-result]="result">{{ result }}</span>
+                  } @else { — }
+                </td>
+                <td>
+                  @if (canEdit()) {
+                    <input
+                      type="text"
+                      class="marks__remark"
+                      placeholder="Remark (optional)"
+                      [attr.aria-label]="'Remark for ' + row.name"
+                      [attr.maxlength]="remarkMaxLength"
+                      [value]="row.remark"
+                      [disabled]="!!pending()"
+                      (input)="editRow(row.studentId, { remark: $any($event.target).value })"
+                    />
+                  } @else {
+                    {{ row.remark || '—' }}
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="6" class="state">This class has no students yet.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (actionError()) { <p class="marks__error marks__error--block" role="alert">{{ actionError() }}</p> }
+
+      @if (canEdit()) {
+        <footer class="marks__footer">
+          <p>
+            @if (missingCount()) {
+              {{ missingCount() }} {{ missingCount() === 1 ? 'student' : 'students' }} not marked yet
+            } @else if (rows().length) {
+              You cannot change the marks after submitting them.
+            }
+          </p>
+          <button
+            type="button"
+            class="btn"
+            [disabled]="!isDirty() || hasErrors() || !!pending()"
+            (click)="saveMarks(false)"
+          >
+            {{ pending() === 'save' ? 'Saving…' : 'Save for later' }}
+          </button>
+          <button type="button" class="btn btn--primary" [disabled]="!canSubmit()" (click)="saveMarks(true)">
+            {{ pending() === 'submit' ? 'Submitting…' : 'Submit Result' }}
+          </button>
+        </footer>
+      } @else if (isReview && current.submittedAt) {
+        @if (isReturning()) {
+          <div class="marks__return">
+            <label for="return-note">What should {{ current.teacherName }} correct? *</label>
+            <textarea
+              id="return-note"
+              placeholder="e.g. Please check the marks of roll no. 5"
+              [attr.maxlength]="noteMaxLength"
+              [value]="note()"
+              [disabled]="!!pending()"
+              (input)="note.set($any($event.target).value)"
+            ></textarea>
+          </div>
+        }
+        <footer class="marks__footer">
+          <p>Submitted {{ current.submittedAt | date: 'd MMM y, h:mm a' }}</p>
+          @if (isReturning()) {
+            <button type="button" class="btn" [disabled]="!!pending()" (click)="isReturning.set(false)">Cancel</button>
+            <button
+              type="button"
+              class="btn btn--primary"
+              [disabled]="!note().trim() || !!pending()"
+              (click)="returnResult()"
+            >
+              {{ pending() === 'return' ? 'Returning…' : 'Return & Notify' }}
+            </button>
+          } @else {
+            <button type="button" class="btn" [disabled]="!!pending()" (click)="isReturning.set(true)">
+              Return for correction
+            </button>
+            @if (!current.approvedAt) {
+              <button type="button" class="btn btn--primary" [disabled]="!!pending()" (click)="approve()">
+                {{ pending() === 'approve' ? 'Approving…' : 'Approve Result' }}
+              </button>
+            }
+          }
+        </footer>
+      }
+    </section>
+  } @else {
+    <section class="card state" role="status"><p>Loading marks…</p></section>
+  }
+</main>

@@ -1,0 +1,52 @@
+@use '../../../exams/exams-theme' as theme;
+
+.btn { @include theme.button; }
+.chip { @include theme.chip; }
+
+.state {
+  @include theme.state;
+
+  margin: 0;
+}
+
+.card {
+  @include theme.card;
+
+  overflow: hidden;
+}
+
+.exams {
+  @include theme.page;
+
+  h1 { @include theme.title; }
+  header p { @include theme.subtitle; }
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 20px 0 18px;
+}
+
+.is-loading {
+  display: block;
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 24px;
+  color: theme.$muted;
+  font-size: 12px;
+
+  nav {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+}
