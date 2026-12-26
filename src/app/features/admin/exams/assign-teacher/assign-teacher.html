@@ -1,0 +1,115 @@
+<aside class="assign" aria-labelledby="assign-title" [attr.aria-busy]="isLoading() || isSaving()">
+  <header class="assign__head">
+    <h2 id="assign-title">{{ paper().teacherId ? 'Change teacher' : 'Assign teacher' }}</h2>
+    <button type="button" class="assign__close" aria-label="Close" [disabled]="isSaving()" (click)="closed.emit()">
+      ×
+    </button>
+  </header>
+
+  <div class="assign__paper">
+    <strong>{{ title() }}</strong>
+    <span>
+      {{ paper().examName }} · Exam on {{ paper().examDate | date: 'd MMM' }} · {{ paper().totalStudents }}
+      {{ paper().totalStudents === 1 ? 'student' : 'students' }}
+    </span>
+  </div>
+
+  @if (isLoading()) {
+    <p class="assign__hint" role="status">Loading teachers…</p>
+  } @else if (teachers().length) {
+    @if (suggested().length) {
+      <div class="assign__field" role="group" aria-labelledby="assign-suggested">
+        <span class="assign__label" id="assign-suggested">Suggested teachers</span>
+        @for (teacher of suggested(); track teacher.id) {
+          <button
+            type="button"
+            class="teacher"
+            [class.is-active]="teacher.id === teacherId()"
+            [attr.aria-pressed]="teacher.id === teacherId()"
+            [disabled]="isSaving()"
+            (click)="teacherId.set(teacher.id)"
+          >
+            <span class="teacher__avatar" aria-hidden="true">{{ initials(teacher.name) }}</span>
+            <span class="teacher__name">
+              <strong>{{ teacher.name }}</strong>
+              <small>Teaches {{ paper().subject }}</small>
+            </span>
+            <small>
+              {{ teacher.papersToCheck }} {{ teacher.papersToCheck === 1 ? 'paper' : 'papers' }} to check
+            </small>
+          </button>
+        }
+      </div>
+    }
+
+    @if (others().length) {
+      <div class="assign__field">
+        <label for="assign-other">{{ suggested().length ? 'Or choose another teacher' : 'Teacher *' }}</label>
+        <select
+          id="assign-other"
+          [disabled]="isSaving()"
+          (change)="teacherId.set(+$any($event.target).value || null)"
+        >
+          <option value="" [selected]="!isOtherSelected()">Select teacher</option>
+          @for (teacher of others(); track teacher.id) {
+            <option [value]="teacher.id" [selected]="teacher.id === teacherId()">
+              {{ teacher.name }} ({{ teacher.papersToCheck }} to check)
+            </option>
+          }
+        </select>
+      </div>
+    }
+
+    <div class="assign__field">
+      <label for="assign-due">Result due date *</label>
+      <input
+        id="assign-due"
+        type="date"
+        [min]="paper().examDate"
+        [value]="dueDate()"
+        [disabled]="isSaving()"
+        [attr.aria-invalid]="!!dueDateError()"
+        (input)="dueDate.set($any($event.target).value)"
+      />
+      @if (dueDateError()) {
+        <p class="assign__error">{{ dueDateError() }}</p>
+      }
+    </div>
+
+    <div class="assign__field">
+      <label for="assign-note">Instructions (optional)</label>
+      <textarea
+        id="assign-note"
+        placeholder="e.g. Check papers and enter marks out of {{ paper().totalMarks }}"
+        [attr.maxlength]="noteMaxLength"
+        [value]="instructions()"
+        [disabled]="isSaving()"
+        (input)="instructions.set($any($event.target).value)"
+      ></textarea>
+    </div>
+
+    @if (selectedName()) {
+      <p class="assign__note">
+        {{ selectedName() }} will see <strong>{{ title() }}</strong> in their portal under Exams and get an email{{
+          paper().examStatus === 'draft' ? ' once you publish this exam' : ''
+        }}.
+      </p>
+    }
+  } @else if (!errorMessage()) {
+    <p class="assign__hint" role="status">No active teachers yet. Add a teacher first.</p>
+  }
+
+  @if (errorMessage()) {
+    <p class="assign__error" role="alert">{{ errorMessage() }}</p>
+    @if (!teachers().length) {
+      <button type="button" class="btn btn--sm" (click)="loadTeachers()">Try again</button>
+    }
+  }
+
+  <footer class="assign__actions">
+    <button type="button" class="btn" [disabled]="isSaving()" (click)="closed.emit()">Cancel</button>
+    <button type="button" class="btn btn--primary" [disabled]="!canSave()" (click)="save()">
+      {{ isSaving() ? 'Assigning…' : paper().examStatus === 'draft' ? 'Assign' : 'Assign & Notify' }}
+    </button>
+  </footer>
+</aside>

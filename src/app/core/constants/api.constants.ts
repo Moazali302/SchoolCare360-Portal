@@ -63,8 +63,18 @@ export const API = {
   EXAMS: {
     LIST: '/exams/GetAllExams',
     CREATE: '/exams/CreateExam',
-    UPDATE: (id: string) => `/exams/UpdateExam/${id}`,
-    DELETE: (id: string) => `/exams/DeleteExam/${id}`
+    GET: (id: number) => `/exams/GetExam/${id}`,
+    SUMMARY: (id: number) => `/exams/GetExamSummary/${id}`,
+    PAPERS: (id: number) => `/exams/GetExamPapers/${id}`,
+    UPDATE: (id: number) => `/exams/UpdateExam/${id}`,
+    DELETE: (id: number) => `/exams/DeleteExam/${id}`,
+    MY_PAPERS: '/exams/GetMyExamPapers',
+    PAPER_TEACHERS: (paperId: number) => `/exams/GetPaperTeachers/${paperId}`,
+    ASSIGN_TEACHER: (paperId: number) => `/exams/AssignPaperTeacher/${paperId}`,
+    PAPER_MARKS: (paperId: number) => `/exams/GetPaperMarks/${paperId}`,
+    SAVE_MARKS: (paperId: number) => `/exams/SavePaperMarks/${paperId}`,
+    APPROVE_RESULT: (paperId: number) => `/exams/ApprovePaperResult/${paperId}`,
+    RETURN_RESULT: (paperId: number) => `/exams/ReturnPaperResult/${paperId}`
   },
   RESULTS: {
     CLASS: (id: string) => `/results/GetResultsByClass/${id}`,

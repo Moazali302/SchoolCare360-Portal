@@ -1,0 +1,120 @@
+@use '../../../exams/exams-theme' as theme;
+
+.btn { @include theme.button; }
+.card { @include theme.card; }
+.state { @include theme.state; }
+
+.chip {
+  @include theme.chip;
+
+  &.has-error { border-color: #d9574a; }
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.form {
+  @include theme.admin-page;
+
+  &__header {
+    margin-bottom: 20px;
+
+    h1 { @include theme.title; }
+    p:last-child { @include theme.subtitle; }
+  }
+
+  &__breadcrumb {
+    margin: 0 0 6px;
+    color: theme.$muted;
+    font-size: 12px;
+
+    a { color: theme.$navy; font-weight: 600; }
+  }
+
+  &__body {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 18px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  &__legend {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  h2 { @include theme.heading; }
+  label,
+  &__label { @include theme.label; }
+  &__error { @include theme.error; }
+  &__note { @include theme.note; }
+  &__hint { color: theme.$muted; font-size: 13px; }
+
+  &__card { padding: 22px 24px 24px; }
+
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    margin: 16px 0 18px;
+  }
+
+  input,
+  select {
+    @include theme.control;
+
+    width: 100%;
+  }
+
+  &__papers { overflow: hidden; }
+  &__papers-head { padding: 22px 24px 18px; }
+
+  &__papers-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 14px;
+  }
+
+  &__scroll { overflow-x: auto; }
+
+  table {
+    @include theme.table;
+
+    min-width: 1080px;
+
+    th,
+    td { padding-right: 6px; padding-left: 6px; }
+    td { vertical-align: top; }
+    td:last-child { padding-top: 16px; }
+    input,
+    select { padding: 0 10px; }
+    select.is-missing { border-color: #e0a39c; }
+  }
+
+  &__marks { width: 86px; }
+  &__add { padding: 16px 24px 20px; }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+}
+
+@media (max-width: 640px) {
+  .form__grid { grid-template-columns: 1fr; }
+}

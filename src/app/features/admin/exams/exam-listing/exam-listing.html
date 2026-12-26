@@ -1,0 +1,276 @@
+<main class="exams">
+  <header class="exams__header">
+    <div>
+      <h1>Exams</h1>
+      <p>Create exams, assign teachers and track results class by class and subject by subject.</p>
+    </div>
+    <a class="btn btn--primary" routerLink="/admin/exams/create">+ Create Exam</a>
+  </header>
+
+  @if (examsError()) {
+    <section class="card state" role="alert">
+      <p>{{ examsError() }}</p>
+      <button type="button" class="btn btn--sm" (click)="loadExams()">Try again</button>
+    </section>
+  } @else if (exam(); as current) {
+    <div class="exams__bar">
+      <nav class="chips" aria-label="Exams">
+        @for (item of recentExams(); track item.id) {
+          <button
+            type="button"
+            class="chip"
+            [class.is-active]="item.id === current.id"
+            [attr.aria-current]="item.id === current.id ? 'true' : null"
+            (click)="selectExam(item.id)"
+          >
+            {{ item.name }}{{ item.status === 'draft' ? ' (Draft)' : '' }}
+          </button>
+        }
+        @if (olderExams().length) {
+          <select
+            class="chip"
+            aria-label="Older exams"
+            [class.is-active]="isOlderSelected()"
+            (change)="selectExam(+$any($event.target).value)"
+          >
+            <option value="" disabled [selected]="!isOlderSelected()">Older exams</option>
+            @for (item of olderExams(); track item.id) {
+              <option [value]="item.id" [selected]="item.id === current.id">{{ item.name }}</option>
+            }
+          </select>
+        }
+      </nav>
+
+      <div class="exams__tools">
+        @if (isConfirmingDelete()) {
+          <span role="alert">Delete {{ current.name }}?</span>
+          <button type="button" class="btn btn--sm btn--danger" [disabled]="isDeleting()" (click)="deleteExam()">
+            {{ isDeleting() ? 'Deleting…' : 'Yes, delete' }}
+          </button>
+          <button type="button" class="btn btn--sm" [disabled]="isDeleting()" (click)="isConfirmingDelete.set(false)">
+            Cancel
+          </button>
+        } @else {
+          <span>{{ current.startDate | date: 'd MMM' }} – {{ current.endDate | date: 'd MMM y' }}</span>
+          <a class="btn btn--sm" [routerLink]="['/admin/exams', current.id, 'edit']">
+            {{ current.status === 'draft' ? 'Edit & publish' : 'Edit exam' }}
+          </a>
+          <button type="button" class="btn btn--sm btn--danger" (click)="isConfirmingDelete.set(true)">Delete</button>
+        }
+      </div>
+    </div>
+
+    @if (current.status === 'draft') {
+      <p class="exams__note">This exam is a draft. Teachers will see it and get an email after you publish it.</p>
+    }
+
+    <section class="stats" aria-label="Exam summary">
+      <article class="card stat">
+        <span>Classes</span>
+        <strong>{{ summary()?.classes?.length ?? '—' }}</strong>
+        <small>{{ summary()?.totals?.papers ?? 0 }} class-subject pairs</small>
+      </article>
+      <article class="card stat">
+        <span>Teachers assigned</span>
+        <strong>{{ summary() ? summary()!.totals.assigned + ' / ' + summary()!.totals.papers : '—' }}</strong>
+        <small class="stat__good">{{ summary()?.totals?.teachers ?? 0 }} teachers involved</small>
+      </article>
+      <article class="card stat" [class.stat--alert]="unassigned()">
+        <span>Unassigned</span>
+        <strong>{{ summary() ? unassigned() : '—' }}</strong>
+        <small [class.stat__bad]="unassigned()">
+          @if (!unassigned()) {
+            Every paper has a teacher
+          } @else if (hasStarted()) {
+            Assign a teacher now
+          } @else {
+            Assign before {{ current.startDate | date: 'd MMM' }}
+          }
+        </small>
+      </article>
+      <article class="card stat" [class.stat--warn]="summary()?.totals?.needsReview">
+        <span>Results submitted</span>
+        <strong>{{ summary() ? summary()!.totals.submitted + ' / ' + summary()!.totals.papers : '—' }}</strong>
+        <small [class.stat__warn]="summary()?.totals?.needsReview">
+          {{ submittedPercent() }}% · {{ summary()?.totals?.needsReview ?? 0 }} need your review
+        </small>
+      </article>
+    </section>
+
+    <div class="exams__layout" [class.has-panel]="assigning()">
+      <section class="card papers" aria-label="Exam papers" [attr.aria-busy]="isLoadingPapers()">
+        <div class="papers__filters">
+          <input
+            type="search"
+            maxlength="100"
+            placeholder="Search class, subject or teacher…"
+            aria-label="Search class, subject or teacher"
+            (input)="onSearch($any($event.target).value)"
+          />
+          <select aria-label="Filter by class" (change)="setClass($any($event.target).value)">
+            <option value="" [selected]="!classId()">All classes</option>
+            @for (item of summary()?.classes; track item.classId) {
+              <option [value]="item.classId" [selected]="item.classId === classId()">
+                {{ classLabel(item.className, item.section) }}
+              </option>
+            }
+          </select>
+          <select aria-label="Filter by subject" (change)="setSubject($any($event.target).value)">
+            <option value="" [selected]="!subject()">All subjects</option>
+            @for (item of summary()?.subjects; track item) {
+              <option [value]="item" [selected]="item === subject()">{{ item }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="chips papers__status" role="group" aria-label="Filter by status">
+          @for (item of statusFilters; track item.value) {
+            <button
+              type="button"
+              class="chip"
+              [class.is-active]="status() === item.value"
+              [attr.aria-pressed]="status() === item.value"
+              (click)="setStatus(item.value)"
+            >
+              {{ item.label }}
+            </button>
+          }
+        </div>
+
+        @if (papersError()) {
+          <div class="state" role="alert">
+            <p>{{ papersError() }}</p>
+            <button type="button" class="btn btn--sm" (click)="loadPapers(page())">Try again</button>
+          </div>
+        } @else if (!papers().length) {
+          <div class="state" role="status">
+            @if (isLoadingPapers()) {
+              <p>Loading papers…</p>
+            } @else if (hasFilters()) {
+              <p>No papers match your search or filters.</p>
+            } @else {
+              <p>This exam has no subjects yet.</p>
+              <a class="btn btn--sm" [routerLink]="['/admin/exams', current.id, 'edit']">Add subjects</a>
+            }
+          </div>
+        } @else {
+          <div class="papers__scroll" [class.is-loading]="isLoadingPapers()">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Subject</th>
+                  <th scope="col">Teacher</th>
+                  <th scope="col">Exam date</th>
+                  <th scope="col">Marks entered</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Action</th>
+                </tr>
+              </thead>
+              @for (group of groups(); track group.classId) {
+                <tbody>
+                  <tr class="papers__class">
+                    <th scope="colgroup" colspan="6">
+                      <strong>{{ group.label }}</strong>
+                      @if (group.meta) { · {{ group.meta }} }
+                    </th>
+                  </tr>
+                  @for (paper of group.papers; track paper.id) {
+                    <tr [class.is-selected]="assigning()?.id === paper.id">
+                      <td><strong>{{ paper.subject }}</strong></td>
+                      <td>
+                        @if (paper.teacherName) {
+                          <div class="person">
+                            <span class="person__avatar" aria-hidden="true">{{ initials(paper.teacherName) }}</span>
+                            <strong>{{ paper.teacherName }}</strong>
+                          </div>
+                        } @else { — }
+                      </td>
+                      <td class="papers__date">{{ paper.examDate | date: 'd MMM' }}</td>
+                      <td>
+                        @if (paper.teacherId) {
+                          <div class="progress">
+                            <progress
+                              [value]="paper.marksEntered"
+                              [max]="paper.totalStudents || 1"
+                              [attr.aria-label]="'Marks entered for ' + paper.subject"
+                            ></progress>
+                            <span>{{ paper.marksEntered }}/{{ paper.totalStudents }}</span>
+                          </div>
+                        } @else { — }
+                      </td>
+                      <td>
+                        <span class="badge" [attr.data-status]="paper.status">{{ statusLabels[paper.status] }}</span>
+                      </td>
+                      <td>
+                        @if (paper.status === 'unassigned') {
+                          <button type="button" class="btn btn--sm btn--primary" (click)="assigning.set(paper)">
+                            Assign teacher
+                          </button>
+                        } @else if (paper.status === 'needs_review') {
+                          <a class="btn btn--sm" [routerLink]="['/admin/exams/papers', paper.id]">Review</a>
+                        } @else {
+                          <button
+                            type="button"
+                            class="btn btn--sm papers__menu"
+                            [matMenuTriggerFor]="menu"
+                            [attr.aria-label]="'Actions for ' + group.label + ' ' + paper.subject"
+                          >
+                            ⋮
+                          </button>
+                          <mat-menu #menu="matMenu" xPosition="before" class="app-action-menu-panel">
+                            <a mat-menu-item [routerLink]="['/admin/exams/papers', paper.id]">View marks</a>
+                            @if (paper.status !== 'approved') {
+                              <button mat-menu-item (click)="assigning.set(paper)">Change teacher</button>
+                            }
+                          </mat-menu>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              }
+            </table>
+          </div>
+
+          <footer class="papers__pagination">
+            <span>{{ firstResult() }} – {{ lastResult() }} of {{ total() }}</span>
+            <nav aria-label="Exam papers pages">
+              <button
+                type="button"
+                class="btn btn--sm"
+                aria-label="Previous page"
+                [disabled]="page() <= 1 || isLoadingPapers()"
+                (click)="loadPapers(page() - 1)"
+              >
+                ‹
+              </button>
+              <strong aria-current="page">Page {{ page() }} of {{ totalPages() }}</strong>
+              <button
+                type="button"
+                class="btn btn--sm"
+                aria-label="Next page"
+                [disabled]="page() >= totalPages() || isLoadingPapers()"
+                (click)="loadPapers(page() + 1)"
+              >
+                ›
+              </button>
+            </nav>
+          </footer>
+        }
+      </section>
+
+      @if (assigning(); as paper) {
+        <app-assign-teacher [paper]="paper" (assigned)="onAssigned()" (closed)="assigning.set(null)" />
+      }
+    </div>
+  } @else {
+    <section class="card state" role="status">
+      @if (isLoadingExams()) {
+        <p>Loading exams…</p>
+      } @else {
+        <p>No exams yet. Create the first exam to build its date sheet and assign teachers.</p>
+        <a class="btn btn--sm" routerLink="/admin/exams/create">+ Create Exam</a>
+      }
+    </section>
+  }
+</main>

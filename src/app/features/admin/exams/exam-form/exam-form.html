@@ -1,0 +1,289 @@
+<main class="form">
+  <header class="form__header">
+    <p class="form__breadcrumb"><a routerLink="/admin/exams">Exams</a> › {{ examId ? 'Edit exam' : 'Create exam' }}</p>
+    <h1>{{ examId ? 'Edit Exam' : 'Create Exam' }}</h1>
+    <p>Set up the exam, pick classes and subjects, then assign a teacher to each paper.</p>
+  </header>
+
+  @if (isLoading()) {
+    <section class="card state" role="status"><p>Loading…</p></section>
+  } @else if (loadError()) {
+    <section class="card state" role="alert">
+      <p>{{ loadError() }}</p>
+      <button type="button" class="btn btn--sm" (click)="load()">Try again</button>
+    </section>
+  } @else {
+    <fieldset class="form__body" [disabled]="!!savingAs()">
+      <legend class="form__legend">Exam</legend>
+
+      <section class="card form__card" aria-labelledby="exam-details">
+        <h2 id="exam-details">1. Exam details</h2>
+        <div class="form__grid">
+          <div>
+            <label for="exam-name">Exam name *</label>
+            <input
+              id="exam-name"
+              type="text"
+              placeholder="e.g. Mid-Term 2026"
+              [attr.maxlength]="nameMaxLength"
+              [value]="name()"
+              [attr.aria-invalid]="!!errors()?.name"
+              (input)="name.set($any($event.target).value)"
+            />
+            @if (errors()?.name; as message) { <p class="form__error">{{ message }}</p> }
+          </div>
+          <div>
+            <label for="exam-type">Type *</label>
+            <select id="exam-type" (change)="type.set($any($event.target).value)">
+              @for (option of types; track option.value) {
+                <option [value]="option.value" [selected]="option.value === type()">{{ option.label }}</option>
+              }
+            </select>
+          </div>
+          <div>
+            <label for="exam-start">Start date *</label>
+            <input
+              id="exam-start"
+              type="date"
+              [value]="startDate()"
+              [attr.aria-invalid]="!!errors()?.startDate"
+              (change)="setStartDate($any($event.target).value)"
+            />
+            @if (errors()?.startDate; as message) { <p class="form__error">{{ message }}</p> }
+          </div>
+          <div>
+            <label for="exam-end">End date *</label>
+            <input
+              id="exam-end"
+              type="date"
+              [min]="startDate()"
+              [value]="endDate()"
+              [attr.aria-invalid]="!!errors()?.endDate"
+              (change)="setEndDate($any($event.target).value)"
+            />
+            @if (errors()?.endDate; as message) { <p class="form__error">{{ message }}</p> }
+          </div>
+        </div>
+
+        <span class="form__label" id="exam-classes">Classes *</span>
+        <div class="chips" role="group" aria-labelledby="exam-classes">
+          @for (option of classes(); track option.id) {
+            <button
+              type="button"
+              class="chip"
+              [class.is-active]="classIds().includes(option.id)"
+              [attr.aria-pressed]="classIds().includes(option.id)"
+              (click)="toggleClass(option)"
+            >
+              {{ option.label }}
+            </button>
+          } @empty {
+            <span class="form__hint">No classes found. Add a class first.</span>
+          }
+        </div>
+        @if (errors()?.classes; as message) { <p class="form__error">{{ message }}</p> }
+      </section>
+
+      <section class="card form__papers" aria-labelledby="exam-papers">
+        <div class="form__papers-head">
+          <h2 id="exam-papers">2. Subjects, schedule & teachers</h2>
+          @if (selectedClasses().length) {
+            <div class="form__papers-bar">
+              <div class="chips" role="group" aria-label="Class to edit">
+                @for (option of selectedClasses(); track option.id) {
+                  <button
+                    type="button"
+                    class="chip"
+                    [class.is-active]="option.id === activeClassId()"
+                    [class.has-error]="hasClassError(option.id)"
+                    [attr.aria-pressed]="option.id === activeClassId()"
+                    (click)="activeClassId.set(option.id)"
+                  >
+                    {{ option.label }}
+                  </button>
+                }
+              </div>
+              @if (selectedClasses().length > 1) {
+                <button type="button" class="btn btn--sm" [disabled]="!activePapers().length" (click)="copyToAll()">
+                  Copy these subjects to all selected classes
+                </button>
+              }
+            </div>
+          }
+        </div>
+
+        @if (!activeClass()) {
+          <p class="state">Select a class above to add its subjects.</p>
+        } @else {
+          <div class="form__scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Subject</th>
+                  <th scope="col">Exam date</th>
+                  <th scope="col">Time</th>
+                  <th scope="col">Total</th>
+                  <th scope="col">Pass</th>
+                  <th scope="col">Result checking teacher</th>
+                  <th scope="col">Result due</th>
+                  <th scope="col"><span class="form__legend">Remove</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (paper of activePapers(); track paper.key; let i = $index) {
+                  <tr>
+                    <td>
+                      <input
+                        type="text"
+                        list="exam-subjects"
+                        placeholder="Subject"
+                        [attr.maxlength]="subjectMaxLength"
+                        [attr.aria-label]="'Subject, row ' + (i + 1)"
+                        [value]="paper.subject"
+                        [disabled]="paper.hasMarks"
+                        [attr.aria-invalid]="!!errorOf(paper.key, 'subject')"
+                        (input)="editPaper(paper.key, { subject: $any($event.target).value })"
+                      />
+                      @if (errorOf(paper.key, 'subject'); as message) { <p class="form__error">{{ message }}</p> }
+                    </td>
+                    <td>
+                      <input
+                        type="date"
+                        [attr.aria-label]="'Exam date, row ' + (i + 1)"
+                        [min]="startDate()"
+                        [max]="endDate()"
+                        [value]="paper.examDate"
+                        [disabled]="paper.hasMarks"
+                        [attr.aria-invalid]="!!errorOf(paper.key, 'examDate')"
+                        (change)="setExamDate(paper, $any($event.target).value)"
+                      />
+                      @if (errorOf(paper.key, 'examDate'); as message) { <p class="form__error">{{ message }}</p> }
+                    </td>
+                    <td>
+                      <input
+                        type="time"
+                        [attr.aria-label]="'Time, row ' + (i + 1)"
+                        [value]="paper.startTime"
+                        [attr.aria-invalid]="!!errorOf(paper.key, 'startTime')"
+                        (change)="editPaper(paper.key, { startTime: $any($event.target).value })"
+                      />
+                      @if (errorOf(paper.key, 'startTime'); as message) { <p class="form__error">{{ message }}</p> }
+                    </td>
+                    <td class="form__marks">
+                      <input
+                        type="number"
+                        min="1"
+                        [max]="maxTotalMarks"
+                        [attr.aria-label]="'Total marks, row ' + (i + 1)"
+                        [value]="paper.totalMarks"
+                        [disabled]="paper.hasMarks"
+                        [attr.aria-invalid]="!!errorOf(paper.key, 'totalMarks')"
+                        (input)="editPaper(paper.key, { totalMarks: toNumber($any($event.target).value) })"
+                      />
+                      @if (errorOf(paper.key, 'totalMarks'); as message) { <p class="form__error">{{ message }}</p> }
+                    </td>
+                    <td class="form__marks">
+                      <input
+                        type="number"
+                        min="0"
+                        [attr.aria-label]="'Pass marks, row ' + (i + 1)"
+                        [value]="paper.passMarks"
+                        [attr.aria-invalid]="!!errorOf(paper.key, 'passMarks')"
+                        (input)="editPaper(paper.key, { passMarks: toNumber($any($event.target).value) })"
+                      />
+                      @if (errorOf(paper.key, 'passMarks'); as message) { <p class="form__error">{{ message }}</p> }
+                    </td>
+                    <td>
+                      <select
+                        [class.is-missing]="paper.teacherId === null"
+                        [attr.aria-label]="'Result checking teacher, row ' + (i + 1)"
+                        [disabled]="paper.isSubmitted"
+                        (change)="editPaper(paper.key, { teacherId: toNumber($any($event.target).value) })"
+                      >
+                        <option value="" [disabled]="paper.hasMarks" [selected]="paper.teacherId === null">
+                          Select teacher
+                        </option>
+                        @for (teacher of teachers(); track teacher.id) {
+                          <option [value]="teacher.id" [selected]="teacher.id === paper.teacherId">
+                            {{ teacher.name }}
+                          </option>
+                        }
+                      </select>
+                    </td>
+                    <td>
+                      <input
+                        type="date"
+                        [attr.aria-label]="'Result due date, row ' + (i + 1)"
+                        [min]="paper.examDate"
+                        [value]="paper.resultDueDate"
+                        [attr.aria-invalid]="!!errorOf(paper.key, 'resultDueDate')"
+                        (change)="editPaper(paper.key, { resultDueDate: $any($event.target).value })"
+                      />
+                      @if (errorOf(paper.key, 'resultDueDate'); as message) {
+                        <p class="form__error">{{ message }}</p>
+                      }
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        class="btn btn--sm btn--danger"
+                        [disabled]="paper.hasMarks"
+                        [title]="paper.hasMarks ? 'This paper already has marks' : ''"
+                        [attr.aria-label]="'Remove ' + (paper.subject || 'row ' + (i + 1))"
+                        (click)="removePaper(paper.key)"
+                      >
+                        ×
+                      </button>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="8" class="state" [class.form__error]="hasClassError(activeClassId())">
+                      Add at least one subject for {{ activeClass()?.label }}, or unselect the class.
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <datalist id="exam-subjects">
+            @for (subject of activeClass()?.subjects; track subject) { <option [value]="subject"></option> }
+          </datalist>
+          <div class="form__add">
+            <button type="button" class="btn btn--sm" (click)="addPaper()">+ Add subject</button>
+          </div>
+        }
+      </section>
+
+      @if (unassignedText(); as names) {
+        <p class="form__note">
+          <strong>No teacher yet: {{ names }}.</strong> Teachers can only see and enter marks for papers assigned to
+          them. You can also assign them later from the Exams page.
+        </p>
+      }
+      @if (saveError()) { <p class="form__error" role="alert">{{ saveError() }}</p> }
+
+      <footer class="form__actions">
+        <a class="btn" routerLink="/admin/exams" [queryParams]="examId ? { examId } : {}">Cancel</a>
+        @if (isPublished()) {
+          <button type="button" class="btn btn--primary" (click)="save('published')">
+            {{ savingAs() ? 'Saving…' : 'Save Changes' }}
+          </button>
+        } @else {
+          <button type="button" class="btn" (click)="save('draft')">
+            {{ savingAs() === 'draft' ? 'Saving…' : 'Save as draft' }}
+          </button>
+          <button type="button" class="btn btn--primary" (click)="save('published')">
+            {{
+              savingAs() === 'published'
+                ? 'Publishing…'
+                : examId
+                  ? 'Publish & Notify Teachers'
+                  : 'Create Exam & Notify Teachers'
+            }}
+          </button>
+        }
+      </footer>
+    </fieldset>
+  }
+</main>

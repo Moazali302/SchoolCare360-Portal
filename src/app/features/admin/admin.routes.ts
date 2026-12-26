@@ -13,6 +13,9 @@ import { RaiseComplaintComponent } from './complaints/raise-complaint';
 import { ScheduleListingComponent } from './schedules/schedule-listing/schedule-listing';
 import { ScheduleFormComponent } from './schedules/schedule-form/schedule-form';
 import { ScheduleViewComponent } from './schedules/schedule-view/schedule-view';
+import { ExamListingComponent } from './exams/exam-listing/exam-listing';
+import { ExamFormComponent } from './exams/exam-form/exam-form';
+import { PaperMarksComponent } from '../exams/paper-marks/paper-marks';
 
 export const adminRoutes: Routes = [
   { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
@@ -24,6 +27,10 @@ export const adminRoutes: Routes = [
   { path: 'fees', component: AdminFeesComponent },
   { path: 'analytics', component: AdminAnalyticsComponent },
   { path: 'attendance', component: AdminAttendanceComponent },
+  { path: 'exams/create', component: ExamFormComponent },
+  { path: 'exams/papers/:paperId', component: PaperMarksComponent, data: { isReview: true } },
+  { path: 'exams/:id/edit', component: ExamFormComponent },
+  { path: 'exams', component: ExamListingComponent },
   { path: 'schedule/create', component: ScheduleFormComponent },
   { path: 'schedule/:id/edit', component: ScheduleFormComponent },
   { path: 'schedule/:id', component: ScheduleViewComponent },
