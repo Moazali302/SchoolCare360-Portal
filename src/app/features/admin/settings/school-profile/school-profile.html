@@ -1,0 +1,89 @@
+@if (loadError()) {
+  <div class="state" role="alert">
+    <p>{{ loadError() }}</p>
+    <button type="button" class="btn btn--sm" (click)="load()">Try again</button>
+  </div>
+} @else if (!profile()) {
+  <p class="state" role="status">Loading school profile…</p>
+} @else {
+  <form class="card profile" [formGroup]="form" (ngSubmit)="save()">
+    <div class="logo">
+      <span class="logo__image">
+        @if (logoUrl(); as url) {
+          <img [src]="url" alt="School logo" />
+        } @else {
+          <span aria-hidden="true">{{ initials() }}</span>
+        }
+      </span>
+      <div>
+        <strong>School logo</strong>
+        <p>PNG or JPG, up to 2 MB</p>
+        <input
+          #logoInput
+          type="file"
+          hidden
+          aria-label="School logo file"
+          [accept]="logoTypes"
+          (change)="onLogoChosen(logoInput)"
+        />
+        <button
+          type="button"
+          class="btn btn--sm btn--primary"
+          [disabled]="isLogoBusy()"
+          (click)="logoInput.click()"
+        >
+          {{ isLogoBusy() ? 'Please wait…' : 'Upload' }}
+        </button>
+        <button
+          type="button"
+          class="btn btn--sm"
+          [disabled]="!logoUrl() || isLogoBusy()"
+          (click)="removeLogo()"
+        >
+          Remove
+        </button>
+      </div>
+    </div>
+
+    <div class="fields">
+      <div class="field">
+        <label for="school-name">School name</label>
+        <input id="school-name" formControlName="schoolName" [attr.aria-invalid]="!!fieldError(form.controls.schoolName)" />
+        <p class="field__error" role="alert">{{ fieldError(form.controls.schoolName) }}</p>
+      </div>
+      <div class="field">
+        <label for="principal-name">Principal name</label>
+        <input id="principal-name" formControlName="principalName" [attr.aria-invalid]="!!fieldError(form.controls.principalName)" />
+        <p class="field__error" role="alert">{{ fieldError(form.controls.principalName) }}</p>
+      </div>
+      <div class="field">
+        <label for="school-phone">Phone</label>
+        <input id="school-phone" type="tel" formControlName="phone" placeholder="0300-1234567" [attr.aria-invalid]="!!fieldError(form.controls.phone)" />
+        <p class="field__error" role="alert">{{ fieldError(form.controls.phone) }}</p>
+      </div>
+      <div class="field">
+        <label for="school-email">Email</label>
+        <input id="school-email" type="email" formControlName="email" aria-describedby="school-email-hint" [attr.aria-invalid]="!!fieldError(form.controls.email)" />
+        <small id="school-email-hint">School contact email. Your login email stays the same.</small>
+        <p class="field__error" role="alert">{{ fieldError(form.controls.email) }}</p>
+      </div>
+      <div class="field field--wide">
+        <label for="school-address">Address</label>
+        <input id="school-address" formControlName="address" [attr.aria-invalid]="!!fieldError(form.controls.address)" />
+        <p class="field__error" role="alert">{{ fieldError(form.controls.address) }}</p>
+      </div>
+      <div class="field field--wide">
+        <label for="school-city">City</label>
+        <input id="school-city" formControlName="city" [attr.aria-invalid]="!!fieldError(form.controls.city)" />
+        <p class="field__error" role="alert">{{ fieldError(form.controls.city) }}</p>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="btn" [disabled]="form.pristine || isSaving()" (click)="reset()">Cancel</button>
+      <button type="submit" class="btn btn--primary" [disabled]="form.pristine || isSaving()">
+        {{ isSaving() ? 'Saving…' : 'Save changes' }}
+      </button>
+    </div>
+  </form>
+}

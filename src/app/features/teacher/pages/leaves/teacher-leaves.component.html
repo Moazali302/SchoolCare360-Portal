@@ -1,0 +1,89 @@
+<main class="leaves">
+  <header>
+    <h1>Leaves</h1>
+    <p class="leaves__subtitle">Request leave and follow your admin's decision.</p>
+  </header>
+
+  <div class="leaves__grid">
+    <form class="card request" [formGroup]="form" (ngSubmit)="submit()">
+      <h2>Request leave</h2>
+      <div>
+        <label for="leave-type">Leave type</label>
+        <select id="leave-type" formControlName="type">
+          @for (type of types; track type[0]) {
+            <option [value]="type[0]">{{ type[1] }}</option>
+          }
+        </select>
+      </div>
+      <div class="request__dates">
+        <div>
+          <label for="leave-from">From</label>
+          <input id="leave-from" type="date" formControlName="fromDate" [min]="earliestDate" (change)="onFromDateChange()" />
+        </div>
+        <div>
+          <label for="leave-to">To</label>
+          <input id="leave-to" type="date" formControlName="toDate" [min]="form.value.fromDate || earliestDate" />
+        </div>
+      </div>
+      @if (form.hasError('dateOrder')) {
+        <p class="error" role="alert">The last day cannot be before the first day.</p>
+      } @else if ((form.controls.fromDate.touched && form.controls.fromDate.invalid) || (form.controls.toDate.touched && form.controls.toDate.invalid)) {
+        <p class="error" role="alert">Choose the first and last day of your leave.</p>
+      } @else if (days()) {
+        <p class="hint">{{ formatLeaveDays(days()) }}, both dates included.</p>
+      }
+      <div>
+        <label for="leave-reason">Reason</label>
+        <textarea id="leave-reason" formControlName="reason" placeholder="Tell your admin why you need this leave" [maxLength]="reasonMaxLength"></textarea>
+        @if (form.controls.reason.touched && form.controls.reason.invalid) {
+          <p class="error" role="alert">Add a reason for your leave.</p>
+        }
+      </div>
+      <button type="submit" class="btn btn--primary" [disabled]="isSaving()">
+        {{ isSaving() ? 'Sending…' : 'Send request' }}
+      </button>
+    </form>
+
+    <section class="card list" aria-labelledby="my-requests-title" [attr.aria-busy]="isLoading()">
+      <h2 id="my-requests-title">My requests</h2>
+      @if (loadError()) {
+        <div class="state" role="alert">
+          <p>{{ loadError() }}</p>
+          <button type="button" class="btn btn--sm" (click)="loadPage(1)">Try again</button>
+        </div>
+      } @else if (requests(); as page) {
+        <ul>
+          @for (request of page.items; track request.id) {
+            <li>
+              <div class="list__head">
+                <strong>{{ typeLabels[request.type] }}</strong>
+                <span class="badge" [attr.data-status]="request.status">{{ statusLabels[request.status] }}</span>
+              </div>
+              <p class="list__dates">
+                {{ formatLeaveDates(request) }} · {{ formatLeaveDays(request.days) }} · Applied
+                {{ request.createdAt | date: 'd MMM' }}
+              </p>
+              <p>{{ request.reason }}</p>
+              @if (request.adminRemark) {
+                <p class="list__remark"><strong>Admin's remark</strong>{{ request.adminRemark }}</p>
+              }
+            </li>
+          } @empty {
+            <li class="state">You have not requested any leave yet.</li>
+          }
+        </ul>
+        @if (page.totalPages > 1) {
+          <footer class="list__pagination">
+            <strong aria-current="page">Page {{ page.page }} of {{ page.totalPages }}</strong>
+            <nav aria-label="Leave request pages">
+              <button type="button" class="btn btn--sm" aria-label="Previous page" [disabled]="page.page <= 1 || isLoading()" (click)="loadPage(page.page - 1)">‹</button>
+              <button type="button" class="btn btn--sm" aria-label="Next page" [disabled]="page.page >= page.totalPages || isLoading()" (click)="loadPage(page.page + 1)">›</button>
+            </nav>
+          </footer>
+        }
+      } @else {
+        <p class="state" role="status">Loading your requests…</p>
+      }
+    </section>
+  </div>
+</main>

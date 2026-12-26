@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { SidebarComponent } from '@shared/components/sidebar/sidebar';
 import { HeaderComponent } from '@app/header/header';
 import { User, LanguageOption } from '../../../core/models/user.model';
 import { AuthService } from '../../../core/auth/auth.service';
+import { SchoolLogoService } from '../../../core/services/school-logo.service';
 
 @Component({
   selector: 'app-admin-layout',
@@ -13,12 +14,23 @@ import { AuthService } from '../../../core/auth/auth.service';
   styleUrl: './admin-layout.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AdminLayoutComponent {
+export class AdminLayoutComponent implements OnDestroy {
   private readonly authService = inject(AuthService);
+  private readonly logoService = inject(SchoolLogoService);
+  readonly logoUrl = this.logoService.url;
   readonly currentUser: User = this.buildCurrentUser();
 
   languages: LanguageOption[] = [{ code: 'en', label: 'English' }];
   activeLanguage = 'en';
+
+  constructor() {
+    this.logoService.load();
+  }
+
+  /** After logout the next admin may belong to another school. */
+  ngOnDestroy(): void {
+    this.logoService.set(null);
+  }
 
   onSearch(term: string): void {
     // TODO: wire up to search service

@@ -1,0 +1,50 @@
+.campus-map {
+  position: relative;
+  display: block;
+  // Keeps the map's own layers below the page header and menus.
+  z-index: 0;
+  height: 365px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #e9eef5;
+  isolation: isolate;
+
+  &__canvas {
+    height: 100%;
+    background: #e9eef5;
+    font-family: 'Inter', sans-serif;
+  }
+
+  &__error {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    margin: 0;
+    place-items: center;
+    color: #6b7280;
+    font-size: 13px;
+  }
+
+  &__handle {
+    box-sizing: border-box;
+    border: 3px solid #fff;
+    border-radius: 50%;
+    background: #f5b400;
+    box-shadow: 0 1px 4px rgb(11 21 71 / 35%);
+    cursor: ew-resize;
+  }
+
+  .campus-map__distance {
+    padding: 3px 8px;
+    border: 0;
+    border-radius: 6px;
+    background: #101e5a;
+    box-shadow: none;
+    color: #fff;
+    font: 600 11px 'Inter', sans-serif;
+
+    &::before { display: none; }
+  }
+  .campus-map__distance--outside { background: #e8594a; }
+  .campus-map__distance--inside { background: #17693f; }
+}

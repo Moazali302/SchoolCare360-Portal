@@ -1,0 +1,223 @@
+@if (errorMessage()) {
+  <div class="card state" role="alert">
+    <p>{{ errorMessage() }}</p>
+    <button type="button" class="btn btn--sm" (click)="loadPage(1)">Try again</button>
+  </div>
+} @else {
+  @if (day(); as data) {
+    @if (!campusPoint()) {
+      <p class="note">
+        The campus location is not set yet, so teachers cannot mark their attendance. Set it in Settings → Campus
+        Location.
+      </p>
+    }
+    <section class="stats" aria-label="Teacher attendance summary">
+      <article class="card stat">
+        <span>Present</span>
+        <strong>{{ data.summary.present }}</strong>
+        <small>{{ presentPercent() }}% of {{ data.summary.teachers }} teachers</small>
+      </article>
+      <article class="card stat">
+        <span>Inside campus</span>
+        <strong class="stat__good">{{ data.summary.inside }}</strong>
+        <small>Verified by GPS</small>
+      </article>
+      <article class="card stat" [class.stat--alert]="data.summary.flagged">
+        <span>Outside / flagged</span>
+        <strong class="stat__bad">{{ data.summary.flagged }}</strong>
+        <small>{{ data.summary.flagged ? 'Need your decision' : 'Nothing to decide' }}</small>
+      </article>
+      <article class="card stat">
+        <span>Not marked</span>
+        <strong class="stat__warn">{{ data.summary.notMarked }}</strong>
+        <small>No check-in yet</small>
+      </article>
+    </section>
+  }
+
+  <section class="workspace" [class.workspace--split]="selected()">
+    <div class="card list" [attr.aria-busy]="isLoading()">
+      <div class="list__toolbar">
+        <input
+          #searchInput
+          type="search"
+          maxlength="100"
+          placeholder="Search teacher…"
+          aria-label="Search teachers"
+          (input)="onSearch(searchInput.value)"
+        />
+        <select #locationSelect aria-label="Location" [value]="location()" (change)="setLocation(locationSelect.value)">
+          <option value="">All locations</option>
+          <option value="inside">Inside campus</option>
+          <option value="outside">Outside campus</option>
+          <option value="none">No location</option>
+        </select>
+      </div>
+
+      @if (day(); as data) {
+        <div class="list__scroll">
+          <table [class.is-loading]="isLoading()">
+            <thead>
+              <tr>
+                <th scope="col">Teacher</th>
+                <th scope="col">Marked at</th>
+                <th scope="col">Location</th>
+                <th scope="col">Status</th>
+                <th scope="col"><span class="sr-only">Action</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of data.items; track item.teacherId) {
+                <tr [class.is-selected]="selected()?.teacherId === item.teacherId">
+                  <td>
+                    <div class="teacher">
+                      <span class="teacher__avatar" aria-hidden="true">{{ initials(item.name) }}</span>
+                      <div>
+                        <strong>{{ item.name }}</strong>
+                        <small>{{ item.subject || 'Teacher' }}</small>
+                      </div>
+                    </div>
+                  </td>
+                  <td>{{ item.checkIn ? formatTime(item.checkIn.markedAt) : '—' }}</td>
+                  <td>
+                    <span class="badge" [attr.data-status]="item.location">{{ locationLabel(item.checkIn) }}</span>
+                  </td>
+                  <td>
+                    <span class="badge" [attr.data-status]="item.status">{{
+                      dayStatusLabel(item.status, item.checkIn)
+                    }}</span>
+                  </td>
+                  <td>
+                    @if (item.checkIn) {
+                      <button
+                        type="button"
+                        class="btn btn--sm"
+                        [class.btn--primary]="item.status === 'flagged'"
+                        [attr.aria-label]="(item.status === 'flagged' ? 'Review ' : 'View ') + item.name"
+                        (click)="select(item)"
+                      >
+                        {{ item.status === 'flagged' ? 'Review' : 'View' }}
+                      </button>
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td class="state" colspan="5">No teachers found.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (data.total) {
+          <footer class="list__pagination">
+            <span>
+              Showing {{ (data.page - 1) * data.limit + 1 }} to
+              {{ (data.page - 1) * data.limit + data.items.length }} of {{ data.total }}
+            </span>
+            <nav aria-label="Teacher attendance pages">
+              <button
+                type="button"
+                class="btn btn--sm"
+                aria-label="Previous page"
+                [disabled]="data.page <= 1 || isLoading()"
+                (click)="loadPage(data.page - 1)"
+              >
+                ‹
+              </button>
+              <strong aria-current="page">Page {{ data.page }} of {{ data.totalPages }}</strong>
+              <button
+                type="button"
+                class="btn btn--sm"
+                aria-label="Next page"
+                [disabled]="data.page >= data.totalPages || isLoading()"
+                (click)="loadPage(data.page + 1)"
+              >
+                ›
+              </button>
+            </nav>
+          </footer>
+        }
+      } @else {
+        <p class="state" role="status">Loading teacher attendance…</p>
+      }
+    </div>
+
+    @if (selected(); as item) {
+      @if (item.checkIn; as checkIn) {
+        <aside class="card location" aria-labelledby="location-title">
+          <div class="location__head">
+            <h2 id="location-title">Location check · {{ item.name }}</h2>
+            <span class="badge" [attr.data-status]="item.location">{{
+              item.location === 'inside' ? 'Inside campus' : 'Outside campus'
+            }}</span>
+          </div>
+
+          <app-campus-map
+            class="location__map"
+            [label]="'Where ' + item.name + ' checked in'"
+            [center]="campusPoint()"
+            [radius]="checkIn.radius"
+            [teacher]="checkIn"
+          />
+
+          <dl class="location__facts">
+            <div>
+              <dt>Distance from campus</dt>
+              <dd [class.is-bad]="item.location === 'outside'">{{ formatDistance(checkIn.distance) }}</dd>
+            </div>
+            <div>
+              <dt>Allowed radius</dt>
+              <dd>{{ checkIn.radius }} m</dd>
+            </div>
+            <div>
+              <dt>GPS accuracy</dt>
+              <dd>± {{ formatDistance(checkIn.accuracy) }}</dd>
+            </div>
+            <div>
+              <dt>Marked at</dt>
+              <dd>{{ formatTime(checkIn.markedAt) }}</dd>
+            </div>
+            <div>
+              <dt>Coordinates</dt>
+              <dd>{{ checkIn.latitude | number: '1.4-4' }}, {{ checkIn.longitude | number: '1.4-4' }}</dd>
+            </div>
+          </dl>
+
+          @if (checkIn.reason) {
+            <div class="location__reason">
+              <strong>Reason given by teacher</strong>
+              <p>{{ checkIn.reason }}</p>
+            </div>
+          }
+
+          @if (item.location === 'outside') {
+            @if (checkIn.review) {
+              <p class="note" role="status">
+                You {{ checkIn.review === 'accepted' ? 'accepted this check-in as present' : 'marked this day as absent' }}.
+              </p>
+            }
+            <div class="location__actions">
+              <button
+                type="button"
+                class="btn btn--accept"
+                [disabled]="isDeciding() || checkIn.review === 'accepted'"
+                (click)="decide(item, 'accepted')"
+              >
+                Accept as present
+              </button>
+              <button
+                type="button"
+                class="btn btn--danger"
+                [disabled]="isDeciding() || checkIn.review === 'rejected'"
+                (click)="decide(item, 'rejected')"
+              >
+                Mark absent
+              </button>
+            </div>
+          }
+        </aside>
+      }
+    }
+  </section>
+}

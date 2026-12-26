@@ -254,6 +254,19 @@ $danger: #a62b1f;
   &[data-status='on_track'] { background: #e4eafe; color: #263c9c; }
   &[data-status='needs_attention'] { background: #fde3df; color: #a62b1f; }
   &[data-status='not_rated'] { background: #eceff4; color: #4b5568; }
+
+  // Teacher attendance and leaves
+  &[data-status='on_time'],
+  &[data-status='inside'] { background: #dcf4e6; color: #17693f; }
+  &[data-status='late'],
+  &[data-status='pending'] { background: #fef1c9; color: #7a5600; }
+  &[data-status='flagged'],
+  &[data-status='outside'],
+  &[data-status='absent'],
+  &[data-status='rejected'] { background: #fde3df; color: #a62b1f; }
+  &[data-status='on_leave'] { background: #e4eafe; color: #263c9c; }
+  &[data-status='not_marked'],
+  &[data-status='none'] { background: #eceff4; color: #4b5568; }
 }
 
 @mixin note {

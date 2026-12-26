@@ -2,16 +2,6 @@ export type TeacherStatTone = 'indigo' | 'teal' | 'amber' | 'green';
 export type TeacherStatIcon = 'classes' | 'students' | 'results' | 'leaves';
 export type BadgeTone = 'danger' | 'warning' | 'info' | 'success';
 
-export interface TeacherAttendanceSummary {
-  /** 24h "HH:mm"; null until the teacher checks in. */
-  checkInTime: string | null;
-  locationVerified: boolean;
-  monthPercent: number;
-  present: number;
-  late: number;
-  absent: number;
-}
-
 export interface TeacherPeriod {
   id: string;
   /** 24h "HH:mm" */
@@ -57,7 +47,6 @@ export interface TeacherDashboardAnnouncement {
 }
 
 export interface TeacherDashboardData {
-  attendance: TeacherAttendanceSummary;
   timetable: TeacherPeriod[];
   stats: TeacherDashboardStat[];
   pendingTasks: TeacherPendingTask[];

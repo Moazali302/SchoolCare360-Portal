@@ -2,14 +2,6 @@ import { TeacherDashboardData } from '@app/core/models/teacher-dashboard.model';
 
 /** Dummy data until the teacher dashboard API is available. */
 export const TEACHER_DASHBOARD_MOCK: TeacherDashboardData = {
-  attendance: {
-    checkInTime: '07:52',
-    locationVerified: true,
-    monthPercent: 95,
-    present: 19,
-    late: 1,
-    absent: 0,
-  },
   timetable: [
     { id: 'p1', startTime: '08:00', endTime: '08:40', className: '8-A', subject: 'Mathematics', room: 'Room 12', students: 32 },
     { id: 'p2', startTime: '08:40', endTime: '09:20', className: '9-B', subject: 'Mathematics', room: 'Room 08', students: 35 },

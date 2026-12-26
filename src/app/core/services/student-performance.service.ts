@@ -1,8 +1,9 @@
 import { Injectable } from '@angular/core';
-import { HttpParams } from '@angular/common/http';
-import { EMPTY, Observable, expand, map, reduce } from 'rxjs';
+import { Observable } from 'rxjs';
+import { loadAllPages, toHttpParams } from '@app/shared/utlis/paging.util';
 import { API } from '../constants/api.constants';
 import { ApiResponse } from '../models/api-response.model';
+import { PageQuery } from '../models/page.model';
 import {
   MyStudentsSummary,
   StudentPerformance,
@@ -14,13 +15,6 @@ import {
   StudentRecordsSummary,
 } from '../models/student-performance.model';
 import { ApiService } from './api.service';
-
-const MAX_PAGE_SIZE = 100;
-
-interface PageQuery {
-  page: number;
-  limit: number;
-}
 
 /** The backend takes the teacher or student from the login, never from the request. */
 @Injectable({ providedIn: 'root' })
@@ -67,23 +61,4 @@ export class StudentPerformanceService {
   saveRemark(studentId: string, remark: string): Observable<ApiResponse<StudentPerformanceDetail>> {
     return this.api.put<StudentPerformanceDetail>(API.STUDENT_PERFORMANCE.SAVE_REMARK(studentId), { remark });
   }
-}
-
-/** Drops empty filters: the API rejects blank values. */
-function toHttpParams(query: StudentRecordFilters & PageQuery): HttpParams {
-  const entries = Object.entries(query).filter(([, value]) => value !== undefined && value !== '');
-  return new HttpParams({ fromObject: Object.fromEntries(entries) });
-}
-
-/** Every matching row, page by page, for the exports. */
-function loadAllPages<T>(
-  load: (page: PageQuery) => Observable<ApiResponse<StudentPerformancePage<T>>>,
-): Observable<T[]> {
-  return load({ page: 1, limit: MAX_PAGE_SIZE }).pipe(
-    expand(({ data }) =>
-      data.page < data.totalPages ? load({ page: data.page + 1, limit: MAX_PAGE_SIZE }) : EMPTY,
-    ),
-    map(({ data }) => data.items),
-    reduce((all, items) => all.concat(items), [] as T[]),
-  );
 }

@@ -1,7 +1,6 @@
 import { Routes } from '@angular/router';
 import { TeacherDashboardComponent } from './pages/dashboard/teacher-dashboard.component';
 import { TeacherClassesComponent } from './pages/classes/teacher-classes.component';
-import { TeacherAttendanceComponent } from './pages/attendance/teacher-attendance.component';
 import { TeacherExamsComponent } from './pages/exams/teacher-exams.component';
 import { TeacherStudentsComponent } from './pages/students/teacher-students.component';
 import { PaperMarksComponent } from '../exams/paper-marks/paper-marks';
@@ -14,7 +13,18 @@ export const teacherRoutes: Routes = [
   { path: 'students', component: TeacherStudentsComponent },
   { path: 'students/:studentId', component: StudentPerformanceComponent, data: { viewer: 'teacher' } },
   { path: 'classes', component: TeacherClassesComponent },
-  { path: 'attendance', component: TeacherAttendanceComponent },
+  {
+    path: 'attendance',
+    loadComponent: () =>
+      import('./pages/attendance/teacher-attendance.component').then(
+        (m) => m.TeacherAttendanceComponent,
+      ),
+  },
+  {
+    path: 'leaves',
+    loadComponent: () =>
+      import('./pages/leaves/teacher-leaves.component').then((m) => m.TeacherLeavesComponent),
+  },
   { path: 'exams', component: TeacherExamsComponent },
   { path: 'exams/:paperId', component: PaperMarksComponent },
   {

@@ -1,0 +1,41 @@
+<main class="settings">
+  <header class="settings__header">
+    <div>
+      <h1>Settings</h1>
+      <p>Manage your school profile, campus location and password.</p>
+    </div>
+    @if (campus(); as form) {
+      <div class="actions">
+        <button type="button" class="btn" [disabled]="!form.canReset()" (click)="form.reset()">Cancel</button>
+        <button type="button" class="btn btn--primary" [disabled]="!form.canSave()" (click)="form.save()">
+          {{ form.isSaving() ? 'Saving…' : 'Save changes' }}
+        </button>
+      </div>
+    }
+  </header>
+
+  <nav class="settings__tabs" aria-label="Settings sections">
+    @for (tab of tabs; track tab.value) {
+      <button
+        type="button"
+        [class.is-active]="activeTab() === tab.value"
+        [attr.aria-current]="activeTab() === tab.value ? 'page' : null"
+        (click)="activeTab.set(tab.value)"
+      >
+        {{ tab.label }}
+      </button>
+    }
+  </nav>
+
+  @switch (activeTab()) {
+    @case ('profile') {
+      <app-school-profile />
+    }
+    @case ('campus') {
+      <app-campus-location />
+    }
+    @case ('password') {
+      <app-change-password />
+    }
+  }
+</main>

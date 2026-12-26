@@ -1,10 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatMenuModule } from '@angular/material/menu';
 import { map, timer } from 'rxjs';
 import { TeacherPeriod } from '@app/core/models/teacher-dashboard.model';
+import { MyAttendance } from '@app/core/models/teacher-attendance.model';
+import { TeacherAttendanceService } from '@app/core/services/teacher-attendance.service';
+import { formatTime } from '@app/features/admin/schedules/schedule.utils';
+import { dayStatusLabel, locationOf } from '@app/shared/utlis/staff-attendance.util';
 import { TEACHER_DASHBOARD_MOCK } from './teacher-dashboard.mock';
 
 type PeriodStatus = 'done' | 'now' | 'upcoming';
@@ -27,12 +31,19 @@ const CLOCK_TICK_MS = 60_000;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TeacherDashboardComponent {
+  private readonly attendanceService = inject(TeacherAttendanceService);
+  private readonly destroyRef = inject(DestroyRef);
+
   // TODO: replace TEACHER_DASHBOARD_MOCK with TeacherDashboardService data once the API is ready.
   private readonly data = TEACHER_DASHBOARD_MOCK;
 
   readonly lowAttendancePercent = LOW_ATTENDANCE_PERCENT;
-  readonly attendance = this.data.attendance;
-  readonly checkInLabel = this.attendance.checkInTime ? formatTime12h(this.attendance.checkInTime) : null;
+  /** Null until loaded. */
+  readonly attendance = signal<MyAttendance | null>(null);
+  readonly hasAttendanceError = signal(false);
+  readonly formatTime = formatTime;
+  readonly dayStatusLabel = dayStatusLabel;
+  readonly locationOf = locationOf;
   readonly stats = this.data.stats;
   readonly pendingTasks = this.data.pendingTasks;
   readonly classAttendance = this.data.classAttendance;
@@ -67,6 +78,21 @@ export class TeacherDashboardComponent {
 
   readonly completedTasks = signal<ReadonlySet<string>>(new Set());
 
+  constructor() {
+    this.loadAttendance();
+  }
+
+  loadAttendance(): void {
+    this.hasAttendanceError.set(false);
+    this.attendanceService
+      .getMine()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ data }) => this.attendance.set(data),
+        error: () => this.hasAttendanceError.set(true),
+      });
+  }
+
   toggleTask(id: string): void {
     this.completedTasks.update((completed) => {
       const next = new Set(completed);
@@ -80,10 +106,4 @@ export class TeacherDashboardComponent {
 function toMinutes(time: string): number {
   const [hours, minutes] = time.split(':').map(Number);
   return hours * 60 + minutes;
-}
-
-/** "07:52" → "7:52 AM" */
-function formatTime12h(time: string): string {
-  const [hours, minutes] = time.split(':').map(Number);
-  return `${hours % 12 || 12}:${String(minutes).padStart(2, '0')} ${hours < 12 ? 'AM' : 'PM'}`;
 }

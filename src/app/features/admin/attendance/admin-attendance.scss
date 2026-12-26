@@ -1,16 +1,11 @@
+@use '../../exams/exams-theme' as theme;
+
 .attendance {
-  min-height: calc(100vh - 64px);
-  margin: -24px;
-  padding: 22px 26px 36px;
-  background: #f3f5fa;
-  color: #172b57;
-  font-family: 'Inter', sans-serif;
+  @include theme.admin-page;
 
   &__header,
-  &__title-row,
   &__controls,
   &__detail-heading,
-  &__request-heading,
   &__modal-header {
     display: flex;
     align-items: center;
@@ -19,57 +14,31 @@
   }
 
   &__header { align-items: flex-start; margin-bottom: 16px; }
-  &__title-row { justify-content: flex-start; gap: 10px; }
-  h1 { margin: 0; color: #101f43; font: 750 24px/1.2 'Plus Jakarta Sans', 'Inter', sans-serif; }
-  &__subtitle { margin: 4px 0 0; color: #71809d; font-size: 12px; }
-  &__sample-tag {
-    border-radius: 999px;
-    padding: 4px 8px;
-    background: #e8edfa;
-    color: #35528f;
-    font-size: 9px;
-    font-weight: 700;
-  }
-
+  h1 { @include theme.title; }
+  &__subtitle { @include theme.subtitle; }
   &__primary-button {
-    min-height: 38px;
-    border: 1px solid #173583;
-    border-radius: 9px;
-    padding: 0 15px;
-    background: #173583;
+    @include theme.button;
+
+    border-color: theme.$navy;
+    background: theme.$navy;
     color: #fff;
-    font: 650 11px 'Inter', sans-serif;
-    cursor: pointer;
-    &:hover { background: #102863; }
-    &:focus-visible { outline: 3px solid rgb(23 53 131 / 24%); outline-offset: 2px; }
+    font-weight: 600;
+    &:hover:not(:disabled) { background: theme.$navy-dark; }
   }
 
-  &__controls { margin-bottom: 14px; }
+  &__controls { flex-wrap: wrap; margin-bottom: 20px; }
   &__tabs {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 4px;
-    border: 1px solid #e5e9f2;
-    border-radius: 12px;
-    padding: 5px;
-    background: #fff;
+    gap: 10px;
     button {
+      @include theme.chip;
+
       display: inline-flex;
-      min-height: 34px;
       align-items: center;
-      justify-content: center;
       gap: 7px;
-      border: 0;
-      border-radius: 8px;
-      padding: 0 13px;
-      background: transparent;
-      color: #405273;
-      font: 500 11px 'Inter', sans-serif;
       white-space: nowrap;
-      cursor: pointer;
-      &:hover:not(.is-active) { background: #f4f6fb; }
-      &:focus-visible { outline: 2px solid #859bc9; outline-offset: 2px; }
-      &.is-active { background: #173583; color: #fff; font-weight: 650; }
     }
   }
   &__tab-count {
@@ -104,6 +73,7 @@
       color: #173583;
       font-size: 18px;
       cursor: pointer;
+      &:disabled { opacity: 0.35; cursor: not-allowed; }
     }
   }
 
@@ -157,7 +127,6 @@
     align-items: center;
     gap: 9px;
     padding: 13px 14px 10px;
-    &--teacher { padding-bottom: 10px; }
     &--leaves { flex-wrap: wrap; }
   }
   &__search {
@@ -243,10 +212,8 @@
     td strong { display: block; color: #172b57; font-weight: 650; }
     td small { display: block; margin-top: 3px; color: #7885a0; font-size: 10px; }
   }
-  &__teacher-table { min-width: 700px; }
   &__leave-table { min-width: 590px; }
   &__comment { max-width: 180px; white-space: normal !important; line-height: 1.4; }
-  &__map-label { color: #24458e !important; text-decoration: underline; }
   &__rate--low { color: #b4232a; font-weight: 700; }
   &__empty { height: 90px !important; color: #7885a0 !important; text-align: center; }
   &__text-button {
@@ -326,22 +293,11 @@
   }
   &__list-label { margin: 13px 0 6px; color: #445779; font-size: 10px; font-weight: 650; }
   &__absent-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-  &__absent-list li,
-  &__request-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  &__absent-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   &__absent-list li { color: #445779; font-size: 10px; }
   &__full-register { margin-top: 12px; }
   &__note { margin: 10px 0 0; color: #8994ab; font-size: 9px; line-height: 1.5; }
 
-  &__leave-summary { display: grid; gap: 10px; }
-  &__request-card {
-    border: 1px solid #e9edf4;
-    border-radius: 10px;
-    padding: 10px;
-    strong { color: #24395f; font-size: 10px; }
-    small { display: block; margin: 7px 0 5px; color: #7785a0; font-size: 9px; }
-    p { margin: 0; color: #4e5e7a; font-size: 10px; line-height: 1.5; }
-  }
-  &__request-actions,
   &__decision-actions { display: flex; gap: 7px; margin-top: 9px; }
   &__approve,
   &__reject {
@@ -354,9 +310,10 @@
     color: #fff;
     font: 650 10px 'Inter', sans-serif;
     cursor: pointer;
-    &:hover { background: #056436; }
+    &:hover:not(:disabled) { background: #056436; }
+    &:disabled { opacity: 0.55; cursor: not-allowed; }
   }
-  &__reject { border-color: #d65b5b; background: #fff; color: #b4232a; &:hover { background: #fff4f4; } }
+  &__reject { border-color: #d65b5b; background: #fff; color: #b4232a; &:hover:not(:disabled) { background: #fff4f4; } }
 
   &__leave-detail { display: flex; flex-direction: column; }
   &__detail-name { margin-top: 14px; color: #172b57; font-size: 11px; }
@@ -444,21 +401,15 @@
 }
 
 @media (max-width: 760px) {
-  .attendance { margin: -18px; padding: 18px 16px 28px; }
   .attendance__stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
   .attendance__controls { align-items: flex-start; flex-direction: column; }
-  .attendance__tabs { max-width: 100%; overflow-x: auto; }
-  .attendance__tabs button { padding: 0 10px; }
   .attendance__date-picker { align-self: flex-end; }
 }
 
 @media (max-width: 520px) {
   .attendance__header { flex-wrap: wrap; }
   .attendance__primary-button { width: 100%; }
-  .attendance__toolbar,
-  .attendance__toolbar--teacher { flex-wrap: wrap; }
-  .attendance__toolbar--teacher .attendance__search { flex-basis: 100%; }
-  .attendance__toolbar--teacher select { flex: 1; }
+  .attendance__toolbar { flex-wrap: wrap; }
   .attendance__toolbar--leaves .attendance__filters { width: 100%; overflow-x: auto; }
   .attendance__toolbar--leaves .attendance__search { flex-basis: 100%; }
   .attendance__filters { gap: 4px; }

@@ -1,0 +1,131 @@
+@if (loadError()) {
+  <div class="card state" role="alert">
+    <p>{{ loadError() }}</p>
+    <button type="button" class="btn btn--sm" (click)="load()">Try again</button>
+  </div>
+} @else if (attendance(); as data) {
+  <div class="mine">
+    <section class="card today" aria-labelledby="today-title">
+      <header class="today__head">
+        <div>
+          <h2 id="today-title">Today</h2>
+          <p>{{ data.date | date: 'EEEE, d MMM y' }}</p>
+        </div>
+        <span class="badge" [attr.data-status]="data.status">{{ dayStatusLabel(data.status, data.checkIn) }}</span>
+      </header>
+
+      @if (data.checkIn; as checkIn) {
+        <app-campus-map
+          class="today__map"
+          label="Where you checked in today"
+          [center]="campusPoint()"
+          [radius]="checkIn.radius"
+          [teacher]="checkIn"
+        />
+        <dl class="facts">
+          <div><dt>Marked at</dt><dd>{{ formatTime(checkIn.markedAt) }}</dd></div>
+          <div>
+            <dt>Location</dt>
+            <dd><span class="badge" [attr.data-status]="locationOf(checkIn)">{{ locationLabel(checkIn) }}</span></dd>
+          </div>
+          @if (checkIn.reason) {
+            <div><dt>Your reason</dt><dd>{{ checkIn.reason }}</dd></div>
+          }
+        </dl>
+        @if (data.status === 'flagged') {
+          <p class="note">You checked in outside the campus. Your admin will accept it or mark you absent.</p>
+        } @else if (checkIn.review === 'accepted') {
+          <p class="note">Your admin accepted this check-in.</p>
+        } @else if (checkIn.review === 'rejected') {
+          <p class="note">Your admin did not accept this check-in and marked you absent.</p>
+        }
+      } @else if (!campusPoint()) {
+        <p class="note">Your school has not set its campus location yet. Ask your admin to set it in Settings.</p>
+      } @else if (position()) {
+        <app-campus-map
+          class="today__map"
+          label="Your current location and the campus"
+          [center]="campusPoint()"
+          [radius]="data.campus.radius"
+          [teacher]="position()"
+        />
+        <p class="result" role="status" [class.result--outside]="isOutside()">
+          <strong>You are {{ isOutside() ? 'outside' : 'inside' }} the campus</strong>
+          {{ formatDistance(distance()) }} from {{ data.campus.campusName }} · allowed {{ data.campus.radius }} m · GPS ±
+          {{ formatDistance(position()!.accuracy) }}
+        </p>
+        @if (isInaccurate()) {
+          <p class="note">Your GPS signal is weak. Move near a window and refresh your location before you confirm.</p>
+        }
+        @if (isOutside()) {
+          <div>
+            <label for="check-in-reason">Why are you outside the campus?</label>
+            <textarea
+              #reasonInput
+              id="check-in-reason"
+              placeholder="e.g. Taking students to the science fair"
+              [maxLength]="reasonMaxLength"
+              [value]="reason()"
+              (input)="reason.set(reasonInput.value)"
+            ></textarea>
+            <p class="hint">Your admin sees this reason and decides.</p>
+          </div>
+        }
+        <div class="actions">
+          <button type="button" class="btn" [disabled]="isSaving()" (click)="cancel()">Cancel</button>
+          <button type="button" class="btn" [disabled]="isLocating() || isSaving()" (click)="locate()">
+            {{ isLocating() ? 'Locating…' : 'Refresh location' }}
+          </button>
+          <button type="button" class="btn btn--primary" [disabled]="!canConfirm()" (click)="confirm()">
+            {{ isSaving() ? 'Saving…' : 'Confirm attendance' }}
+          </button>
+        </div>
+      } @else {
+        @if (data.status === 'on_leave') {
+          <p class="note">You are on approved leave today. Mark your attendance only if you came to school.</p>
+        }
+        <p class="today__intro">
+          Stand on campus and mark your attendance. Your location is checked once, only when you mark it, and shared
+          with your school admin. Check-in time is {{ formatTime(data.campus.checkInTime) }}.
+        </p>
+        <button type="button" class="btn btn--primary today__mark" [disabled]="isLocating()" (click)="locate()">
+          {{ isLocating() ? 'Finding your location…' : 'Mark my attendance' }}
+        </button>
+      }
+    </section>
+
+    <section class="card month" aria-labelledby="month-title">
+      <header class="today__head">
+        <h2 id="month-title">{{ data.date | date: 'MMMM y' }}</h2>
+        <strong>{{ data.month.attendancePercent === null ? '—' : data.month.attendancePercent + '%' }}</strong>
+      </header>
+      <dl class="counts">
+        <div><dt>Present</dt><dd>{{ data.month.present }}</dd></div>
+        <div><dt>Late</dt><dd>{{ data.month.late }}</dd></div>
+        <div><dt>Absent</dt><dd>{{ data.month.absent }}</dd></div>
+        <div><dt>On leave</dt><dd>{{ data.month.onLeave }}</dd></div>
+      </dl>
+      <div class="month__scroll">
+        <table>
+          <thead>
+            <tr><th scope="col">Date</th><th scope="col">Marked at</th><th scope="col">Location</th><th scope="col">Status</th></tr>
+          </thead>
+          <tbody>
+            @for (day of data.days; track day.date) {
+              <tr>
+                <td>{{ day.date | date: 'EEE, d MMM' }}</td>
+                <td>{{ day.checkIn ? formatTime(day.checkIn.markedAt) : '—' }}</td>
+                <td><span class="badge" [attr.data-status]="locationOf(day.checkIn)">{{ locationLabel(day.checkIn) }}</span></td>
+                <td><span class="badge" [attr.data-status]="day.status">{{ dayStatusLabel(day.status, day.checkIn) }}</span></td>
+              </tr>
+            } @empty {
+              <tr><td class="state" colspan="4">No school days recorded this month yet.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+} @else {
+  <p class="card state" role="status">Loading your attendance…</p>
+}

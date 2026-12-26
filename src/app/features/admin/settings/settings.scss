@@ -1,0 +1,33 @@
+@use '../../exams/exams-theme' as theme;
+
+.btn { @include theme.button; }
+
+.actions {
+  display: flex;
+  gap: 12px;
+}
+
+.settings {
+  @include theme.admin-page;
+
+  &__header {
+    display: flex;
+    min-height: 58px;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+
+    h1 { @include theme.title; }
+    p { @include theme.subtitle; }
+  }
+
+  &__tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 18px 0 22px;
+
+    button { @include theme.chip; }
+  }
+}

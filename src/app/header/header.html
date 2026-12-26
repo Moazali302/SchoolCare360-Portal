@@ -65,7 +65,13 @@
         aria-haspopup="dialog"
         aria-label="Open profile and account actions"
       >
-        <span class="app-header__avatar">{{ displayedInitials() }}</span>
+        <span class="app-header__avatar">
+          @if (logoUrl) {
+            <img [src]="logoUrl" alt="" />
+          } @else {
+            {{ displayedInitials() }}
+          }
+        </span>
         <span class="app-header__user-info">
           <span class="app-header__user-name">{{ displayedName() }}</span>
         </span>
@@ -89,7 +95,13 @@
       @if (isProfileOpen()) {
         <section class="app-header__profile-menu" role="dialog" aria-label="Your profile">
           <div class="app-header__profile-hero">
-            <span class="app-header__profile-avatar">{{ displayedInitials() }}</span>
+            <span class="app-header__profile-avatar">
+              @if (logoUrl) {
+                <img [src]="logoUrl" alt="" />
+              } @else {
+                {{ displayedInitials() }}
+              }
+            </span>
             <div class="app-header__profile-heading">
               <strong>{{ displayedName() }}</strong>
               <span>{{ displayedEmail() || 'Email unavailable' }}</span>

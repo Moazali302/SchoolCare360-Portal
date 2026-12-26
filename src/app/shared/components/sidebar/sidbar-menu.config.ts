@@ -55,7 +55,12 @@ export const SIDEBAR_MENUS: Record<Role, SidebarConfig> = {
       { label: 'Leaves', icon: '/svg/calendar.svg', route: 'leaves' },
       { label: 'Settings', icon: '/svg/setting.svg', route: 'settings' },
     ],
-    footerAction: { label: 'Mark My Attendance', icon: '/svg/attendence.svg', route: 'attendance' },
+    footerAction: {
+      label: 'Mark My Attendance',
+      icon: '/svg/attendence.svg',
+      route: 'attendance',
+      queryParams: { tab: 'mine' },
+    },
   },
 
   // NOTE: app.routes.ts currently mounts the student portal at path 'parent'

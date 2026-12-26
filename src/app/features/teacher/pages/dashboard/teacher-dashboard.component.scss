@@ -92,6 +92,8 @@ $row-border: #eef0f5;
     height: 6px;
     border-radius: 50%;
     background: #34d399;
+
+    &--outside { background: #f87171; }
   }
 
   &__button {

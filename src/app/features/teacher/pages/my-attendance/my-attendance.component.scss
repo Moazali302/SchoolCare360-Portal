@@ -1,0 +1,118 @@
+@use '../../../exams/exams-theme' as theme;
+
+.card { @include theme.card; }
+.state { @include theme.state; }
+.badge { @include theme.status-badge; }
+.btn { @include theme.button; }
+.note { @include theme.note; }
+
+.mine {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 20px;
+}
+
+.today {
+  display: grid;
+  gap: 16px;
+  padding: 24px;
+
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+
+    h2 { @include theme.heading; }
+    p { margin: 4px 0 0; color: theme.$muted; font-size: 12px; }
+    strong { font: 700 20px 'Manrope', sans-serif; }
+  }
+
+  &__map { height: 260px; }
+
+  &__intro {
+    margin: 0;
+    color: theme.$muted;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  &__mark { height: 48px; font-size: 14px; }
+
+  label { @include theme.label; }
+  textarea { @include theme.textarea; }
+}
+
+.result {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: #dcf4e6;
+  color: #17693f;
+  font-size: 12px;
+  line-height: 1.5;
+
+  strong { display: block; font-size: 14px; }
+  &--outside { background: #fde3df; color: theme.$danger; }
+}
+
+.hint {
+  margin: 4px 0 0;
+  color: theme.$muted;
+  font-size: 11px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.facts {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  font-size: 13px;
+
+  div { display: flex; justify-content: space-between; gap: 16px; }
+  dt { flex: none; color: theme.$muted; }
+  dd { margin: 0; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+}
+
+.month {
+  overflow: hidden;
+
+  .today__head { padding: 24px 24px 0; }
+  &__scroll { max-height: 440px; overflow: auto; }
+
+  table {
+    @include theme.table;
+
+    td { white-space: nowrap; }
+    td.state { padding: 44px 24px; text-align: center; }
+  }
+}
+
+.counts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 16px 24px 20px;
+
+  div {
+    display: flex;
+    flex-direction: column-reverse;
+    padding: 12px;
+    border-radius: 10px;
+    background: #f6f7fb;
+  }
+
+  dt { color: theme.$muted; font-size: 11px; }
+  dd { margin: 0; font: 700 20px 'Manrope', sans-serif; }
+}
+
+@media (max-width: 1100px) {
+  .mine { grid-template-columns: minmax(0, 1fr); }
+}

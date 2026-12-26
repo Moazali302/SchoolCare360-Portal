@@ -1,0 +1,127 @@
+@if (loadError()) {
+  <div class="state" role="alert">
+    <p>{{ loadError() }}</p>
+    <button type="button" class="btn btn--sm" (click)="load()">Try again</button>
+  </div>
+} @else if (!isLoaded()) {
+  <p class="state" role="status">Loading campus location…</p>
+} @else {
+  <div class="campus">
+    <section class="card" aria-labelledby="campus-map-title">
+      <header class="campus__head">
+        <div>
+          <h2 id="campus-map-title">Campus on map</h2>
+          <p>Drag the pin or the yellow handle to adjust location and radius.</p>
+        </div>
+        <button type="button" class="btn btn--sm" (click)="map.dropPin()">Drop pin</button>
+        <button type="button" class="btn btn--sm btn--primary" [disabled]="isLocating()" (click)="useCurrentLocation()">
+          {{ isLocating() ? 'Locating…' : 'Use my current location' }}
+        </button>
+      </header>
+
+      <form class="search" role="search" (submit)="$event.preventDefault(); searchAddress(searchInput.value)">
+        <input
+          #searchInput
+          type="search"
+          maxlength="200"
+          placeholder="Search school address…"
+          aria-label="Search school address"
+          (input)="places.set(null)"
+        />
+        <button type="submit" class="btn" [disabled]="isSearching()">
+          {{ isSearching() ? 'Searching…' : 'Search' }}
+        </button>
+      </form>
+      @if (places(); as results) {
+        <ul class="places" aria-label="Search results">
+          @for (place of results; track $index) {
+            <li>
+              <button type="button" (click)="choosePlace(place)">{{ place.name }}</button>
+            </li>
+          } @empty {
+            <li class="places__empty" role="status">No place found. Try a nearby landmark or drop the pin.</li>
+          }
+        </ul>
+      }
+
+      <app-campus-map
+        #map
+        label="Campus location and allowed radius"
+        [center]="pin()"
+        [radius]="radius()"
+        [editable]="true"
+        (centerChange)="setPin($event)"
+        (radiusChange)="setRadius($event)"
+      />
+      <p class="campus__tip">
+        Tip: open this page while standing on campus and tap "Use my current location" for the most accurate pin.
+      </p>
+    </section>
+
+    <form class="card details" [formGroup]="form" (ngSubmit)="save()">
+      <h2>Campus details</h2>
+      <div class="field">
+        <label for="campus-name">Campus name</label>
+        <input id="campus-name" formControlName="campusName" [attr.aria-invalid]="!!fieldError(form.controls.campusName)" />
+        <p class="field__error" role="alert">{{ fieldError(form.controls.campusName) }}</p>
+      </div>
+      <div class="field">
+        <label for="campus-address">Address</label>
+        <input id="campus-address" formControlName="address" [attr.aria-invalid]="!!fieldError(form.controls.address)" />
+        <p class="field__error" role="alert">{{ fieldError(form.controls.address) }}</p>
+      </div>
+      <div class="fields">
+        <div class="field">
+          <label for="campus-latitude">Latitude</label>
+          <input id="campus-latitude" type="number" step="any" formControlName="latitude" placeholder="31.5204" [attr.aria-invalid]="!!fieldError(form.controls.latitude)" />
+          <p class="field__error" role="alert">{{ fieldError(form.controls.latitude) }}</p>
+        </div>
+        <div class="field">
+          <label for="campus-longitude">Longitude</label>
+          <input id="campus-longitude" type="number" step="any" formControlName="longitude" placeholder="74.3587" [attr.aria-invalid]="!!fieldError(form.controls.longitude)" />
+          <p class="field__error" role="alert">{{ fieldError(form.controls.longitude) }}</p>
+        </div>
+      </div>
+
+      <div class="radius">
+        <div class="radius__head">
+          <label for="campus-radius">Allowed radius</label>
+          <strong>{{ radius() }} m</strong>
+        </div>
+        <input
+          #slider
+          id="campus-radius"
+          type="range"
+          [min]="radiusLimits.min"
+          [max]="radiusLimits.max"
+          [step]="radiusLimits.step"
+          [value]="radius()"
+          [style.--filled.%]="radiusPercent()"
+          (input)="setRadius(slider.valueAsNumber)"
+        />
+        <div class="radius__limits"><span>{{ radiusLimits.min }} m</span><span>{{ radiusLimits.max }} m</span></div>
+        <div class="radius__presets">
+          @for (preset of radiusLimits.presets; track preset) {
+            <button
+              type="button"
+              [class.is-active]="radius() === preset"
+              [attr.aria-pressed]="radius() === preset"
+              (click)="setRadius(preset)"
+            >
+              {{ preset }} m
+            </button>
+          }
+        </div>
+        <p>Recommended 100 – 200 m. Too small a radius can fail indoors because GPS drifts.</p>
+      </div>
+
+      <div class="field">
+        <label for="check-in-time">Teachers' check-in time</label>
+        <input id="check-in-time" type="time" formControlName="checkInTime" [attr.aria-invalid]="!!fieldError(form.controls.checkInTime)" />
+        <small>Attendance marked after this time counts as late.</small>
+        <p class="field__error" role="alert">{{ fieldError(form.controls.checkInTime) }}</p>
+      </div>
+      <button type="submit" hidden></button>
+    </form>
+  </div>
+}

@@ -34,6 +34,8 @@ export class HeaderComponent {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   @Input({ required: true }) currentUser!: User;
+  /** Shown in place of the initials when set. */
+  @Input() logoUrl: string | null = null;
   @Input() languages: LanguageOption[] = [{ code: 'en', label: 'English' }];
   @Input() activeLanguage = 'en';
   @Input() searchPlaceholder = 'Search...';

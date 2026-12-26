@@ -4,7 +4,9 @@ export interface CsvColumn<T> {
 }
 
 function escapeCell(value: string | number): string {
-  const text = String(value);
+  // Spreadsheets run text that starts like a formula; the quote keeps it text.
+  const isFormula = typeof value === 'string' && /^([=@\t\r]|[+-](?!\d))/.test(value);
+  const text = isFormula ? `'${value}` : String(value);
   return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 

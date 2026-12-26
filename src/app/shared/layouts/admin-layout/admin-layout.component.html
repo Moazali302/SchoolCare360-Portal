@@ -3,6 +3,7 @@
 <div class="admin-layout__main">
   <app-header
     [currentUser]="currentUser"
+    [logoUrl]="logoUrl()"
     [languages]="languages"
     [activeLanguage]="activeLanguage"
     (searchChange)="onSearch($event)"

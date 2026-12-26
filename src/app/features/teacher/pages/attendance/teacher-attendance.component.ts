@@ -8,8 +8,8 @@ import {
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { Subscription, finalize } from 'rxjs';
 import { StudentAttendanceService } from '@app/core/services/student-attendance.service';
 import { ToastService } from '@app/core/services/toast.service';
@@ -26,6 +26,7 @@ import {
 import { classLabel } from '@app/features/admin/schedules/schedule.utils';
 import { toDateKey } from '@app/shared/utlis/date.util';
 import { getHttpErrorMessage } from '@app/shared/utlis/http-error.util';
+import { MyAttendanceComponent } from '../my-attendance/my-attendance.component';
 import { SubmittedRegistersComponent } from './submitted-registers/submitted-registers.component';
 import {
   buildClassOptions,
@@ -40,7 +41,7 @@ type AttendanceTab = 'register' | 'submitted' | 'mine';
 @Component({
   selector: 'app-teacher-attendance',
   standalone: true,
-  imports: [DatePipe, FormsModule, SubmittedRegistersComponent],
+  imports: [DatePipe, FormsModule, MyAttendanceComponent, SubmittedRegistersComponent],
   templateUrl: './teacher-attendance.component.html',
   styleUrl: './teacher-attendance.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -49,6 +50,8 @@ export class TeacherAttendanceComponent {
   private readonly attendanceService = inject(StudentAttendanceService);
   private readonly toaster = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
 
   readonly statuses = ATTENDANCE_STATUSES;
   readonly remarkMaxLength = ATTENDANCE_REMARK_MAX_LENGTH;
@@ -61,10 +64,17 @@ export class TeacherAttendanceComponent {
     { value: 'submitted', label: 'Submitted Registers' },
     { value: 'mine', label: 'My Attendance' },
   ];
-  readonly activeTab = signal<AttendanceTab>('register');
+  private readonly queryParams = toSignal(this.route.queryParamMap, {
+    initialValue: this.route.snapshot.queryParamMap,
+  });
+  /** Kept in the URL, so other screens can link to "My Attendance". */
+  readonly activeTab = computed<AttendanceTab>(() => {
+    const tab = this.queryParams().get('tab');
+    return this.tabs.find(({ value }) => value === tab)?.value ?? 'register';
+  });
   readonly date = signal(this.today);
   /** "Open register" on the Classes page links here with a classId. */
-  readonly classId = signal(inject(ActivatedRoute).snapshot.queryParamMap.get('classId') ?? '');
+  readonly classId = signal(this.route.snapshot.queryParamMap.get('classId') ?? '');
   readonly startTime = signal('');
 
   /** The teacher's periods on the selected date. */
@@ -116,6 +126,15 @@ export class TeacherAttendanceComponent {
     this.loadRegisters();
   }
 
+  openTab(tab: AttendanceTab): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { tab },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
   onDateChange(date: string): void {
     if (!date || date > this.today) return;
     this.date.set(date);
@@ -140,7 +159,7 @@ export class TeacherAttendanceComponent {
     }
     this.date.set(date);
     this.classId.set(classId);
-    this.activeTab.set('register');
+    this.openTab('register');
     this.loadRegisters(startTime);
   }
 
@@ -206,7 +225,7 @@ export class TeacherAttendanceComponent {
             ),
           );
           this.toaster.success(`Attendance for ${this.title()} submitted.`);
-          this.activeTab.set('submitted');
+          this.openTab('submitted');
         },
         error: (error: unknown) =>
           this.saveError.set(getHttpErrorMessage(error, 'Unable to submit attendance. Please try again.')),

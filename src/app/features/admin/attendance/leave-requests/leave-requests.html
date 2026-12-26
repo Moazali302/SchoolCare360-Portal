@@ -1,0 +1,136 @@
+<section class="attendance__stats" aria-label="Leave request summary">
+  <article class="attendance__stat">
+    <p>Pending</p><strong class="attendance__value--gold">{{ summary()?.pending ?? '—' }}</strong><small>Need your decision</small>
+  </article>
+  <article class="attendance__stat">
+    <p>Approved this month</p><strong class="attendance__value--green">{{ summary()?.approvedThisMonth ?? '—' }}</strong><small>Approved requests</small>
+  </article>
+  <article class="attendance__stat">
+    <p>Rejected this month</p><strong class="attendance__value--red">{{ summary()?.rejectedThisMonth ?? '—' }}</strong><small>Rejected requests</small>
+  </article>
+  <article class="attendance__stat">
+    <p>On leave today</p><strong>{{ summary()?.onLeaveToday ?? '—' }}</strong><small>Approved leaves</small>
+  </article>
+</section>
+
+<section class="attendance__workspace attendance__workspace--leaves">
+  <div class="attendance__panel" [attr.aria-busy]="isLoading()">
+    <div class="attendance__toolbar attendance__toolbar--leaves">
+      <div class="attendance__filters" role="group" aria-label="Filter leave requests">
+        @for (filter of filters; track filter.label) {
+          <button
+            type="button"
+            [class.is-active]="status() === filter.value"
+            [attr.aria-pressed]="status() === filter.value"
+            (click)="setStatus(filter.value)"
+          >
+            {{ filter.label }}{{ filter.value === 'pending' && summary() ? ' ' + summary()?.pending : '' }}
+          </button>
+        }
+      </div>
+      <label class="attendance__search">
+        <span class="attendance__visually-hidden">Search teachers</span>
+        <input #searchInput type="search" maxlength="100" placeholder="Search teachers..." (input)="onSearch(searchInput.value)" />
+      </label>
+    </div>
+
+    @if (errorMessage()) {
+      <div class="attendance__state" role="alert">
+        <p>{{ errorMessage() }}</p>
+        <button type="button" class="attendance__secondary-button" (click)="loadPage(1)">Try again</button>
+      </div>
+    } @else if (requests(); as page) {
+      <div class="attendance__table-wrap">
+        <table class="attendance__table attendance__leave-table">
+          <thead>
+            <tr>
+              <th scope="col">Teacher</th><th scope="col">Type</th><th scope="col">Dates</th>
+              <th scope="col">Status</th><th scope="col">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (request of page.items; track request.id) {
+              <tr [class.is-selected]="selected()?.id === request.id" (click)="select(request)">
+                <td><strong>{{ request.teacherName }}</strong><small>Applied {{ request.createdAt | date: 'd MMM' }}</small></td>
+                <td>{{ typeLabels[request.type] }}</td>
+                <td>{{ formatLeaveDates(request) }}<small>{{ formatLeaveDays(request.days) }}</small></td>
+                <td>
+                  <span
+                    class="attendance__badge"
+                    [class.attendance__badge--green]="request.status === 'approved'"
+                    [class.attendance__badge--red]="request.status === 'rejected'"
+                  >{{ statusLabels[request.status] }}</span>
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    class="attendance__text-button"
+                    [attr.aria-label]="(request.status === 'pending' ? 'Review' : 'View') + ' leave of ' + request.teacherName"
+                    (click)="$event.stopPropagation(); select(request)"
+                  >{{ request.status === 'pending' ? 'Review' : 'View' }}</button>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td class="attendance__empty" colspan="5">No leave requests found.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <footer class="attendance__pagination">
+        <span>{{ rangeLabel() }}</span>
+        @if (page.totalPages > 1) {
+          <nav aria-label="Leave request pages">
+            <button type="button" aria-label="Previous page" [disabled]="page.page <= 1 || isLoading()" (click)="openPage(page.page - 1)">‹</button>
+            <span aria-current="page">Page {{ page.page }} of {{ page.totalPages }}</span>
+            <button type="button" aria-label="Next page" [disabled]="page.page >= page.totalPages || isLoading()" (click)="openPage(page.page + 1)">›</button>
+          </nav>
+        }
+      </footer>
+    } @else {
+      <p class="attendance__state" role="status">Loading leave requests…</p>
+    }
+  </div>
+
+  @if (selected(); as request) {
+    <aside class="attendance__detail-panel attendance__leave-detail" aria-label="Leave request details">
+      <div class="attendance__detail-heading">
+        <h2>Leave request</h2>
+        <span
+          class="attendance__badge"
+          [class.attendance__badge--green]="request.status === 'approved'"
+          [class.attendance__badge--red]="request.status === 'rejected'"
+        >{{ statusLabels[request.status] }}</span>
+      </div>
+      <strong class="attendance__detail-name">{{ request.teacherName }}</strong>
+      <p class="attendance__detail-caption">{{ request.subject || 'Teacher' }}</p>
+      <div class="attendance__leave-facts">
+        <small>Type</small><strong>{{ typeLabels[request.type] }}</strong>
+        <small>Dates</small><strong>{{ formatLeaveDates(request) }} · {{ formatLeaveDays(request.days) }}</strong>
+        <small>Reason from teacher</small><p>{{ request.reason }}</p>
+        @if (request.adminRemark) {
+          <small>Your remark</small><p>{{ request.adminRemark }}</p>
+        }
+      </div>
+      @if (request.status === 'pending') {
+        <label class="attendance__remark-label" for="leave-remark">Your remark <span>(required when rejecting)</span></label>
+        <textarea
+          #remarkInput
+          id="leave-remark"
+          rows="3"
+          placeholder="Add a note for the teacher..."
+          [maxLength]="remarkMaxLength"
+          [value]="remark()"
+          (input)="remark.set(remarkInput.value)"
+        ></textarea>
+        <div class="attendance__decision-actions">
+          <button type="button" class="attendance__approve" [disabled]="isDeciding()" (click)="decide(request, 'approve')">Approve</button>
+          <button type="button" class="attendance__reject" [disabled]="isDeciding()" (click)="decide(request, 'reject')">Reject</button>
+        </div>
+      } @else {
+        <p class="attendance__note">
+          This request was {{ request.status }}{{ request.decidedAt ? ' on ' + (request.decidedAt | date: 'd MMM y') : '' }}.
+        </p>
+      }
+    </aside>
+  }
+</section>

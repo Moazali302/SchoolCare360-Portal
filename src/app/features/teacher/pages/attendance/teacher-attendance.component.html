@@ -11,7 +11,7 @@
         class="tabs__item"
         [class.is-active]="activeTab() === tab.value"
         [attr.aria-current]="activeTab() === tab.value ? 'page' : null"
-        (click)="activeTab.set(tab.value)"
+        (click)="openTab(tab.value)"
       >
         {{ tab.label }}
       </button>
@@ -19,7 +19,7 @@
   </nav>
 
   @if (activeTab() === 'mine') {
-    <p class="card state" role="status">Your own attendance record is not available yet.</p>
+    <app-my-attendance />
   } @else if (activeTab() === 'submitted') {
     <app-submitted-registers (viewRegister)="viewSubmitted($event)" />
   } @else {

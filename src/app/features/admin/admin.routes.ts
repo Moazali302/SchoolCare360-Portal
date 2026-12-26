@@ -7,7 +7,6 @@ import { StudentCreatePageComponent } from './add-student/student-create-page';
 import { StudentRecordsComponent } from './student-records/student-records';
 import { AdminFeesComponent } from './fees/admin-fees';
 import { AdminAnalyticsComponent } from './analytics/admin-analytics';
-import { AdminAttendanceComponent } from './attendance/admin-attendance';
 import { AdminAnnouncementsComponent } from './announcements/admin-announcements';
 import { AdminComplaintsComponent } from './complaints/admin-complaints';
 import { RaiseComplaintComponent } from './complaints/raise-complaint';
@@ -31,7 +30,11 @@ export const adminRoutes: Routes = [
   { path: 'students', component: StudentListingComponent },
   { path: 'fees', component: AdminFeesComponent },
   { path: 'analytics', component: AdminAnalyticsComponent },
-  { path: 'attendance', component: AdminAttendanceComponent },
+  {
+    path: 'attendance',
+    loadComponent: () =>
+      import('./attendance/admin-attendance').then((m) => m.AdminAttendanceComponent),
+  },
   { path: 'exams/create', component: ExamFormComponent },
   { path: 'exams/papers/:paperId', component: PaperMarksComponent, data: { isReview: true } },
   { path: 'exams/:id/edit', component: ExamFormComponent },
@@ -43,4 +46,8 @@ export const adminRoutes: Routes = [
   { path: 'announcements', component: AdminAnnouncementsComponent },
   { path: 'complaints/raise', component: RaiseComplaintComponent },
   { path: 'complaints', component: AdminComplaintsComponent },
+  {
+    path: 'settings',
+    loadComponent: () => import('./settings/settings').then((m) => m.AdminSettingsComponent),
+  },
 ];
