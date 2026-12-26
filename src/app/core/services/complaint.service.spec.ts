@@ -98,12 +98,14 @@ describe('ComplaintsService', () => {
 
   it('loads the logged-in school complaints with pagination', () => {
     let result: unknown;
-    service.getSchoolComplaints(2, 10).subscribe((response) => (result = response.data));
+    service.getSchoolComplaints({ page: 2, limit: 10, box: 'received', search: '' }).subscribe((response) => (result = response.data));
 
     const request = http.expectOne((req) => req.url.endsWith('/complaints/GetAllAdminComplaints'));
     expect(request.request.method).toBe('GET');
     expect(request.request.params.get('page')).toBe('2');
     expect(request.request.params.get('limit')).toBe('10');
+    expect(request.request.params.get('box')).toBe('received');
+    expect(request.request.params.has('search')).toBe(false);
     const page = { items: [COMPLAINT], total: 1, page: 2, limit: 10, totalPages: 1 };
     request.flush({ success: true, message: 'Complaints loaded', data: page });
     expect(result).toEqual(page);

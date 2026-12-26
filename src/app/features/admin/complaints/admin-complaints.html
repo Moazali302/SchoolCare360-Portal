@@ -29,15 +29,14 @@
         placeholder="Search by ID, name, subject..."
         (input)="onSearch($event)"
       />
-      <label class="sr-only" for="complaint-requester">Filter by requester</label>
-      <select id="complaint-requester" (change)="onRequesterChange($event)">
-        <option value="">All requesters</option>
-        <option value="student">Students</option>
-        <option value="teacher">Teachers</option>
-        @if (activeTab() === 'mine') {
-          <option value="admin">Admin</option>
-        }
-      </select>
+      @if (activeTab() === 'received') {
+        <label class="sr-only" for="complaint-requester">Filter by requester</label>
+        <select id="complaint-requester" (change)="onRequesterChange($event)">
+          <option value="">All requesters</option>
+          <option value="student">Students</option>
+          <option value="teacher">Teachers</option>
+        </select>
+      }
       <label class="sr-only" for="complaint-status">Filter by status</label>
       <select id="complaint-status" (change)="onStatusChange($event)">
         <option value="">All statuses</option>
@@ -58,9 +57,9 @@
       <div class="complaints__state" role="status">
         Super Admin assignment details will appear here when the assignment API is available.
       </div>
-    } @else if (visibleComplaints().length === 0) {
+    } @else if (complaints().length === 0) {
       <div class="complaints__state" role="status">
-        {{ total() ? 'No matching complaints on this page. Try another page or change your filters.' : 'No complaints yet.' }}
+        No complaints found.
       </div>
     } @else {
       <div class="complaints__table-wrap">
@@ -77,9 +76,9 @@
             </tr>
           </thead>
           <tbody>
-            @for (complaint of visibleComplaints(); track complaint.id) {
+            @for (complaint of complaints(); track complaint.id) {
               <tr>
-                <td class="complaints__ticket">{{ complaint.complaintNo }}</td>
+                <td class="complaints__ticket">#{{ complaint.complaintNo }}</td>
                 <td>
                   @if (requesterRole(complaint) !== '—') {
                     <span [class]="'requester requester--' + requesterRole(complaint).toLowerCase()">
@@ -89,14 +88,14 @@
                   {{ complaint.raisedBy?.name ?? complaint.adminName ?? '—' }}
                 </td>
                 <td>{{ complaint.subject }}</td>
-                <td>{{ optionLabel(complaint.category) }}</td>
+                <td>{{ categoryLabel(complaint.category) }}</td>
                 <td>
                   <span [class]="'status status--' + complaint.status.toLowerCase()">
                     {{ statusLabel(complaint.status) }}
                   </span>
                 </td>
                 <td>{{ complaint.createdAt | date: 'dd MMM' }}</td>
-                <td><button class="complaints__view" type="button" (click)="openDetails(complaint)">View</button></td>
+                <td><button class="complaints__view" type="button" (click)="openDetails(complaint)">{{ activeTab() === 'received' ? 'Review' : 'View' }}</button></td>
               </tr>
             }
           </tbody>
@@ -107,7 +106,7 @@
     @if (!isLoading() && !errorMessage() && total() > 0 && activeTab() !== 'assigned') {
       <footer class="complaints__pagination">
         <span>
-          {{ visibleComplaints().length }} matching on this page · {{ total() }} total
+          {{ total() }} {{ total() === 1 ? 'complaint' : 'complaints' }}
         </span>
         <div>
           <button class="button button--secondary" type="button" [disabled]="page() <= 1 || isLoading()" (click)="changePage(page() - 1)">Previous</button>
@@ -123,19 +122,24 @@
       <section class="detail" role="dialog" aria-modal="true" aria-labelledby="complaint-detail-title" (click)="$event.stopPropagation()">
         <header class="detail__header">
           <div>
-            <p>Complaint · {{ complaint.id }}</p>
+            <p>Complaint #{{ complaint.complaintNo }}</p>
             <h2 id="complaint-detail-title">{{ complaint.subject }}</h2>
           </div>
           <button type="button" aria-label="Close details" (click)="closeDetails()">×</button>
         </header>
         <div class="detail__body">
           <div class="detail__meta">
-            <span>Category</span><strong>{{ complaint.category ?? '—' }}</strong>
-            <span>Module</span><strong>{{ complaint.module ?? '—' }}</strong>
-            <span>Priority</span><strong>{{ complaint.priority }}</strong>
+            <span>Raised by</span><strong>{{ complaint.raisedBy?.name ?? '—' }} · {{ requesterRole(complaint) }}</strong>
+            <span>Email</span><strong>{{ complaint.raisedBy?.email ?? '—' }}</strong>
+            <span>Submitted</span><strong>{{ complaint.createdAt | date: 'd MMM y, h:mm a' }}</strong>
+            <span>Category</span><strong>{{ categoryLabel(complaint.category) }}</strong>
+            @if (activeTab() === 'mine') {
+              <span>Module</span><strong>{{ complaint.module ?? '—' }}</strong>
+              <span>Priority</span><strong>{{ complaint.priority }}</strong>
+            }
             <span>Status</span><strong>{{ statusLabel(complaint.status) }}</strong>
           </div>
-          <h3>Description</h3>
+          <h3>{{ activeTab() === 'received' ? 'Remarks from ' + (complaint.raisedBy?.name ?? 'requester') : 'Description' }}</h3>
           <p class="detail__text">{{ complaint.description }}</p>
           @if (complaint.stepsToReproduce) {
             <h3>Steps to reproduce</h3>
@@ -153,6 +157,34 @@
                 </li>
               }
             </ul>
+          }
+          @if (activeTab() === 'received') {
+            <form class="detail__work" [formGroup]="form" (ngSubmit)="save(complaint)">
+              <label for="work-status">Status</label>
+              <select id="work-status" formControlName="status">
+                @for (option of statusOptions; track option.value) {
+                  <option [value]="option.value">{{ option.label }}</option>
+                }
+              </select>
+              <label for="work-remarks">Your remarks</label>
+              <textarea
+                id="work-remarks"
+                formControlName="remarks"
+                rows="4"
+                placeholder="Tell them what you are doing about it..."
+                [maxLength]="remarksMaxLength"
+              ></textarea>
+              <small>The status and remarks are shown in their portal.</small>
+              <div>
+                <button class="button button--secondary" type="button" [disabled]="isSaving()" (click)="closeDetails()">Cancel</button>
+                <button class="button button--primary" type="submit" [disabled]="form.pristine || isSaving()">
+                  {{ isSaving() ? 'Saving…' : 'Save changes' }}
+                </button>
+              </div>
+            </form>
+          } @else {
+            <h3>Super Admin remarks</h3>
+            <p class="detail__text">{{ complaint.remarks || 'No remarks yet.' }}</p>
           }
         </div>
       </section>

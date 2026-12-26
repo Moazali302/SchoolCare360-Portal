@@ -25,6 +25,7 @@ export type ComplaintModule =
 export interface ComplaintPerson {
   id: number;
   name: string;
+  email?: string;
   role?: string;
 }
 
@@ -72,6 +73,45 @@ export interface ComplaintListQuery {
   status?: ComplaintStatus;
   sortBy: ComplaintSortBy;
   sortOrder: ComplaintSortOrder;
+}
+
+/** received: from teachers and students, raised: sent by the admin to the Super Admin. */
+export type ComplaintBox = 'received' | 'raised';
+export type ComplaintRequester = 'teacher' | 'student';
+
+export interface MyComplaintQuery {
+  page: number;
+  limit: number;
+  search?: string;
+  status?: ComplaintStatus | '';
+}
+
+export interface SchoolComplaintQuery extends MyComplaintQuery {
+  box?: ComplaintBox;
+  requester?: ComplaintRequester | '';
+}
+
+export const COMPLAINT_TEXT_MAX_LENGTH = 2000;
+
+/** What teachers and students can complain about to their school. */
+export const SCHOOL_COMPLAINT_CATEGORY_LABELS = {
+  ACADEMICS: 'Academics',
+  TIMETABLE: 'Timetable',
+  ATTENDANCE: 'Attendance',
+  EXAMS_RESULTS: 'Exams / Results',
+  FEES_SALARY: 'Fees / Salary',
+  FACILITIES: 'Facilities',
+  BEHAVIOUR: 'Behaviour',
+  PORTAL: 'Portal issue',
+  OTHER: 'Other',
+} as const;
+
+export type SchoolComplaintCategory = keyof typeof SCHOOL_COMPLAINT_CATEGORY_LABELS;
+
+export interface CreateMyComplaintPayload {
+  subject: string;
+  category: SchoolComplaintCategory;
+  description: string;
 }
 
 export interface UpdateComplaintPayload {
@@ -132,3 +172,13 @@ export const COMPLAINT_STATUS_LABELS: Record<ComplaintStatus, string> = {
   RESOLVED: 'Resolved',
   CLOSED: 'Closed',
 };
+
+/** Readable name of a category; unknown ones are shown as they are. */
+export function complaintCategoryLabel(category: string | null | undefined): string {
+  if (!category) return '—';
+  return (
+    COMPLAINT_CATEGORY_OPTIONS.find(({ value }) => value === category)?.label ??
+    SCHOOL_COMPLAINT_CATEGORY_LABELS[category as SchoolComplaintCategory] ??
+    category
+  );
+}

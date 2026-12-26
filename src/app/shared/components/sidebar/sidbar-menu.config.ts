@@ -53,6 +53,7 @@ export const SIDEBAR_MENUS: Record<Role, SidebarConfig> = {
       { label: 'Exams', icon: '/svg/exams.svg', route: 'exams' },
       { label: 'Announcements', icon: '/svg/announcement.svg', route: 'announcements' },
       { label: 'Leaves', icon: '/svg/calendar.svg', route: 'leaves' },
+      { label: 'Complaints', icon: '/svg/complaint.svg', route: 'complaints' },
       { label: 'Settings', icon: '/svg/setting.svg', route: 'settings' },
     ],
     footerAction: {
@@ -73,9 +74,9 @@ export const SIDEBAR_MENUS: Record<Role, SidebarConfig> = {
     items: [
       { label: 'Dashboard', icon: '/svg/sidnav-dashboard.svg', route: 'dashboard' },
       { label: 'Schedule', icon: '/svg/calendar.svg', route: 'schedule' },
-      { label: 'Exams', icon: '/svg/exam.svg', route: 'exams' },
-      { label: 'Attendance', icon: '/svg/attendance.svg', route: 'attendance' },
-      { label: 'Fees', icon: '/svg/fee.svg', route: 'fees' },
+      { label: 'Exams', icon: '/svg/exams.svg', route: 'exams' },
+      { label: 'Attendance', icon: '/svg/attendence.svg', route: 'attendance' },
+      { label: 'Fees', icon: '/svg/fees.svg', route: 'fees' },
       { label: 'Announcements', icon: '/svg/announcement.svg', route: 'announcements' },
       { label: 'Complaints', icon: '/svg/complaint.svg', route: 'complaints' },
       { label: 'Setting', icon: '/svg/setting.svg', route: 'settings' },

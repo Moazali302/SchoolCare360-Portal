@@ -1,0 +1,174 @@
+@use '../exams/exams-theme' as theme;
+
+.btn { @include theme.button; }
+.chip { @include theme.chip; }
+.badge { @include theme.status-badge; }
+.error { @include theme.error; }
+
+.state {
+  @include theme.state;
+
+  margin: 0;
+}
+
+.complaints {
+  @include theme.page;
+
+  &__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+
+    h1 { @include theme.title; }
+    p { @include theme.subtitle; }
+  }
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 20px 0 18px;
+
+  &__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  input {
+    @include theme.control;
+
+    width: min(100%, 280px);
+  }
+}
+
+.card {
+  @include theme.card;
+
+  overflow: hidden;
+
+  &__pagination { @include theme.pagination; }
+}
+
+.is-loading {
+  display: block;
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.panel {
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
+  color: theme.$navy-dark;
+  font-family: 'Inter', sans-serif;
+
+  h2 {
+    @include theme.heading;
+
+    font-size: 18px;
+    overflow-wrap: anywhere;
+  }
+
+  h3 {
+    margin: 0 0 6px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  label { @include theme.label; }
+
+  input,
+  select {
+    @include theme.control;
+
+    width: 100%;
+  }
+
+  textarea { @include theme.textarea; }
+
+  &__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 22px 24px;
+    border-bottom: 1px solid theme.$border;
+
+    p {
+      margin: 0 0 4px;
+      color: theme.$muted;
+      font-size: 12px;
+    }
+  }
+
+  &__close {
+    @include theme.focus-ring;
+
+    border: 0;
+    background: transparent;
+    color: theme.$muted;
+    font-size: 26px;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  &__body {
+    display: grid;
+    flex: 1;
+    align-content: start;
+    gap: 20px;
+    padding: 22px 24px;
+  }
+
+  &__text {
+    margin: 0;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: #f6f7fb;
+    color: #34415d;
+    font-size: 13px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  &__footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    padding: 16px 24px;
+    border-top: 1px solid theme.$border;
+  }
+}
+
+.facts {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid theme.$border;
+  border-radius: 12px;
+  font-size: 13px;
+
+  div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  dt { color: theme.$muted; }
+
+  dd {
+    margin: 0;
+    font-weight: 600;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+}

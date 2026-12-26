@@ -118,7 +118,10 @@ export const API = {
     LIST: '/complaints/GetAllAdminComplaints',
     CREATE: '/complaints/CreateAdminComplaint',
     GET: (id: string) => `/complaints/GetAdminComplaint/${id}`,
-    STATUS: (id: string) => `/complaints/${id}/status`
+    UPDATE_RECEIVED: (id: string) =>
+      `/complaints/UpdateReceivedComplaint/${encodeURIComponent(id)}`,
+    MINE: '/complaints/GetMyComplaints',
+    CREATE_MINE: '/complaints/CreateMyComplaint'
   },
   LEAVES: {
     LIST: '/leaves/GetAllLeaveRequests',

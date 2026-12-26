@@ -2,20 +2,24 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  computed,
   inject,
   signal,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { finalize, Subscription } from 'rxjs';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { Subject, Subscription, debounceTime, distinctUntilChanged, finalize, map } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   Complaint,
   ComplaintAttachment,
   ComplaintPage,
+  ComplaintRequester,
+  ComplaintStatus,
   COMPLAINT_STATUS_LABELS,
   COMPLAINT_STATUS_OPTIONS,
+  COMPLAINT_TEXT_MAX_LENGTH,
+  complaintCategoryLabel,
 } from '@app/core/models/Complaint.model';
 import { ComplaintsService } from '@app/core/services/complaint.service';
 import { ToastService } from '@app/core/services/toast.service';
@@ -33,7 +37,7 @@ const COMPLAINT_TABS: { id: ComplaintTab; label: string }[] = [
 @Component({
   selector: 'app-admin-complaints',
   standalone: true,
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, ReactiveFormsModule, RouterLink],
   templateUrl: './admin-complaints.html',
   styleUrl: './admin-complaints.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -44,7 +48,6 @@ export class AdminComplaintsComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly pageSize = 10;
-  readonly Math = Math;
   readonly tabs = COMPLAINT_TABS;
   readonly statusOptions = COMPLAINT_STATUS_OPTIONS;
   readonly complaints = signal<Complaint[]>([]);
@@ -53,49 +56,52 @@ export class AdminComplaintsComponent {
   readonly totalPages = signal(1);
   readonly isLoading = signal(false);
   readonly errorMessage = signal('');
-  readonly searchTerm = signal('');
   readonly activeTab = signal<ComplaintTab>('received');
-  readonly requesterFilter = signal('');
-  readonly statusFilter = signal('');
+  readonly requesterFilter = signal<ComplaintRequester | ''>('');
+  readonly statusFilter = signal<ComplaintStatus | ''>('');
   readonly selectedComplaint = signal<Complaint | null>(null);
-  readonly downloadingAttachment = signal<string | null>(null);
-  private listRequest?: Subscription;
-  readonly visibleComplaints = computed(() => {
-    const search = this.searchTerm().trim().toLowerCase();
-    const status = this.statusFilter();
-    const activeTab = this.activeTab();
-    return this.complaints().filter((complaint) => {
-      const requesterRole = complaint.raisedBy?.role?.toLowerCase();
-      const matchesTab = activeTab === 'received'
-        ? requesterRole === 'student' || requesterRole === 'teacher'
-        : activeTab === 'mine'
-          ? requesterRole === 'admin'
-          : false;
-      const matchesSearch = !search || [
-        complaint.id,
-        complaint.complaintNo,
-        complaint.subject,
-        complaint.category,
-        complaint.adminName,
-        complaint.schoolName,
-        complaint.raisedBy?.name,
-      ].some((value) => value?.toLowerCase().includes(search));
-      const requester = this.requesterFilter();
-      const matchesRequester = !requester || requesterRole === requester;
-      return matchesTab && matchesSearch && matchesRequester && (!status || complaint.status === status);
-    });
+  readonly isSaving = signal(false);
+  readonly remarksMaxLength = COMPLAINT_TEXT_MAX_LENGTH;
+  readonly categoryLabel = complaintCategoryLabel;
+  /** The admin's work on a received complaint. */
+  readonly form = inject(FormBuilder).nonNullable.group({
+    status: ['OPEN' as ComplaintStatus],
+    remarks: [''],
   });
+  readonly downloadingAttachment = signal<string | null>(null);
+  private readonly searchChanges = new Subject<string>();
+  private search = '';
+  private listRequest?: Subscription;
 
   constructor() {
+    this.searchChanges
+      .pipe(
+        debounceTime(300),
+        map((value) => value.trim()),
+        distinctUntilChanged(),
+        takeUntilDestroyed(),
+      )
+      .subscribe((search) => {
+        this.search = search;
+        this.loadComplaints(1);
+      });
     this.loadComplaints();
   }
 
   loadComplaints(page = this.page()): void {
     this.listRequest?.unsubscribe();
+    if (this.activeTab() === 'assigned') return;
     this.isLoading.set(true);
     this.errorMessage.set('');
     this.listRequest = this.complaintsService
-      .getSchoolComplaints(page, this.pageSize)
+      .getSchoolComplaints({
+        box: this.activeTab() === 'received' ? 'received' : 'raised',
+        requester: this.requesterFilter(),
+        status: this.statusFilter(),
+        search: this.search,
+        page,
+        limit: this.pageSize,
+      })
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.isLoading.set(false)),
@@ -112,20 +118,25 @@ export class AdminComplaintsComponent {
   }
 
   onSearch(event: Event): void {
-    this.searchTerm.set((event.target as HTMLInputElement).value);
+    this.searchChanges.next((event.target as HTMLInputElement).value);
   }
 
   selectTab(tab: ComplaintTab): void {
     this.activeTab.set(tab);
     this.requesterFilter.set('');
+    this.complaints.set([]);
+    this.total.set(0);
+    this.loadComplaints(1);
   }
 
   onStatusChange(event: Event): void {
-    this.statusFilter.set((event.target as HTMLSelectElement).value);
+    this.statusFilter.set((event.target as HTMLSelectElement).value as ComplaintStatus | '');
+    this.loadComplaints(1);
   }
 
   onRequesterChange(event: Event): void {
-    this.requesterFilter.set((event.target as HTMLSelectElement).value);
+    this.requesterFilter.set((event.target as HTMLSelectElement).value as ComplaintRequester | '');
+    this.loadComplaints(1);
   }
 
   changePage(page: number): void {
@@ -136,6 +147,29 @@ export class AdminComplaintsComponent {
 
   openDetails(complaint: Complaint): void {
     this.selectedComplaint.set(complaint);
+    this.form.reset({ status: complaint.status, remarks: complaint.remarks ?? '' });
+  }
+
+  /** The teacher or student sees the status and the remarks in their portal. */
+  save(complaint: Complaint): void {
+    if (this.isSaving()) return;
+    this.isSaving.set(true);
+    const { status, remarks } = this.form.getRawValue();
+    this.complaintsService
+      .updateReceivedComplaint(complaint.id, { status, remarks: remarks.trim() })
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.isSaving.set(false)),
+      )
+      .subscribe({
+        next: ({ data }) => {
+          this.toaster.success(`Complaint #${data.complaintNo} updated.`);
+          this.closeDetails();
+          this.loadComplaints();
+        },
+        // The error interceptor already shows the message.
+        error: () => undefined,
+      });
   }
 
   closeDetails(): void {
@@ -152,12 +186,6 @@ export class AdminComplaintsComponent {
       return role.charAt(0).toUpperCase() + role.slice(1);
     }
     return role === 'admin' ? 'Admin' : '—';
-  }
-
-  optionLabel(value: string | undefined): string {
-    return value
-      ? value.toLowerCase().split('_').map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(' ')
-      : '—';
   }
 
   downloadAttachment(attachment: ComplaintAttachment): void {

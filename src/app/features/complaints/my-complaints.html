@@ -1,0 +1,182 @@
+<main class="complaints">
+  <header class="complaints__header">
+    <div>
+      <h1>Complaints</h1>
+      <p>Tell your school admin about an issue and follow its status here.</p>
+    </div>
+    <button type="button" class="btn btn--primary" (click)="openForm()">+ New Complaint</button>
+  </header>
+
+  <div class="toolbar">
+    <div class="toolbar__chips" role="group" aria-label="Filter by status">
+      @for (item of filters; track item.label) {
+        <button
+          type="button"
+          class="chip"
+          [class.is-active]="status() === item.value"
+          [attr.aria-pressed]="status() === item.value"
+          (click)="setStatus(item.value)"
+        >
+          {{ item.label }}
+        </button>
+      }
+    </div>
+    <input
+      #searchInput
+      type="search"
+      maxlength="100"
+      placeholder="Search by number or subject…"
+      aria-label="Search complaints"
+      (input)="onSearch(searchInput.value)"
+    />
+  </div>
+
+  <section class="card" aria-label="My complaints" [attr.aria-busy]="isLoading()">
+    @if (errorMessage()) {
+      <div class="state" role="alert">
+        <p>{{ errorMessage() }}</p>
+        <button type="button" class="btn btn--sm" (click)="loadPage(1)">Try again</button>
+      </div>
+    } @else if (complaints(); as data) {
+      @if (data.items.length) {
+        <app-ag-grid-table
+          [class.is-loading]="isLoading()"
+          [rowData]="data.items"
+          [columnDefs]="columnDefs"
+          [rowHeight]="rowHeight"
+          [pagination]="false"
+          [dashboard]="false"
+          tabId="my-complaints"
+        />
+        <footer class="card__pagination">
+          <span>{{ data.total }} {{ data.total === 1 ? 'complaint' : 'complaints' }}</span>
+          <nav aria-label="Complaints pages">
+            <button
+              type="button"
+              class="btn btn--sm"
+              aria-label="Previous page"
+              [disabled]="data.page <= 1 || isLoading()"
+              (click)="loadPage(data.page - 1)"
+            >
+              ‹
+            </button>
+            <strong aria-current="page">Page {{ data.page }} of {{ data.totalPages }}</strong>
+            <button
+              type="button"
+              class="btn btn--sm"
+              aria-label="Next page"
+              [disabled]="data.page >= data.totalPages || isLoading()"
+              (click)="loadPage(data.page + 1)"
+            >
+              ›
+            </button>
+          </nav>
+        </footer>
+      } @else {
+        <p class="state" role="status">
+          {{ hasFilters() ? 'No complaints match your filters.' : 'You have not sent any complaint yet.' }}
+        </p>
+      }
+    } @else {
+      <p class="state" role="status">Loading your complaints…</p>
+    }
+  </section>
+
+  <app-sidenav [isOpen]="!!panel()" panelWidth="520px" (close)="closePanel()">
+    @if (panel() === 'form') {
+      <form class="panel" [formGroup]="form" (ngSubmit)="submit()">
+        <header class="panel__header">
+          <h2>New complaint</h2>
+          <button type="button" class="panel__close" aria-label="Close" (click)="closePanel()">×</button>
+        </header>
+
+        <div class="panel__body">
+          <dl class="facts">
+            <div><dt>Complaint no.</dt><dd>Given automatically</dd></div>
+            <div><dt>Name</dt><dd>{{ requester()?.name ?? '—' }}</dd></div>
+            <div><dt>Email</dt><dd>{{ requester()?.email ?? '—' }}</dd></div>
+            <div><dt>Status</dt><dd><span class="badge" data-status="OPEN">Open</span></dd></div>
+          </dl>
+
+          <div>
+            <label for="complaint-subject">Subject</label>
+            <input
+              id="complaint-subject"
+              formControlName="subject"
+              maxlength="255"
+              placeholder="Short title of the issue"
+              [attr.aria-invalid]="isInvalid('subject')"
+            />
+            @if (isInvalid('subject')) {
+              <p class="error" role="alert">Enter a subject.</p>
+            }
+          </div>
+          <div>
+            <label for="complaint-category">Category</label>
+            <select id="complaint-category" formControlName="category" [attr.aria-invalid]="isInvalid('category')">
+              <option value="" disabled>Choose a category</option>
+              @for (category of categories; track category[0]) {
+                <option [value]="category[0]">{{ category[1] }}</option>
+              }
+            </select>
+            @if (isInvalid('category')) {
+              <p class="error" role="alert">Choose a category.</p>
+            }
+          </div>
+          <div>
+            <label for="complaint-remarks">Remarks</label>
+            <textarea
+              id="complaint-remarks"
+              formControlName="description"
+              rows="7"
+              placeholder="Explain the issue in detail"
+              [maxLength]="textMaxLength"
+              [attr.aria-invalid]="isInvalid('description')"
+            ></textarea>
+            @if (isInvalid('description')) {
+              <p class="error" role="alert">Explain the issue in the remarks.</p>
+            }
+          </div>
+        </div>
+
+        <footer class="panel__footer">
+          <button type="button" class="btn" [disabled]="isSaving()" (click)="closePanel()">Cancel</button>
+          <button type="submit" class="btn btn--primary" [disabled]="isSaving()">
+            {{ isSaving() ? 'Sending…' : 'Submit complaint' }}
+          </button>
+        </footer>
+      </form>
+    } @else if (panel() === 'detail') {
+      @if (selected(); as complaint) {
+        <section class="panel" aria-labelledby="complaint-title">
+          <header class="panel__header">
+            <div>
+              <p>Complaint #{{ complaint.complaintNo }}</p>
+              <h2 id="complaint-title">{{ complaint.subject }}</h2>
+            </div>
+            <button type="button" class="panel__close" aria-label="Close" (click)="closePanel()">×</button>
+          </header>
+          <div class="panel__body">
+            <dl class="facts">
+              <div>
+                <dt>Status</dt>
+                <dd><span class="badge" [attr.data-status]="complaint.status">{{ statusLabels[complaint.status] }}</span></dd>
+              </div>
+              <div><dt>Category</dt><dd>{{ categoryLabel(complaint.category) }}</dd></div>
+              <div><dt>Submitted</dt><dd>{{ complaint.createdAt | date: 'd MMM y, h:mm a' }}</dd></div>
+              <div><dt>Last update</dt><dd>{{ complaint.updatedAt | date: 'd MMM y, h:mm a' }}</dd></div>
+            </dl>
+            <div>
+              <h3>Your remarks</h3>
+              <p class="panel__text">{{ complaint.description }}</p>
+            </div>
+            <div>
+              <h3>Admin remarks</h3>
+              <p class="panel__text">{{ complaint.remarks || 'Your admin has not replied yet.' }}</p>
+            </div>
+          </div>
+        </section>
+      }
+    }
+  </app-sidenav>
+</main>

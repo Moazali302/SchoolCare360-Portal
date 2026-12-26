@@ -7,7 +7,6 @@
 
 .recipient-announcements {
   min-height: calc(100vh - 64px);
-  margin: -24px;
   padding: 28px 32px 36px;
   background: #f3f5fa;
 
@@ -136,7 +135,6 @@
 
 @media (max-width: 600px) {
   .recipient-announcements {
-    margin: -24px;
     padding: 22px 18px 30px;
   }
 }
