@@ -1,0 +1,149 @@
+<main class="records">
+  <header class="records__header">
+    <div>
+      <h1>Student Records</h1>
+      <p>Attendance, fees and performance for every student.</p>
+    </div>
+    <button
+      type="button"
+      class="btn btn--primary"
+      [disabled]="!total() || isLoading() || isExporting()"
+      (click)="exportCsv()"
+    >
+      {{ isExporting() ? 'Exporting…' : 'Export Records' }}
+    </button>
+  </header>
+
+  <nav class="tabs" aria-label="Student sections">
+    <a routerLink="/admin/students">Students</a>
+    <a routerLink="/admin/students/records" class="is-active" aria-current="page">Records</a>
+  </nav>
+
+  <section class="stats" aria-label="Summary of active students">
+    <article class="card stat">
+      <span>Avg. attendance</span>
+      <strong>{{
+        summary()?.attendancePercent == null ? '—' : summary()!.attendancePercent + '%'
+      }}</strong>
+      @if (summary()?.attendanceChange; as change) {
+        <small [class.stat__good]="change > 0" [class.stat__bad]="change < 0">
+          {{ change > 0 ? '+' : '' }}{{ change }}% vs last month
+        </small>
+      } @else {
+        <small>{{ summary()?.students ?? '—' }} active students</small>
+      }
+    </article>
+    <article class="card stat" [class.stat--warn]="summary()?.feeDefaulters">
+      <span>Fee defaulters</span>
+      <strong>{{ summary()?.feeDefaulters ?? '—' }}</strong>
+      <small [class.stat__warn]="summary()?.feeDefaulters">
+        {{ summary()?.feeDefaulters === 0 ? 'No overdue fees' : 'Needs follow-up' }}
+      </small>
+    </article>
+    <article class="card stat" [class.stat--alert]="summary()?.needsAttention">
+      <span>Needs attention</span>
+      <strong>{{ summary()?.needsAttention ?? '—' }}</strong>
+      <small>Low attendance or marks</small>
+    </article>
+    <article class="card stat">
+      <span>Excelling</span>
+      <strong>{{ summary()?.excelling ?? '—' }}</strong>
+      <small class="stat__good">High attendance and marks</small>
+    </article>
+  </section>
+
+  <section class="card list" aria-label="Student records" [attr.aria-busy]="isLoading()">
+    <div class="list__filters">
+      <input
+        type="search"
+        maxlength="100"
+        placeholder="Search by name or roll no…"
+        aria-label="Search by name or roll number"
+        (input)="onSearch($any($event.target).value)"
+      />
+      <select
+        aria-label="Filter by class"
+        (change)="setFilter({ classId: $any($event.target).value })"
+      >
+        <option value="">All classes</option>
+        @for (item of classes(); track item.id) {
+          <option [value]="item.id">{{ optionLabel(item) }}</option>
+        }
+      </select>
+      <select
+        aria-label="Filter by fees"
+        (change)="setFilter({ feeStatus: $any($event.target).value || undefined })"
+      >
+        <option value="">All fees</option>
+        @for (item of feeStatuses; track item) {
+          <option [value]="item">{{ feeLabels[item] }}</option>
+        }
+      </select>
+      <select
+        aria-label="Filter by performance"
+        (change)="setFilter({ status: $any($event.target).value || undefined })"
+      >
+        <option value="">All performance</option>
+        @for (item of performanceStatuses; track item) {
+          <option [value]="item">{{ performanceLabels[item] }}</option>
+        }
+      </select>
+      <select aria-label="Filter by status" (change)="setStatus($any($event.target).value)">
+        <option value="">All statuses</option>
+        <option value="true">Active</option>
+        <option value="false">Inactive</option>
+      </select>
+    </div>
+
+    @if (errorMessage()) {
+      <div class="state" role="alert">
+        <p>{{ errorMessage() }}</p>
+        <button type="button" class="btn btn--sm" (click)="reload()">Try again</button>
+      </div>
+    } @else if (!records().length) {
+      <p class="state" role="status">
+        @if (isLoading()) {
+          Loading student records…
+        } @else if (hasFilters()) {
+          No students match your search or filters.
+        } @else {
+          No students yet. Add a student to see their record here.
+        }
+      </p>
+    } @else {
+      <app-ag-grid-table
+        [class.is-loading]="isLoading()"
+        [rowData]="records()"
+        [columnDefs]="columnDefs"
+        [rowHeight]="rowHeight"
+        [pagination]="false"
+        [dashboard]="false"
+        tabId="student-records"
+      />
+      <footer class="list__pagination">
+        <span>Showing {{ firstResult() }} to {{ lastResult() }} of {{ total() }}</span>
+        <nav aria-label="Student records pages">
+          <button
+            type="button"
+            class="btn btn--sm"
+            aria-label="Previous page"
+            [disabled]="page() <= 1 || isLoading()"
+            (click)="loadPage(page() - 1)"
+          >
+            ‹
+          </button>
+          <strong aria-current="page">Page {{ page() }} of {{ totalPages() }}</strong>
+          <button
+            type="button"
+            class="btn btn--sm"
+            aria-label="Next page"
+            [disabled]="page() >= totalPages() || isLoading()"
+            (click)="loadPage(page() + 1)"
+          >
+            ›
+          </button>
+        </nav>
+      </footer>
+    }
+  </section>
+</main>

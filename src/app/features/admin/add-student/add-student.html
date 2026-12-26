@@ -1,17 +1,25 @@
 <main class="add-student">
   <header class="add-student__header">
     <div>
-      <h1 class="add-student__title">Add Student</h1>
-      <p class="add-student__breadcrumb">Students <span aria-hidden="true">›</span> Add Student</p>
+      <h1 class="add-student__title">{{ studentId ? 'Edit Student' : 'Add Student' }}</h1>
+      <p class="add-student__breadcrumb">Students <span aria-hidden="true">›</span> {{ studentId ? 'Edit Student' : 'Add Student' }}</p>
     </div>
   </header>
 
+  @if (isLoadingStudent) {
+    <p class="add-student__hint" role="status">Loading student…</p>
+  } @else if (studentLoadError) {
+    <div class="add-student__request-error" role="alert">
+      {{ studentLoadError }} <button type="button" (click)="loadStudent(studentId!)">Try again</button>
+    </div>
+  } @else {
   <form class="add-student__form" [formGroup]="form" (ngSubmit)="onSubmit()">
     @if (requestError) {
       <div class="add-student__request-error" role="alert">{{ requestError }}</div>
     }
 
     <div class="add-student__sections">
+      @if (hasLogin) {
       <section class="add-student__section">
         <div class="add-student__section-heading">
           <h2>Login Account</h2>
@@ -24,6 +32,7 @@
               autocomplete="email" [attr.aria-invalid]="isInvalid('email')" />
             @if (isInvalid('email')) { <small class="add-student__error">{{ fieldError('email') }}</small> }
           </div>
+          @if (!studentId) {
           <div class="add-student__field">
             <label for="student-password">Temporary password <span>*</span></label>
             <div class="add-student__password-field">
@@ -51,8 +60,10 @@
               <small class="add-student__error">{{ fieldError('password') }}</small>
             }
           </div>
+          }
         </div>
       </section>
+      }
 
       <section class="add-student__section">
         <div class="add-student__section-heading">
@@ -187,6 +198,7 @@
             } @else {
               Net payable per month = monthly fee - discount.
             }
+            @if (studentId) { Fees already created do not change. }
           </p>
         </div>
       </section>
@@ -235,10 +247,11 @@
             <span class="add-student__spinner" aria-hidden="true"></span>
             Saving…
           } @else {
-            Save Student
+            {{ studentId ? 'Save Changes' : 'Save Student' }}
           }
         </button>
       </div>
     </footer>
   </form>
+  }
 </main>

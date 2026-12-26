@@ -4,6 +4,7 @@ import { TeacherListingComponent} from './teacher-listing/teacher-listing';
 import { TeacherCreatePageComponent } from './add-teacher/teacher-create-page';
 import { StudentListingComponent } from './student-listing/student-listing';
 import { StudentCreatePageComponent } from './add-student/student-create-page';
+import { StudentRecordsComponent } from './student-records/student-records';
 import { AdminFeesComponent } from './fees/admin-fees';
 import { AdminAnalyticsComponent } from './analytics/admin-analytics';
 import { AdminAttendanceComponent } from './attendance/admin-attendance';
@@ -24,6 +25,8 @@ export const adminRoutes: Routes = [
   { path: 'teachers/add', component: TeacherCreatePageComponent },
   {path : 'teachers', component: TeacherListingComponent},
   { path: 'students/add', component: StudentCreatePageComponent },
+  { path: 'students/records', component: StudentRecordsComponent },
+  { path: 'students/:studentId/edit', component: StudentCreatePageComponent },
   { path: 'students/:studentId', component: StudentPerformanceComponent, data: { viewer: 'admin' } },
   { path: 'students', component: StudentListingComponent },
   { path: 'fees', component: AdminFeesComponent },

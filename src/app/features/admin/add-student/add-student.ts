@@ -16,17 +16,20 @@ import {
   ValidatorFn,
   Validators,
 } from '@angular/forms';
-import { Router } from '@angular/router';
-import { Subscription, Subject, takeUntil } from 'rxjs';
+import { ActivatedRoute, Router } from '@angular/router';
+import { Observable, Subscription, Subject, takeUntil } from 'rxjs';
 import { AdminStudentsService } from '@app/core/services/admin-students.service';
 import {
   StudentClassOption,
+  StudentDetail,
   StudentGender,
   StudentStatusOption,
+  UpdateStudentPayload,
 } from '@app/core/models/student.model';
 import { ToastService } from '@app/core/services/toast.service';
 import { getHttpErrorMessage } from '@app/shared/utlis/http-error.util';
 
+/** Adds a student, or edits one when the route has a `studentId`. */
 @Component({
   selector: 'app-add-student',
   standalone: true,
@@ -48,13 +51,19 @@ export class AddStudentComponent implements OnInit, OnDestroy {
   showPassword = false;
   submitted = false;
   requestError = '';
+  /** Null while adding a new student. */
+  readonly studentId: string | null;
+  isLoadingStudent = false;
+  studentLoadError = '';
+  hasLogin = true;
   backendFieldErrors: Record<string, string> = {};
 
   private readonly fb = new FormBuilder();
   private readonly destroy$ = new Subject<void>();
   private classRequest?: Subscription;
   private statusRequest?: Subscription;
-  private createRequest?: Subscription;
+  private saveRequest?: Subscription;
+  private studentRequest?: Subscription;
   @ViewChild('dobPicker') private dobPicker?: ElementRef<HTMLInputElement>;
 
   readonly form = this.fb.nonNullable.group({
@@ -81,7 +90,10 @@ export class AddStudentComponent implements OnInit, OnDestroy {
     private readonly toaster: ToastService,
     private readonly router: Router,
     private readonly cdr: ChangeDetectorRef,
-  ) {}
+    route: ActivatedRoute,
+  ) {
+    this.studentId = route.snapshot.paramMap.get('studentId');
+  }
 
   ngOnInit(): void {
     this.form.valueChanges.pipe(takeUntil(this.destroy$)).subscribe(() => {
@@ -91,6 +103,7 @@ export class AddStudentComponent implements OnInit, OnDestroy {
     });
     this.loadClasses();
     this.loadStatuses();
+    if (this.studentId) this.loadStudent(this.studentId);
   }
 
   ngOnDestroy(): void {
@@ -98,7 +111,8 @@ export class AddStudentComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
     this.classRequest?.unsubscribe();
     this.statusRequest?.unsubscribe();
-    this.createRequest?.unsubscribe();
+    this.saveRequest?.unsubscribe();
+    this.studentRequest?.unsubscribe();
   }
 
   get netMonthlyFee(): number | null {
@@ -267,8 +281,25 @@ export class AddStudentComponent implements OnInit, OnDestroy {
     });
   }
 
+  loadStudent(id: string): void {
+    this.isLoadingStudent = true;
+    this.studentLoadError = '';
+    this.studentRequest = this.studentsService.getStudent(id).subscribe({
+      next: ({ data }) => {
+        this.isLoadingStudent = false;
+        this.fillForm(data);
+        this.cdr.markForCheck();
+      },
+      error: (error: unknown) => {
+        this.isLoadingStudent = false;
+        this.studentLoadError = getHttpErrorMessage(error, 'Unable to load this student.');
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
   cancel(): void {
-    void this.router.navigate(['/admin/students']);
+    this.leave();
   }
 
   onSubmit(): void {
@@ -288,10 +319,8 @@ export class AddStudentComponent implements OnInit, OnDestroy {
       return;
     }
 
-    const payload = {
+    const payload: Omit<UpdateStudentPayload, 'email'> = {
       name: raw.name.trim(),
-      email: raw.email.trim(),
-      password: raw.password,
       gender: raw.gender as StudentGender,
       dob: normalizeDate(raw.dob) ?? raw.dob,
       class_id: raw.class_id,
@@ -309,12 +338,20 @@ export class AddStudentComponent implements OnInit, OnDestroy {
 
     this.isSubmitting = true;
     this.form.disable({ emitEvent: false });
-    this.createRequest = this.studentsService.createStudent(payload).subscribe({
+    const email = raw.email.trim();
+    const request$: Observable<unknown> = this.studentId
+      ? this.studentsService.updateStudent(this.studentId, { ...payload, ...(email ? { email } : {}) })
+      : this.studentsService.createStudent({ ...payload, email, password: raw.password });
+    this.saveRequest = request$.subscribe({
       next: () => {
         this.form.controls.password.setValue('', { emitEvent: false });
         this.isSubmitting = false;
-        this.toaster.success('Student account created. Login details are being emailed.');
-        void this.router.navigate(['/admin/students']);
+        this.toaster.success(
+          this.studentId
+            ? `${payload.name} updated successfully.`
+            : 'Student account created. Login details are being emailed.',
+        );
+        this.leave();
       },
       error: (error: unknown) => {
         this.isSubmitting = false;
@@ -324,6 +361,41 @@ export class AddStudentComponent implements OnInit, OnDestroy {
         this.cdr.markForCheck();
       },
     });
+  }
+
+  /** The password is not edited here, and only students with a login have an email. */
+  private fillForm(student: StudentDetail): void {
+    const { password, email } = this.form.controls;
+    password.clearValidators();
+    password.updateValueAndValidity();
+    if (!student.email) {
+      email.clearValidators();
+      email.updateValueAndValidity();
+    }
+    this.hasLogin = !!student.email;
+    this.classSearchText = student.class ? this.classOptionLabel(student.class) : '';
+    this.dobCalendarValue = student.dob;
+    this.form.patchValue({
+      email: student.email,
+      name: student.name,
+      gender: student.gender,
+      dob: student.dob,
+      cnic: student.cnic ?? '',
+      class_id: student.class?.id ?? '',
+      roll_no: student.roll_no,
+      admission_date: student.admission_date,
+      status: student.status,
+      monthly_fee: student.monthly_fee,
+      discount: student.discount,
+      address: student.address ?? '',
+      parent_name: student.parent_name,
+      parent_phone: student.parent_phone ?? '',
+      parent_email: student.parent_email ?? '',
+    });
+  }
+
+  private leave(): void {
+    void this.router.navigate([this.studentId ? '/admin/students/records' : '/admin/students']);
   }
 
   private randomCharacters(characters: string, count: number): string[] {
