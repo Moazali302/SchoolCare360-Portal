@@ -20,13 +20,16 @@ interface RefreshResponse {
   role: string;
 }
 
+/** Under /auth/, but they need a login like any other protected endpoint. */
+const PROTECTED_AUTH_PATHS = [API.AUTH.PROFILE, API.AUTH.CHANGE_PASSWORD];
+
 /**
  * On a 401 from a protected endpoint, tries once to silently mint a fresh access token via
  * the httpOnly refresh cookie (POST /auth/RefreshAuthToken), then retries the original request.
  *
- * - Authentication endpoints are never refreshed, except the protected profile endpoint.
+ * - Authentication endpoints are never refreshed, except the protected ones listed above.
  *   A 401 from login/OTP/logout means invalid credentials or no session, not an expired
- *   access token. Profile is a protected resource, so it uses the standard session refresh.
+ *   access token. Those need a valid access token, so they use the standard session refresh.
  * - Concurrent 401s share ONE in-flight refresh call. If it fails, every waiting request
  *   fails with it (no request is left hanging, so the global loader can't get stuck).
  */
@@ -43,7 +46,7 @@ export class RefreshInterceptor implements HttpInterceptor {
   intercept(request: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
     if (
       request.url.includes('/auth/')
-      && !request.url.includes(API.AUTH.PROFILE)
+      && !PROTECTED_AUTH_PATHS.some((path) => request.url.includes(path))
     ) {
       return next.handle(request);
     }

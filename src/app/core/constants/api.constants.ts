@@ -9,7 +9,8 @@ export const API = {
     RESET_PASSWORD: '/auth/ResetPassword',
     PROFILE: '/auth/GetAuthProfile',
     LOGOUT: '/auth/LogoutUser',
-    REFRESH_TOKEN: '/auth/RefreshAuthToken'
+    REFRESH_TOKEN: '/auth/RefreshAuthToken',
+    CHANGE_PASSWORD: '/auth/ChangePassword'
   },
   STUDENTS: {
     LIST: '/students/GetAllStudents',
@@ -49,9 +50,7 @@ export const API = {
   ATTENDANCE: {
     MARK_STUDENT: '/attendance/CreateStudentAttendance',
     CLASS: (id: string) => `/attendance/GetStudentAttendanceByClass/${id}`,
-    MONTHLY: (id: string) => `/attendance/GetMonthlyStudentAttendance/${id}`,
-    TEACHER: '/attendance/GetTeacherAttendance',
-    ALL_TEACHERS: '/attendance/GetAllTeacherAttendance'
+    MONTHLY: (id: string) => `/attendance/GetMonthlyStudentAttendance/${id}`
   },
   STUDENT_ATTENDANCE: {
     REGISTERS: '/student-attendance/GetAttendanceRegisters',
@@ -59,6 +58,22 @@ export const API = {
     SUBMITTED: '/student-attendance/GetSubmittedRegisters',
     SUBMIT: '/student-attendance/SubmitAttendanceRegister',
     UPDATE: '/student-attendance/UpdateAttendanceRegister'
+  },
+  TEACHER_ATTENDANCE: {
+    MINE: '/teacher-attendance/GetMyAttendance',
+    MARK: '/teacher-attendance/MarkMyAttendance',
+    DAY: '/teacher-attendance/GetTeacherAttendance',
+    MONTHLY_REPORT: '/teacher-attendance/GetMonthlyTeacherReport',
+    REVIEW: (id: number) => `/teacher-attendance/ReviewCheckIn/${id}`
+  },
+  SCHOOL_SETTINGS: {
+    PROFILE: '/school-settings/GetSchoolProfile',
+    UPDATE_PROFILE: '/school-settings/UpdateSchoolProfile',
+    LOGO: '/school-settings/GetSchoolLogo',
+    UPLOAD_LOGO: '/school-settings/UploadSchoolLogo',
+    REMOVE_LOGO: '/school-settings/RemoveSchoolLogo',
+    CAMPUS: '/school-settings/GetCampusLocation',
+    UPDATE_CAMPUS: '/school-settings/UpdateCampusLocation'
   },
   STUDENT_PERFORMANCE: {
     MY_STUDENTS: '/student-performance/GetMyStudents',
@@ -108,8 +123,9 @@ export const API = {
   LEAVES: {
     LIST: '/leaves/GetAllLeaveRequests',
     CREATE: '/leaves/CreateLeaveRequest',
-    APPROVE: (id: string) => `/leaves/ApproveLeaveRequest/${id}`,
-    REJECT: (id: string) => `/leaves/RejectLeaveRequest/${id}`,
+    SUMMARY: '/leaves/GetLeaveSummary',
+    APPROVE: (id: number) => `/leaves/ApproveLeaveRequest/${id}`,
+    REJECT: (id: number) => `/leaves/RejectLeaveRequest/${id}`,
     MY: '/leaves/GetMyLeaveRequests'
   },
   ANNOUNCEMENTS: {

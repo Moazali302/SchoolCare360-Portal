@@ -10,6 +10,7 @@ export interface SidebarFooterAction {
   label: string;
   icon: string;
   route: string;
+  queryParams?: Record<string, string>;
 }
 
 export interface SidebarConfig {

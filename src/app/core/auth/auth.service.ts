@@ -96,6 +96,17 @@ export class AuthService {
     return this.api.post(API.AUTH.RESET_PASSWORD, data);
   }
 
+  /** Signs out the user's other devices; this one stays logged in. */
+  changePassword(payload: { currentPassword: string; newPassword: string }): Observable<SimpleResult> {
+    return this.authPost<SimpleResult>(API.AUTH.CHANGE_PASSWORD, payload);
+  }
+
+  /** Keeps the stored display name in step after the user has changed it. */
+  updateStoredName(name: string): void {
+    const user = this.tokenService.getUser();
+    if (user) this.tokenService.saveUser({ ...user, name });
+  }
+
   logout(): void {
     this.api.post(API.AUTH.LOGOUT, {}).subscribe({
       complete: () => this.clearSession(),
