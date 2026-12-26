@@ -5,28 +5,23 @@
   </header>
 
   <nav class="tabs" aria-label="Attendance sections">
-    <button
-      type="button"
-      class="tabs__item"
-      [class.is-active]="activeTab() === 'register'"
-      [attr.aria-current]="activeTab() === 'register' ? 'page' : null"
-      (click)="activeTab.set('register')"
-    >
-      Class Register
-    </button>
-    <button
-      type="button"
-      class="tabs__item"
-      [class.is-active]="activeTab() === 'mine'"
-      [attr.aria-current]="activeTab() === 'mine' ? 'page' : null"
-      (click)="activeTab.set('mine')"
-    >
-      My Attendance
-    </button>
+    @for (tab of tabs; track tab.value) {
+      <button
+        type="button"
+        class="tabs__item"
+        [class.is-active]="activeTab() === tab.value"
+        [attr.aria-current]="activeTab() === tab.value ? 'page' : null"
+        (click)="activeTab.set(tab.value)"
+      >
+        {{ tab.label }}
+      </button>
+    }
   </nav>
 
   @if (activeTab() === 'mine') {
     <p class="card state" role="status">Your own attendance record is not available yet.</p>
+  } @else if (activeTab() === 'submitted') {
+    <app-submitted-registers (viewRegister)="viewSubmitted($event)" />
   } @else {
     <section class="card filters" aria-label="Choose a register">
       <select
@@ -91,21 +86,23 @@
               </h2>
               <p class="register__meta">
                 {{ current.subject }} ·
-                @if (current.updatedAt) {
-                  Last submitted {{ current.updatedAt | date: 'd MMM y, h:mm a' }}
+                @if (isSubmitted()) {
+                  Submitted {{ current.submittedAt | date: 'd MMM y, h:mm a' }} · View only
                 } @else {
                   Not submitted yet
                 }
               </p>
             </div>
-            <button
-              type="button"
-              class="btn btn--outline"
-              [disabled]="isSaving() || !students().length"
-              (click)="markAllPresent()"
-            >
-              Mark all present
-            </button>
+            @if (!isSubmitted()) {
+              <button
+                type="button"
+                class="btn btn--outline"
+                [disabled]="isSaving() || !students().length"
+                (click)="markAllPresent()"
+              >
+                Mark all present
+              </button>
+            }
           </div>
 
           <div class="register__scroll" role="region" aria-labelledby="register-title" tabindex="0">
@@ -129,32 +126,42 @@
                       </div>
                     </td>
                     <td>
-                      <div class="status" role="group" [attr.aria-label]="'Status of ' + student.name">
-                        @for (option of statuses; track option.value) {
-                          <button
-                            type="button"
-                            [attr.data-status]="option.value"
-                            [class.is-active]="student.status === option.value"
-                            [attr.aria-pressed]="student.status === option.value"
-                            [disabled]="isSaving()"
-                            (click)="setStatus(student.studentId, option.value)"
-                          >
-                            {{ option.label }}
-                          </button>
-                        }
-                      </div>
+                      @if (isSubmitted()) {
+                        <span class="count count--label" [attr.data-status]="student.status">{{
+                          student.status
+                        }}</span>
+                      } @else {
+                        <div class="status" role="group" [attr.aria-label]="'Status of ' + student.name">
+                          @for (option of statuses; track option.value) {
+                            <button
+                              type="button"
+                              [attr.data-status]="option.value"
+                              [class.is-active]="student.status === option.value"
+                              [attr.aria-pressed]="student.status === option.value"
+                              [disabled]="isSaving()"
+                              (click)="setStatus(student.studentId, option.value)"
+                            >
+                              {{ option.label }}
+                            </button>
+                          }
+                        </div>
+                      }
                     </td>
                     <td>
-                      <input
-                        type="text"
-                        class="remark"
-                        placeholder="Remark (optional)"
-                        [attr.aria-label]="'Remark for ' + student.name"
-                        [attr.maxlength]="remarkMaxLength"
-                        [value]="student.remark ?? ''"
-                        [disabled]="isSaving()"
-                        (input)="setRemark(student.studentId, $any($event.target).value)"
-                      />
+                      @if (isSubmitted()) {
+                        {{ student.remark || '—' }}
+                      } @else {
+                        <input
+                          type="text"
+                          class="remark"
+                          placeholder="Remark (optional)"
+                          [attr.aria-label]="'Remark for ' + student.name"
+                          [attr.maxlength]="remarkMaxLength"
+                          [value]="student.remark ?? ''"
+                          [disabled]="isSaving()"
+                          (input)="setRemark(student.studentId, $any($event.target).value)"
+                        />
+                      }
                     </td>
                   </tr>
                 } @empty {
@@ -166,26 +173,35 @@
             </table>
           </div>
 
-          <footer class="register__footer">
-            @if (saveError()) {
-              <p class="register__message register__message--error" role="alert">{{ saveError() }}</p>
-            } @else if (unmarkedCount()) {
-              <p class="register__message">
-                {{ unmarkedCount() }} {{ unmarkedCount() === 1 ? 'student' : 'students' }} not marked yet
-              </p>
-            }
-            <button
-              type="button"
-              class="btn btn--outline btn--lg"
-              [disabled]="!isDirty() || isSaving()"
-              (click)="cancel()"
-            >
-              Cancel
-            </button>
-            <button type="button" class="btn btn--primary btn--lg" [disabled]="!canSubmit()" (click)="submit()">
-              {{ isSaving() ? 'Submitting…' : 'Submit Register' }}
-            </button>
-          </footer>
+          @if (!isSubmitted()) {
+            <footer class="register__footer">
+              @if (saveError()) {
+                <p class="register__message register__message--error" role="alert">{{ saveError() }}</p>
+              } @else if (unmarkedCount()) {
+                <p class="register__message">
+                  {{ unmarkedCount() }} {{ unmarkedCount() === 1 ? 'student' : 'students' }} not marked yet
+                </p>
+              } @else {
+                <p class="register__message">You cannot change the register after submitting it.</p>
+              }
+              <button
+                type="button"
+                class="btn btn--outline btn--lg"
+                [disabled]="!isDirty() || isSaving()"
+                (click)="cancel()"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                class="btn btn--primary btn--lg"
+                [disabled]="!canSubmit()"
+                (click)="submit()"
+              >
+                {{ isSaving() ? 'Submitting…' : 'Submit Register' }}
+              </button>
+            </footer>
+          }
         </section>
       } @else {
         <p class="card state" role="status">{{ emptyMessage() }}</p>

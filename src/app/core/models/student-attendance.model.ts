@@ -44,6 +44,18 @@ export interface AttendanceRegisterDetail extends AttendanceRegister {
   students: AttendanceStudent[];
 }
 
+export interface SubmittedRegister extends AttendanceRegister {
+  date: string;
+}
+
+export interface SubmittedRegisterPage {
+  items: SubmittedRegister[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
 /** A register is identified by class + date + period start time. */
 export interface AttendanceRegisterKey {
   classId: string;
@@ -53,4 +65,15 @@ export interface AttendanceRegisterKey {
 
 export interface SubmitAttendancePayload extends AttendanceRegisterKey {
   entries: { studentId: string; status: AttendanceStatus; remark?: string }[];
+}
+
+/** Every student must already have a status. */
+export function toAttendanceEntries(
+  students: readonly AttendanceStudent[],
+): SubmitAttendancePayload['entries'] {
+  return students.map(({ studentId, status, remark }) => ({
+    studentId,
+    status: status as AttendanceStatus,
+    ...(remark?.trim() ? { remark: remark.trim() } : {}),
+  }));
 }

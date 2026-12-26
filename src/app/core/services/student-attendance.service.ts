@@ -8,6 +8,7 @@ import {
   AttendanceRegisterKey,
   AttendanceRegisterList,
   SubmitAttendancePayload,
+  SubmittedRegisterPage,
 } from '../models/student-attendance.model';
 import { ApiService } from './api.service';
 
@@ -34,9 +35,24 @@ export class StudentAttendanceService {
     );
   }
 
+  getSubmittedRegisters(page: number, limit: number): Observable<ApiResponse<SubmittedRegisterPage>> {
+    return this.api.get<SubmittedRegisterPage>(
+      API.STUDENT_ATTENDANCE.SUBMITTED,
+      new HttpParams({ fromObject: { page, limit } }),
+    );
+  }
+
+  /** Teacher only, once per register. */
   submitAttendanceRegister(
     payload: SubmitAttendancePayload,
   ): Observable<ApiResponse<AttendanceRegisterDetail>> {
     return this.api.put<AttendanceRegisterDetail>(API.STUDENT_ATTENDANCE.SUBMIT, payload);
+  }
+
+  /** Admin only, for registers a teacher has already submitted. */
+  updateAttendanceRegister(
+    payload: SubmitAttendancePayload,
+  ): Observable<ApiResponse<AttendanceRegisterDetail>> {
+    return this.api.put<AttendanceRegisterDetail>(API.STUDENT_ATTENDANCE.UPDATE, payload);
   }
 }

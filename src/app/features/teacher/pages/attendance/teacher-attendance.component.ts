@@ -20,10 +20,13 @@ import {
   AttendanceRegisterDetail,
   AttendanceStatus,
   AttendanceStudent,
+  SubmittedRegister,
+  toAttendanceEntries,
 } from '@app/core/models/student-attendance.model';
 import { classLabel } from '@app/features/admin/schedules/schedule.utils';
 import { toDateKey } from '@app/shared/utlis/date.util';
 import { getHttpErrorMessage } from '@app/shared/utlis/http-error.util';
+import { SubmittedRegistersComponent } from './submitted-registers/submitted-registers.component';
 import {
   buildClassOptions,
   buildPeriodOptions,
@@ -32,12 +35,12 @@ import {
   pickDefaultRegister,
 } from './teacher-attendance.utils';
 
-type AttendanceTab = 'register' | 'mine';
+type AttendanceTab = 'register' | 'submitted' | 'mine';
 
 @Component({
   selector: 'app-teacher-attendance',
   standalone: true,
-  imports: [DatePipe, FormsModule],
+  imports: [DatePipe, FormsModule, SubmittedRegistersComponent],
   templateUrl: './teacher-attendance.component.html',
   styleUrl: './teacher-attendance.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -53,6 +56,11 @@ export class TeacherAttendanceComponent {
   readonly initials = initials;
   readonly formatRollNo = formatRollNo;
 
+  readonly tabs: { value: AttendanceTab; label: string }[] = [
+    { value: 'register', label: 'Class Register' },
+    { value: 'submitted', label: 'Submitted Registers' },
+    { value: 'mine', label: 'My Attendance' },
+  ];
   readonly activeTab = signal<AttendanceTab>('register');
   readonly date = signal(this.today);
   /** "Open register" on the Classes page links here with a classId. */
@@ -79,6 +87,8 @@ export class TeacherAttendanceComponent {
     const register = this.register();
     return register ? classLabel(register.className, register.section) : '';
   });
+  /** The backend accepts a register once; after that only the admin can change it. */
+  readonly isSubmitted = computed(() => !!this.register()?.registerId);
   readonly counts = computed(() =>
     ATTENDANCE_STATUSES.map(({ value, label }) => ({
       value,
@@ -88,7 +98,12 @@ export class TeacherAttendanceComponent {
   );
   readonly unmarkedCount = computed(() => this.students().filter(({ status }) => !status).length);
   readonly canSubmit = computed(
-    () => this.isDirty() && !this.isSaving() && this.students().length > 0 && this.unmarkedCount() === 0,
+    () =>
+      !this.isSubmitted() &&
+      this.isDirty() &&
+      !this.isSaving() &&
+      this.students().length > 0 &&
+      this.unmarkedCount() === 0,
   );
   readonly emptyMessage = computed(() => {
     if (!this.registers().length) return 'You have no periods on this date.';
@@ -117,7 +132,20 @@ export class TeacherAttendanceComponent {
     this.loadRegister();
   }
 
-  loadRegisters(): void {
+  /** "View detail" in the submitted registers grid. */
+  viewSubmitted({ date, classId, startTime }: SubmittedRegister): void {
+    if (this.isDirty()) {
+      this.toaster.warning('Submit or cancel your unsaved register first.');
+      return;
+    }
+    this.date.set(date);
+    this.classId.set(classId);
+    this.activeTab.set('register');
+    this.loadRegisters(startTime);
+  }
+
+  /** Opens the period at `startTime` when given, otherwise the most useful one. */
+  loadRegisters(startTime?: string): void {
     this.request?.unsubscribe();
     this.registers.set([]);
     this.showRegister(null);
@@ -130,7 +158,8 @@ export class TeacherAttendanceComponent {
       .subscribe({
         next: ({ data }) => {
           this.registers.set(data.items);
-          this.selectDefaultPeriod();
+          if (startTime) this.onPeriodChange(startTime);
+          else this.selectDefaultPeriod();
         },
         error: (error: unknown) => this.failLoading(error),
       });
@@ -162,11 +191,7 @@ export class TeacherAttendanceComponent {
         classId: this.classId(),
         date: this.date(),
         startTime: this.startTime(),
-        entries: this.students().map(({ studentId, status, remark }) => ({
-          studentId,
-          status: status as AttendanceStatus,
-          ...(remark?.trim() ? { remark: remark.trim() } : {}),
-        })),
+        entries: toAttendanceEntries(this.students()),
       })
       .pipe(
         takeUntilDestroyed(this.destroyRef),
@@ -181,6 +206,7 @@ export class TeacherAttendanceComponent {
             ),
           );
           this.toaster.success(`Attendance for ${this.title()} submitted.`);
+          this.activeTab.set('submitted');
         },
         error: (error: unknown) =>
           this.saveError.set(getHttpErrorMessage(error, 'Unable to submit attendance. Please try again.')),

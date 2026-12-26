@@ -120,6 +120,10 @@ $control-border: #dde1ec;
   font-size: 12px;
   font-weight: 600;
 
+  &--label {
+    text-transform: capitalize;
+  }
+
   @include status-colors;
 }
 

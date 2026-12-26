@@ -56,7 +56,9 @@ export const API = {
   STUDENT_ATTENDANCE: {
     REGISTERS: '/student-attendance/GetAttendanceRegisters',
     REGISTER: '/student-attendance/GetAttendanceRegister',
-    SUBMIT: '/student-attendance/SubmitAttendanceRegister'
+    SUBMITTED: '/student-attendance/GetSubmittedRegisters',
+    SUBMIT: '/student-attendance/SubmitAttendanceRegister',
+    UPDATE: '/student-attendance/UpdateAttendanceRegister'
   },
   EXAMS: {
     LIST: '/exams/GetAllExams',

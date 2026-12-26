@@ -64,7 +64,10 @@
                 <td>
                   @if (register.registerId) {
                     <button type="button" class="attendance__text-button"
-                      (click)="$event.stopPropagation(); select(register); isRegisterOpen.set(true)">View register</button>
+                      (click)="$event.stopPropagation(); openRegister(register)">View</button>
+                    ·
+                    <button type="button" class="attendance__text-button"
+                      (click)="$event.stopPropagation(); openRegister(register, true)">Edit</button>
                   } @else { — }
                 </td>
               </tr>
@@ -126,7 +129,7 @@
             } @empty { <li>Everyone was present.</li> }
           </ul>
           <button type="button" class="attendance__text-button attendance__full-register"
-            (click)="isRegisterOpen.set(true)">View full register ›</button>
+            (click)="openRegister(register)">View full register ›</button>
         }
       </aside>
     }
@@ -135,7 +138,7 @@
 
 @if (isRegisterOpen()) {
   @if (detail(); as current) {
-    <div class="attendance__modal-backdrop" (click)="isRegisterOpen.set(false)">
+    <div class="attendance__modal-backdrop" (click)="onBackdropClick()">
       <section class="attendance__modal" role="dialog" aria-modal="true" aria-labelledby="register-title"
         (click)="$event.stopPropagation()">
         <header class="attendance__modal-header">
@@ -144,7 +147,7 @@
             <p>{{ current.teacherName }} · {{ current.subject }} · {{ current.date | date: 'd MMM y' }},
               {{ current.startTime }} – {{ current.endTime }}</p>
           </div>
-          <button type="button" aria-label="Close register" (click)="isRegisterOpen.set(false)">×</button>
+          <button type="button" aria-label="Close register" [disabled]="isSaving()" (click)="closeRegister()">×</button>
         </header>
         <div class="attendance__table-wrap">
           <table class="attendance__table attendance__register-table">
@@ -153,21 +156,47 @@
               <th scope="col">Status</th><th scope="col">Remark</th>
             </tr></thead>
             <tbody>
-              @for (student of current.students; track student.studentId) {
+              @for (student of draft(); track student.studentId) {
                 <tr>
                   <td>{{ student.rollNo }}</td><td>{{ student.name }}</td>
                   <td>
-                    @if (student.status; as status) {
+                    @if (isEditing()) {
+                      <select class="attendance__edit-control" [attr.aria-label]="'Status of ' + student.name"
+                        [value]="student.status" [disabled]="isSaving()"
+                        (change)="editStudent(student.studentId, { status: $any($event.target).value })">
+                        @for (option of statuses; track option.value) {
+                          <option [value]="option.value" [selected]="student.status === option.value">{{ option.label }}</option>
+                        }
+                      </select>
+                    } @else if (student.status; as status) {
                       <span class="attendance__badge" [class.attendance__badge--green]="status === 'present'"
                         [class.attendance__badge--red]="status === 'absent'"
                         [class.attendance__badge--blue]="status === 'leave'">{{ statusLabels[status] }}</span>
                     } @else { Not marked }
                   </td>
-                  <td class="attendance__comment">{{ student.remark || '—' }}</td>
+                  <td class="attendance__comment">
+                    @if (isEditing()) {
+                      <input type="text" class="attendance__edit-control" placeholder="Remark (optional)"
+                        [attr.aria-label]="'Remark for ' + student.name" [attr.maxlength]="remarkMaxLength"
+                        [value]="student.remark ?? ''" [disabled]="isSaving()"
+                        (input)="editStudent(student.studentId, { remark: $any($event.target).value })" />
+                    } @else { {{ student.remark || '—' }} }
+                  </td>
                 </tr>
               }
             </tbody>
           </table>
+        </div>
+        @if (saveError()) { <p class="attendance__save-error" role="alert">{{ saveError() }}</p> }
+        <div class="attendance__modal-actions">
+          @if (isEditing()) {
+            <button type="button" class="attendance__secondary-button" [disabled]="isSaving()"
+              (click)="stopEdit()">Cancel</button>
+            <button type="button" class="attendance__primary-button" [disabled]="isSaving()"
+              (click)="saveEdit()">{{ isSaving() ? 'Saving…' : 'Save changes' }}</button>
+          } @else {
+            <button type="button" class="attendance__primary-button" (click)="startEdit()">Edit register</button>
+          }
         </div>
       </section>
     </div>

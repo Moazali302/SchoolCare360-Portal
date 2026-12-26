@@ -6,17 +6,23 @@ import {
   effect,
   inject,
   input,
+  linkedSignal,
   signal,
   untracked,
 } from '@angular/core';
 import { DatePipe, formatDate } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subscription } from 'rxjs';
+import { Subscription, finalize } from 'rxjs';
+import { ToastService } from '@app/core/services/toast.service';
 import { StudentAttendanceService } from '@app/core/services/student-attendance.service';
 import {
+  ATTENDANCE_REMARK_MAX_LENGTH,
+  ATTENDANCE_STATUSES,
   AttendanceRegister,
   AttendanceRegisterDetail,
   AttendanceStatus,
+  AttendanceStudent,
+  toAttendanceEntries,
 } from '@app/core/models/student-attendance.model';
 import { downloadCsv } from '@app/shared/utlis/csv-export.util';
 import { getHttpErrorMessage } from '@app/shared/utlis/http-error.util';
@@ -34,7 +40,7 @@ interface RegisterRow extends AttendanceRegister {
 const PAGE_SIZE = 8;
 const LOW_ATTENDANCE_PERCENT = 85;
 
-/** Registers submitted by teachers for one day. Read-only for the admin. */
+/** Registers submitted by teachers for one day. The admin can view and correct them. */
 @Component({
   selector: 'app-class-attendance',
   standalone: true,
@@ -45,12 +51,15 @@ const LOW_ATTENDANCE_PERCENT = 85;
 })
 export class ClassAttendanceComponent {
   private readonly attendanceService = inject(StudentAttendanceService);
+  private readonly toaster = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
 
   /** "YYYY-MM-DD" */
   readonly date = input.required<string>();
 
   readonly filters: RegisterFilter[] = ['All', 'Submitted', 'Pending'];
+  readonly statuses = ATTENDANCE_STATUSES;
+  readonly remarkMaxLength = ATTENDANCE_REMARK_MAX_LENGTH;
   readonly lowAttendancePercent = LOW_ATTENDANCE_PERCENT;
   readonly statusLabels: Record<AttendanceStatus, string> = {
     present: 'Present',
@@ -69,6 +78,12 @@ export class ClassAttendanceComponent {
   readonly detail = signal<AttendanceRegisterDetail | null>(null);
   readonly detailError = signal('');
   readonly isRegisterOpen = signal(false);
+
+  readonly isEditing = signal(false);
+  readonly isSaving = signal(false);
+  readonly saveError = signal('');
+  /** Editable copy of the open register; starts over whenever the register changes. */
+  readonly draft = linkedSignal<AttendanceStudent[]>(() => this.detail()?.students ?? []);
 
   readonly selected = computed(() => this.registers().find(({ id }) => id === this.selectedId()));
   readonly notPresent = computed(
@@ -170,6 +185,71 @@ export class ClassAttendanceComponent {
       });
   }
 
+  openRegister(register: RegisterRow, edit = false): void {
+    this.select(register);
+    this.isRegisterOpen.set(true);
+    if (edit) this.startEdit();
+    else this.stopEdit();
+  }
+
+  closeRegister(): void {
+    if (this.isSaving()) return;
+    this.stopEdit();
+    this.isRegisterOpen.set(false);
+  }
+
+  /** A stray click outside must not throw away edits. */
+  onBackdropClick(): void {
+    if (!this.isEditing()) this.closeRegister();
+  }
+
+  startEdit(): void {
+    this.stopEdit();
+    this.isEditing.set(true);
+  }
+
+  stopEdit(): void {
+    this.isEditing.set(false);
+    this.saveError.set('');
+    this.draft.set(this.detail()?.students ?? []);
+  }
+
+  editStudent(studentId: string, change: Partial<Pick<AttendanceStudent, 'status' | 'remark'>>): void {
+    this.draft.update((students) =>
+      students.map((student) => (student.studentId === studentId ? { ...student, ...change } : student)),
+    );
+  }
+
+  saveEdit(): void {
+    const register = this.detail();
+    if (!register || this.isSaving()) return;
+    this.isSaving.set(true);
+    this.saveError.set('');
+
+    this.attendanceService
+      .updateAttendanceRegister({
+        classId: register.classId,
+        date: register.date,
+        startTime: register.startTime,
+        entries: toAttendanceEntries(this.draft()),
+      })
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.isSaving.set(false)),
+      )
+      .subscribe({
+        next: ({ data }) => {
+          const updated = toRow(data);
+          this.detail.set(data);
+          this.registers.update((rows) => rows.map((row) => (row.id === updated.id ? updated : row)));
+          this.stopEdit();
+          this.toaster.success(`Attendance for ${updated.label} updated.`);
+        },
+        error: (error: unknown) =>
+          this.saveError.set(getHttpErrorMessage(error, 'Unable to update attendance. Please try again.')),
+      });
+  }
+
   setSearch(value: string): void {
     this.searchTerm.set(value);
     this.page.set(1);
@@ -209,6 +289,8 @@ export class ClassAttendanceComponent {
     this.detail.set(null);
     this.detailError.set('');
     this.isRegisterOpen.set(false);
+    this.isEditing.set(false);
+    this.saveError.set('');
   }
 }
 
