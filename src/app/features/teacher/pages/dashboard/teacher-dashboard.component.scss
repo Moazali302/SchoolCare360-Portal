@@ -259,6 +259,7 @@ $row-border: #eef0f5;
 
 /* Today timetable */
 .timetable {
+  position: relative; // keeps the sr-only header text inside the scroll area
   overflow-x: auto;
 
   table {

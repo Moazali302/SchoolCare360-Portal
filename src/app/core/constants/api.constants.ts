@@ -178,6 +178,9 @@ export const API = {
     UPDATE_PACKAGE: '/SuperAdmin/UpdateSuperAdminSchoolPackage',
     DEMO_REQUESTS: '/demo-requests/GetAllDemoRequests',
     DEMO_REQUEST_STATUS: (id: string) =>
-      `/demo-requests/UpdateDemoRequestStatus/${encodeURIComponent(id)}`
+      `/demo-requests/UpdateDemoRequestStatus/${encodeURIComponent(id)}`,
+    CONTACT_MESSAGES: '/contact-messages/GetAllContactMessages',
+    CONTACT_MESSAGE_STATUS: (id: number) =>
+      `/contact-messages/UpdateContactMessageStatus/${id}`
   }
 };

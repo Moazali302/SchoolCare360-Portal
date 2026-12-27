@@ -1,0 +1,33 @@
+<main class="contact-messages">
+  <header class="contact-messages__header">
+    <div>
+      <h1 class="contact-messages__title">Contact Us</h1>
+      <p class="contact-messages__subtitle">Messages sent from the website's contact form.</p>
+    </div>
+  </header>
+
+  <section class="contact-messages__stats">
+    @for (card of statCards(); track card.label) {
+      <app-stat-card [data]="card" />
+    }
+  </section>
+
+  <section class="contact-messages__grid-card">
+    <app-ag-grid-table
+      [rowData]="messages()"
+      [columnDefs]="columnDefs"
+      [dashboard]="false"
+      tabId="contact-messages"
+    />
+  </section>
+</main>
+
+@if (selected(); as message) {
+  <app-lead-detail
+    heading="Contact message"
+    [lead]="message"
+    [statuses]="statuses"
+    (closed)="selected.set(null)"
+    (statusSelected)="updateStatus(message, $event)"
+  />
+}

@@ -1,23 +1,23 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, formatDate } from '@angular/common';
 import { ColDef } from 'ag-grid-community';
 import { StatCardComponent } from '@app/shared/components/stat-card/stat-card';
 import { StatCardData } from '@app/shared/components/stat-card/stat-card-model';
 import { AgGridTableComponent } from '@app/shared/components/ag-grid-table/ag-grid-table';
+import { LeadDetailComponent } from '@app/shared/components/lead-detail/lead-detail';
 import { GridIconsComponent } from '@app/shared/components/ag-Grid/grid-icons/grid-icons';
 import { StatusBadgeCellRendererComponent } from '@shared/components/data-grid/status-badge-cell-renderer.component';
 import { ICustomCellRenderer } from '@app/core/models/custom-cell-renderer.model';
 import { CustomCellEvent } from '@app/core/models/custom-cell-event.model';
 import { SuperAdminService } from '@app/core/services/super-admin.service';
-import { SuperAdminDashboardService } from '@app/core/services/super-admin-dashboard.service';
 import { ToastService } from '@app/core/services/toast.service';
-import { DemoRequest } from '@app/core/models/demo-request.model';
+import { DemoRequest, DemoRequestStatus } from '@app/core/models/demo-request.model';
 
 
 @Component({
   selector: 'app-demo-requests',
   standalone: true,
-  imports: [CommonModule, StatCardComponent, AgGridTableComponent],
+  imports: [CommonModule, StatCardComponent, AgGridTableComponent, LeadDetailComponent],
   templateUrl: './demo-requests.html',
   styleUrl: './demo-requests.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -29,14 +29,23 @@ export class DemoRequestsComponent implements OnInit {
     { icon: '/svg/user-plus.svg', label: 'Converted', value: 0, variant: 'success' },
   ];
 
+  readonly statuses: readonly DemoRequestStatus[] = ['new', 'contacted', 'converted', 'rejected'];
   requests: DemoRequest[] = [];
+  selected: DemoRequest | null = null;
   isLoading = false;
 
   columnDefs: ColDef<DemoRequest>[] = [
     { field: 'full_name', headerName: 'Name', flex: 1, minWidth: 160 },
-    { field: 'school_name', headerName: 'School', flex: 1, minWidth: 180 },
     { field: 'email', headerName: 'Email', flex: 1, minWidth: 180 },
+    { field: 'school_name', headerName: 'Institute Name', flex: 1, minWidth: 180 },
     { field: 'phone', headerName: 'Phone', flex: 1, minWidth: 140 },
+    {
+      field: 'message',
+      headerName: 'Message',
+      flex: 2,
+      minWidth: 220,
+      valueFormatter: ({ value }) => value || '—',
+    },
     {
       field: 'status',
       headerName: 'Status',
@@ -45,7 +54,13 @@ export class DemoRequestsComponent implements OnInit {
       sortable: false,
       cellRenderer: StatusBadgeCellRendererComponent,
     },
-    { field: 'created_at', headerName: 'Received', flex: 1, minWidth: 130 },
+    {
+      field: 'created_at',
+      headerName: 'Received',
+      flex: 1,
+      minWidth: 170,
+      valueFormatter: ({ value }) => formatDate(value, 'MMM d, y, h:mm a', 'en-US'),
+    },
     {
       colId: 'actions',
       headerName: '',
@@ -76,7 +91,6 @@ export class DemoRequestsComponent implements OnInit {
 
   constructor(
     private readonly superAdminService: SuperAdminService,
-    private readonly dashboardService: SuperAdminDashboardService,
     private readonly toaster: ToastService,
     private readonly cdr: ChangeDetectorRef,
   ) {}
@@ -87,32 +101,24 @@ export class DemoRequestsComponent implements OnInit {
 
   loadRequests(): void {
     this.isLoading = true;
-    this.dashboardService.getDashboard().subscribe({
-      next: (res) => {
+    this.superAdminService.getDemoRequests().subscribe({
+      next: (requests) => {
         this.isLoading = false;
-        this.requests = (res.data.demoRequests ?? []).map((request) => ({
-          id: request.id,
-          full_name: request.name,
-          school_name: request.instituteName,
-          email: request.email,
-          phone: request.phone,
-          message: request.comment,
-          status: request.status,
-          created_at: request.createdAt,
-        }));
+        this.requests = requests;
         this.refreshStatCards();
         this.cdr.markForCheck();
       },
-      error: (err) => {
+      // The global ErrorInterceptor shows the message.
+      error: () => {
         this.isLoading = false;
-        this.toaster.error(err);
         this.cdr.markForCheck();
       },
     });
   }
 
   onView(row: DemoRequest): void {
-    this.toaster.success(`${row.full_name} — ${row.message ?? 'No message'}`);
+    this.selected = row;
+    this.cdr.markForCheck();
   }
 
   onMarkContacted(row: DemoRequest): void {
@@ -127,23 +133,23 @@ export class DemoRequestsComponent implements OnInit {
     this.updateStatus(row, 'rejected');
   }
 
-  private updateStatus(row: DemoRequest, status: DemoRequest['status']): void {
+  updateStatus(row: DemoRequest, status: DemoRequest['status']): void {
     this.superAdminService.updateDemoRequestStatus(row.id,status).subscribe({
       next: () => {
+        this.selected = null;
         this.toaster.success(`${row.school_name} marked as ${status}`);
         this.loadRequests();
       },
-      error: (err) => this.toaster.error(err),
+      error: () => undefined,
     });
   }
 
+  /** New objects, because the cards only re-render when their input changes. */
   private refreshStatCards(): void {
-    const newCount = this.statCards.find((c) => c.label === 'New Requests');
-    const contacted = this.statCards.find((c) => c.label === 'Contacted');
-    const converted = this.statCards.find((c) => c.label === 'Converted');
-
-    if (newCount) newCount.value = this.requests.filter((r) => r.status === 'new').length;
-    if (contacted) contacted.value = this.requests.filter((r) => r.status === 'contacted').length;
-    if (converted) converted.value = this.requests.filter((r) => r.status === 'converted').length;
+    const statuses: DemoRequestStatus[] = ['new', 'contacted', 'converted'];
+    this.statCards = this.statCards.map((card, index) => ({
+      ...card,
+      value: this.requests.filter((request) => request.status === statuses[index]).length,
+    }));
   }
 }

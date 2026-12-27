@@ -16,6 +16,7 @@ import { Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize, Subscription } from 'rxjs';
 import { AuthService } from '../core/auth/auth.service';
+import { SidebarService } from '../core/services/sidebar.service';
 import { User, LanguageOption, UserProfile } from '../core/models/user.model';
 import { getHttpErrorMessage } from '../shared/utlis/http-error.util';
 
@@ -33,6 +34,7 @@ export class HeaderComponent {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  readonly isSidebarOpen = inject(SidebarService).isOpen;
   @Input({ required: true }) currentUser!: User;
   /** Shown in place of the initials when set. */
   @Input() logoUrl: string | null = null;

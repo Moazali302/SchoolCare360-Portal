@@ -1,0 +1,52 @@
+<div class="lead-backdrop" (click)="closed.emit()">
+  <section
+    class="lead"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="lead-title"
+    (click)="$event.stopPropagation()"
+  >
+    <header class="lead__header">
+      <div>
+        <span class="lead__eyebrow">{{ heading() }}</span>
+        <h2 id="lead-title">{{ lead().full_name }}</h2>
+      </div>
+      <button type="button" class="lead__close" aria-label="Close details" (click)="closed.emit()">
+        ×
+      </button>
+    </header>
+
+    <dl class="lead__fields">
+      <div>
+        <dt>Email</dt>
+        <dd><a [href]="'mailto:' + lead().email">{{ lead().email }}</a></dd>
+      </div>
+      <div>
+        <dt>Phone</dt>
+        <dd><a [href]="'tel:' + lead().phone">{{ lead().phone }}</a></dd>
+      </div>
+      <div>
+        <dt>Institute</dt>
+        <dd>{{ lead().school_name || 'Not given' }}</dd>
+      </div>
+      <div>
+        <dt>Received</dt>
+        <dd>{{ lead().created_at | date: 'MMM d, y, h:mm a' }}</dd>
+      </div>
+      <div>
+        <dt>Status</dt>
+        <dd class="lead__status">{{ lead().status }}</dd>
+      </div>
+      <div class="lead__message">
+        <dt>Message</dt>
+        <dd>{{ lead().message || 'No message' }}</dd>
+      </div>
+    </dl>
+
+    <footer class="lead__footer">
+      @for (status of nextStatuses(); track status) {
+        <button type="button" (click)="statusSelected.emit(status)">Mark as {{ status }}</button>
+      }
+    </footer>
+  </section>
+</div>

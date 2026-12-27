@@ -11,6 +11,21 @@
   background: #fff;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 
+  &__menu-btn {
+    display: none;
+    width: 44px;
+    height: 44px;
+    flex: none;
+    place-items: center;
+    border: 1px solid #e7eaf2;
+    border-radius: 12px;
+    background: #fff;
+    color: #172b57;
+    cursor: pointer;
+
+    &:focus-visible { outline: 3px solid rgb(23 48 111 / 20%); outline-offset: 2px; }
+  }
+
   &__identity {
     display: flex;
     min-width: 0;
@@ -401,8 +416,15 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
+@media (max-width: 1023px) {
+  .app-header__menu-btn { display: grid; }
+}
+
 @media (max-width: 640px) {
   .app-header {
+    // The search box needs more room than a phone header has.
+    &__search { display: none; }
+
     min-height: 68px;
     gap: 12px;
     padding: 9px 16px;

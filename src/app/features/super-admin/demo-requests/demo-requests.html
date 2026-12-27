@@ -21,3 +21,13 @@
     />
   </section>
 </main>
+
+@if (selected; as request) {
+  <app-lead-detail
+    heading="Demo request"
+    [lead]="request"
+    [statuses]="statuses"
+    (closed)="selected = null"
+    (statusSelected)="updateStatus(request, $event)"
+  />
+}

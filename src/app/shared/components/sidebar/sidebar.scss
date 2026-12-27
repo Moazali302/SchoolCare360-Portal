@@ -8,6 +8,7 @@ $sidebar-gold: #f5b800;
   flex-direction: column;
   width: 260px;
   height: 100vh;
+  height: 100dvh; // keeps the bottom button above a phone's address bar
   background: linear-gradient(180deg, #17306f 0%, #0c1c4d 55%, #091540 100%);
   box-sizing: border-box;
   z-index: 20;
@@ -99,6 +100,34 @@ $sidebar-gold: #f5b800;
   }
 }
 
+// ---------- Menu group ----------
+.sidebar__group {
+  width: 100%;
+  border-width: 0 0 0 3px;
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sidebar__chevron {
+  width: 7px;
+  height: 7px;
+  margin-left: auto;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+
+  [aria-expanded='true'] > & {
+    transform: rotate(45deg);
+  }
+}
+
+.sidebar__sublist {
+  margin: 4px 0 0 20px;
+}
+
 // Menu SVGs use stroke="currentColor", which <img> can't inherit — so they
 // are rendered as a CSS mask and take the link's text colour instead.
 .sidebar__icon {
@@ -128,4 +157,57 @@ $sidebar-gold: #f5b800;
   transition: filter 0.15s ease;
 
   &:hover { filter: brightness(1.06); }
+}
+
+// ---------- Drawer on phones and tablets ----------
+.sidebar__backdrop,
+.sidebar__close {
+  display: none;
+}
+
+@media (max-width: 1023px) {
+  .sidebar {
+    z-index: 50;
+    width: min(280px, 85vw);
+    transform: translateX(-100%);
+    visibility: hidden; // keeps the closed links out of the tab order
+    transition:
+      transform 0.25s ease,
+      visibility 0.25s;
+  }
+
+  .sidebar--open {
+    transform: none;
+    visibility: visible;
+  }
+
+  .sidebar__backdrop {
+    position: fixed;
+    z-index: 49;
+    inset: 0;
+    display: block;
+    background: rgb(12 28 77 / 50%);
+  }
+
+  .sidebar__close {
+    position: absolute;
+    top: 20px;
+    right: 14px;
+    display: block;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 10px;
+    background: rgb(255 255 255 / 10%);
+    color: #ffffff;
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar {
+    transition: none;
+  }
 }

@@ -5,6 +5,13 @@ export interface SidebarMenuItem {
   route: string;
 }
 
+/** A menu that opens in place to show its own links. */
+export interface SidebarMenuGroup {
+  label: string;
+  icon: string;
+  children: SidebarMenuItem[];
+}
+
 /** Optional call-to-action pinned at the bottom of the sidebar (e.g. "Add New School"). */
 export interface SidebarFooterAction {
   label: string;
@@ -18,6 +25,6 @@ export interface SidebarConfig {
   basePath: string;
   /** Label shown under the logo, e.g. 'Super Admin'. */
   roleLabel: string;
-  items: SidebarMenuItem[];
+  items: (SidebarMenuItem | SidebarMenuGroup)[];
   footerAction?: SidebarFooterAction;
 }

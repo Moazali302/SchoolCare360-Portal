@@ -1,0 +1,66 @@
+import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { SidebarService } from '@core/services/sidebar.service';
+import { AuthService } from '@core/auth/auth.service';
+import { Role } from '@core/constants/roles.constants';
+import { SidebarComponent } from './sidebar';
+
+describe('SidebarComponent', () => {
+  const render = (url: string) => {
+    TestBed.configureTestingModule({
+      imports: [SidebarComponent],
+      providers: [
+        provideRouter([]),
+        { provide: AuthService, useValue: { getRole: () => Role.SUPER_ADMIN } },
+      ],
+    });
+    vi.spyOn(TestBed.inject(Router), 'url', 'get').mockReturnValue(url);
+    const fixture = TestBed.createComponent(SidebarComponent);
+    fixture.detectChanges();
+    const element: HTMLElement = fixture.nativeElement;
+    return {
+      fixture,
+      group: element.querySelector<HTMLButtonElement>('.sidebar__group')!,
+      children: () =>
+        [...element.querySelectorAll('.sidebar__sublist a')].map((link) => link.getAttribute('href')),
+    };
+  };
+  const pages = ['/super-admin/demo-requests', '/super-admin/contact-messages'];
+
+  it('shows the website pages when the Website menu is clicked', () => {
+    const { fixture, group, children } = render('/super-admin/dashboard');
+    expect(group.textContent).toContain('Website');
+    expect(children()).toEqual([]);
+
+    group.click();
+    fixture.detectChanges();
+    expect(children()).toEqual(pages);
+
+    group.click();
+    fixture.detectChanges();
+    expect(children()).toEqual([]);
+  });
+
+  it('closes the drawer on the close button, Escape and navigation', async () => {
+    const { fixture } = render('/super-admin/dashboard');
+    const { isOpen } = TestBed.inject(SidebarService);
+    const element: HTMLElement = fixture.nativeElement;
+    const closers = [
+      () => element.querySelector<HTMLButtonElement>('.sidebar__close')!.click(),
+      () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })),
+      () => TestBed.inject(Router).navigateByUrl('/'),
+    ];
+
+    for (const close of closers) {
+      isOpen.set(true);
+      fixture.detectChanges();
+      expect(element.querySelector('.sidebar--open')).not.toBeNull();
+      await close();
+      expect(isOpen()).toBe(false);
+    }
+  });
+
+  it('starts open on a page inside the menu', () => {
+    expect(render('/super-admin/contact-messages').children()).toEqual(pages);
+  });
+});

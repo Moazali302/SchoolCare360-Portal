@@ -3,7 +3,7 @@
   display: flex;
   min-height: 100vh;
   flex-direction: column;
-  margin-left: 260px; // = sidebar width
+  margin-left: var(--sidebar-width);
   background: #f5f6fa;
 }
 

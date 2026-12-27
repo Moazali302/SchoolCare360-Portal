@@ -5,6 +5,7 @@ import { API } from '../constants/api.constants';
 import { ApiResponse } from '../models/api-response.model';
 import { SchoolPlan, SchoolStatus } from '../models/school.model';
 import { DemoRequest,DemoRequestStatus } from '../models/demo-request.model';
+import { ContactMessage, ContactMessageStatus } from '../models/contact-message.model';
 import { schoolRouteSlug } from '../utils/school-route.util';
 
 export type CreateSchoolStatus = SchoolStatus;
@@ -169,8 +170,9 @@ export class SuperAdminService {
     return this.api.patch<unknown>(API.SUPER_ADMIN.UNBLOCK(String(id)));
   }
 
-  getDemoRequests(): Observable<ApiResponse<DemoRequest[]>> {
-    return this.api.get<DemoRequest[]>(API.SUPER_ADMIN.DEMO_REQUESTS);
+  /** This endpoint returns the list without the usual { data } wrapper. */
+  getDemoRequests(): Observable<DemoRequest[]> {
+    return this.api.getFlat<DemoRequest[]>(API.SUPER_ADMIN.DEMO_REQUESTS);
   }
 
   updateDemoRequestStatus(
@@ -179,6 +181,18 @@ export class SuperAdminService {
   ): Observable<ApiResponse<DemoRequest>> {
     return this.api.patch<DemoRequest>(API.SUPER_ADMIN.DEMO_REQUEST_STATUS(id.toString()), { status });
   }
+
+  getContactMessages(): Observable<ApiResponse<ContactMessage[]>> {
+    return this.api.get<ContactMessage[]>(API.SUPER_ADMIN.CONTACT_MESSAGES);
+  }
+
+  updateContactMessageStatus(
+    id: number,
+    status: ContactMessageStatus,
+  ): Observable<ApiResponse<ContactMessage>> {
+    return this.api.patch<ContactMessage>(API.SUPER_ADMIN.CONTACT_MESSAGE_STATUS(id), { status });
+  }
+
   getSchoolDetail(id: number): Observable<ApiResponse<SchoolDetail>> {
   return this.api.get<SchoolDetail>(API.SUPER_ADMIN.SCHOOL_DETAIL(String(id)));
 }

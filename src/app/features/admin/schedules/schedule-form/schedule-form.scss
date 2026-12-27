@@ -329,6 +329,7 @@ $page: #f3f5fa;
   }
 
   &__table-wrap {
+    position: relative; // keeps the sr-only header text inside the scroll area
     overflow-x: auto;
   }
 

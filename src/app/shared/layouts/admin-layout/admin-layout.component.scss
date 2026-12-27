@@ -1,7 +1,7 @@
 // Sidebar is position:fixed (see sidebar.scss) and removed from normal flow,
 // so the main column is offset by its width instead of using flexbox for it.
 .admin-layout__main {
-  margin-left: 260px; // = sidebar width
+  margin-left: var(--sidebar-width);
   min-height: 100vh;
   display: flex;
   flex-direction: column;

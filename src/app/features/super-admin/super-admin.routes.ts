@@ -2,6 +2,7 @@ import { SuperAdminDashboardComponent } from './super-admin-dashboard/super-admi
 import {SchoolsListingComponent} from './school-listing/school-listing';
 import { AddAdminSchoolComponent } from './add-school/add-admin-school';
 import { DemoRequestsComponent } from './demo-requests/demo-requests';
+import { ContactMessagesComponent } from './contact-messages/contact-messages';
 import { SubscriptionsComponent } from './subscriptions/subscriptions';
 import { AnnouncementsComponent } from './announcements/announcements';
 import { ComplaintsComponent } from './school-listing/complaint/Complaints';
@@ -22,5 +23,6 @@ export const superAdminRoutes: Routes = [
   {path: 'announcements', component: AnnouncementsComponent},
   {path: 'complaints', component: ComplaintsComponent},
   {path: 'analytics', component: AnalyticsComponent},
-  {path: 'demo-requests', component: DemoRequestsComponent}
+  {path: 'demo-requests', component: DemoRequestsComponent},
+  {path: 'contact-messages', component: ContactMessagesComponent}
 ];

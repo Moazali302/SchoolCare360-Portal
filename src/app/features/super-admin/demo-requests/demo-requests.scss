@@ -36,3 +36,9 @@
     padding: 12px;
   }
 }
+
+@media (max-width: 640px) {
+  .demo-requests {
+    padding: 12px 4px;
+  }
+}
