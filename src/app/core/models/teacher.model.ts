@@ -1,3 +1,6 @@
+import { ScheduleDayCode } from './schedule.model';
+import { TeacherDayStatus } from './teacher-attendance.model';
+
 export type TeacherStatus = 'active' | 'on_leave';
 export type TeacherAccountStatus = 'active' | 'inactive';
 export type TeacherGender = 'male' | 'female' | 'other';
@@ -26,6 +29,25 @@ export interface TeacherListItem {
   monthly_salary?: number;
   created_at: string;
   updated_at: string;
+}
+
+export interface TeacherAssignedClass {
+  class_id: string;
+  class_name: string;
+  section: string | null;
+  subject: string;
+  days: ScheduleDayCode[];
+  /** "HH:mm" */
+  start_time: string;
+}
+
+export interface TeacherDetail extends TeacherListItem {
+  assigned_classes: TeacherAssignedClass[];
+  attendance: {
+    today: TeacherDayStatus;
+    /** This month so far, late days included in present; null before its first school day. */
+    month: { present: number; late: number; on_leave: number } | null;
+  };
 }
 
 export interface CreateTeacherPayload {

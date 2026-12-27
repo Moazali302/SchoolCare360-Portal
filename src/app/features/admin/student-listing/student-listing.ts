@@ -12,6 +12,7 @@ import {
   StudentSortBy,
   StudentSortOrder,
 } from '@app/core/models/student.model';
+import { RowLinkDirective } from '@app/shared/directives/row-link.directive';
 import { ToastService } from '@app/core/services/toast.service';
 import { getHttpErrorMessage } from '@app/shared/utlis/http-error.util';
 import { downloadCsv } from '@app/shared/utlis/csv-export.util';
@@ -19,7 +20,7 @@ import { downloadCsv } from '@app/shared/utlis/csv-export.util';
 @Component({
   selector: 'app-student-listing',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatMenuModule, RouterLink],
+  imports: [CommonModule, FormsModule, MatMenuModule, RouterLink, RowLinkDirective],
   templateUrl: './student-listing.html',
   styleUrl: './student-listing.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

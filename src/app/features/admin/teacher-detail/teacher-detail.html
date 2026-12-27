@@ -1,0 +1,192 @@
+<main class="teacher-detail">
+  <div class="teacher-detail__content">
+    <a class="teacher-detail__back" routerLink="/admin/teachers">← Back to Teachers</a>
+
+    @if (view(); as teacher) {
+      <header class="hero">
+        <div class="hero__top">
+          <span class="hero__avatar" aria-hidden="true">{{ teacher.initials }}</span>
+          <div class="hero__identity">
+            <h1>{{ teacher.name }}</h1>
+            <p class="hero__badges">
+              @if (teacher.rank) {
+                <span class="badge badge--yellow">{{ teacher.rank }}</span>
+              }
+              <span class="badge" [class]="teacher.isActive ? 'badge--green' : 'badge--red'">
+                {{ teacher.isActive ? 'Active' : 'Inactive' }}
+              </span>
+            </p>
+            <p class="hero__contact">{{ teacher.contact }}</p>
+          </div>
+          <div class="hero__actions">
+            <button type="button" class="hero__toggle" [disabled]="isSaving()" (click)="toggleActive(teacher.isActive)">
+              {{ teacher.isActive ? 'Deactivate' : 'Activate' }}
+            </button>
+            <button type="button" class="hero__edit" (click)="isEditing.set(true)">Edit Teacher</button>
+          </div>
+        </div>
+        <dl class="hero__facts">
+          @for (fact of teacher.facts; track fact.label) {
+            <div>
+              <dt>{{ fact.label }}</dt>
+              <dd>{{ fact.value || '—' }}</dd>
+            </div>
+          }
+        </dl>
+      </header>
+
+      <div class="teacher-detail__columns">
+        <div class="teacher-detail__column">
+          @for (section of teacher.sections; track section.title) {
+            <section class="card">
+              <header class="card__header">
+                <span class="card__icon" aria-hidden="true">
+                  <span class="th-icon" [style.--icon-url]="'url(/svg/' + section.icon + '.svg)'"></span>
+                </span>
+                <div>
+                  <h2>{{ section.title }}</h2>
+                  <p>{{ section.subtitle }}</p>
+                </div>
+              </header>
+              <dl class="card__fields">
+                @for (field of section.fields; track field.label) {
+                  <div [class.card__field--wide]="field.isWide">
+                    <dt>{{ field.label }}</dt>
+                    <dd>
+                      @if (field.tone) {
+                        <span class="badge" [class]="'badge--' + field.tone">{{ field.value }}</span>
+                        <small>{{ field.hint }}</small>
+                      } @else {
+                        {{ field.value || 'Not provided' }}
+                      }
+                    </dd>
+                  </div>
+                }
+              </dl>
+            </section>
+          }
+        </div>
+
+        <div class="teacher-detail__column">
+          <section class="card">
+            <header class="card__title-row">
+              <h2>Assigned classes</h2>
+              <a routerLink="/admin/schedule" [queryParams]="{ teacherId }">View schedule</a>
+            </header>
+            <ul class="classes">
+              @for (item of teacher.classes; track item.key) {
+                <li>
+                  <div>
+                    <strong>{{ item.title }}</strong>
+                    <small>{{ item.days }}</small>
+                  </div>
+                  <span>{{ item.time }}</span>
+                </li>
+              } @empty {
+                <li class="classes__empty">No classes assigned yet.</li>
+              }
+            </ul>
+          </section>
+
+          <section class="card">
+            <h2>Attendance</h2>
+            <p class="attendance__today">
+              <strong>Today</strong>
+              <span class="badge" [class]="'badge--' + teacher.today.tone">{{ teacher.today.label }}</span>
+            </p>
+            <dl class="attendance__month">
+              @for (total of teacher.month; track total.label) {
+                <div>
+                  <dt>{{ total.label }}</dt>
+                  <dd>{{ total.value ?? '—' }}</dd>
+                </div>
+              }
+            </dl>
+            <p class="attendance__note">This month</p>
+          </section>
+
+          <section class="card">
+            <h2>Account actions</h2>
+            <div class="card__actions">
+              <button type="button" (click)="openPasswordDialog()">Reset password</button>
+              <button
+                type="button"
+                [class.card__action--danger]="teacher.isActive"
+                [disabled]="isSaving()"
+                (click)="toggleActive(teacher.isActive)"
+              >
+                {{ teacher.isActive ? 'Deactivate account' : 'Activate account' }}
+              </button>
+            </div>
+          </section>
+        </div>
+      </div>
+    } @else if (errorMessage()) {
+      <div class="teacher-detail__state" role="alert">
+        <p>{{ errorMessage() }}</p>
+        <button type="button" (click)="loadTeacher()">Try again</button>
+      </div>
+    } @else {
+      <div class="teacher-detail__state" role="status">
+        <span class="teacher-detail__spinner" aria-hidden="true"></span>
+        <p>Loading teacher…</p>
+      </div>
+    }
+  </div>
+
+  <app-sidenav [isOpen]="isEditing()" panelWidth="960px" (close)="isEditing.set(false)">
+    @if (isEditing()) {
+      <app-add-teacher
+        mode="edit"
+        [teacher]="teacher()"
+        (closeClicked)="isEditing.set(false)"
+        (saved)="onSaved()"
+      />
+    }
+  </app-sidenav>
+
+  @switch (openDialog()) {
+    @case ('deactivate') {
+      <app-confirm-dialog
+        heading="Deactivate this teacher?"
+        confirmLabel="Yes, deactivate"
+        [isDanger]="true"
+        [isBusy]="isSaving()"
+        (confirmed)="setActive(false)"
+        (cancelled)="openDialog.set(null)"
+      >
+        <strong>{{ teacher()?.teacher_name }}</strong> will not be able to log in. The profile and records stay,
+        and you can activate the account again at any time.
+      </app-confirm-dialog>
+    }
+    @case ('password') {
+      <app-confirm-dialog
+        heading="Reset password"
+        confirmLabel="Change password"
+        [isBusy]="isSaving()"
+        [canConfirm]="isPasswordValid()"
+        (confirmed)="resetPassword()"
+        (cancelled)="openDialog.set(null)"
+      >
+        <label class="password__label" for="new-password">
+          New password for <strong>{{ teacher()?.teacher_name }}</strong>
+        </label>
+        <div class="password__row">
+          <input
+            id="new-password"
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            aria-describedby="new-password-hint"
+            [maxlength]="passwordMaxLength"
+            [ngModel]="newPassword()"
+            (ngModelChange)="newPassword.set($event)"
+            (keydown.enter)="resetPassword()"
+          />
+          <button type="button" (click)="suggestPassword()">Generate</button>
+        </div>
+        <small id="new-password-hint">8–25 characters. Share it with the teacher, it is not shown again.</small>
+      </app-confirm-dialog>
+    }
+  }
+</main>

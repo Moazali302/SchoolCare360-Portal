@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { formatDate } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ColDef, GridApi, SortChangedEvent } from 'ag-grid-community';
 import { Subject, Subscription, debounceTime, distinctUntilChanged, finalize, map } from 'rxjs';
@@ -110,7 +110,10 @@ export class ScheduleListingComponent {
 
   readonly searchTerm = signal('');
   readonly classFilter = signal('');
-  readonly teacherFilter = signal<number | null>(null);
+  /** The page of a teacher links here with that teacher selected. */
+  readonly teacherFilter = signal<number | null>(
+    Number(inject(ActivatedRoute).snapshot.queryParamMap.get('teacherId')) || null,
+  );
   readonly dayFilter = signal<ScheduleDayCode | ''>('');
   readonly sort = signal<SortState | null>(null);
 

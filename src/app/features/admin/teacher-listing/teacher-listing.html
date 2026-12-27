@@ -103,6 +103,7 @@
         [pagination]="false"
         [dashboard]="false"
         tabId="teachers"
+        (rowClickedEvent)="onViewTeacher($event)"
       />
     }
 
@@ -150,7 +151,7 @@
   <app-sidenav [isOpen]="isSidenavOpen" panelWidth="960px" (close)="closeSidenav()">
     <app-add-teacher
       *ngIf="isSidenavOpen"
-      [mode]="formMode"
+      mode="edit"
       [teacher]="selectedTeacher"
       [focusSubject]="isAssigningSubject"
       (closeClicked)="closeSidenav()"
@@ -159,31 +160,16 @@
   </app-sidenav>
 
   @if (teacherToDeactivate; as teacher) {
-    <div class="teacher-dialog__backdrop" (click)="cancelDeactivate()" (keydown.escape)="cancelDeactivate()">
-      <section
-        class="teacher-dialog"
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby="deactivate-title"
-        aria-describedby="deactivate-text"
-        cdkTrapFocus
-        [cdkTrapFocusAutoCapture]="true"
-        (click)="$event.stopPropagation()"
-      >
-        <h2 id="deactivate-title">Deactivate this teacher?</h2>
-        <p id="deactivate-text">
-          <strong>{{ teacher.teacher_name }}</strong> will not be able to log in. The profile and records stay,
-          and you can activate the account again at any time.
-        </p>
-        <div class="teacher-dialog__actions">
-          <button type="button" class="teacher-dialog__cancel" [disabled]="isChangingStatus" (click)="cancelDeactivate()">
-            Cancel
-          </button>
-          <button type="button" class="teacher-dialog__confirm" [disabled]="isChangingStatus" (click)="setActive(teacher, false)">
-            {{ isChangingStatus ? 'Saving…' : 'Yes, deactivate' }}
-          </button>
-        </div>
-      </section>
-    </div>
+    <app-confirm-dialog
+      heading="Deactivate this teacher?"
+      confirmLabel="Yes, deactivate"
+      [isDanger]="true"
+      [isBusy]="isChangingStatus"
+      (confirmed)="setActive(teacher, false)"
+      (cancelled)="cancelDeactivate()"
+    >
+      <strong>{{ teacher.teacher_name }}</strong> will not be able to log in. The profile and records stay,
+      and you can activate the account again at any time.
+    </app-confirm-dialog>
   }
 </main>
