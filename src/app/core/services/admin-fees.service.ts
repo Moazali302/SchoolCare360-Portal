@@ -3,6 +3,7 @@ import { HttpParams } from '@angular/common/http';
 import { map, Observable } from 'rxjs';
 import { API } from '../constants/api.constants';
 import { ApiResponse } from '../models/api-response.model';
+import { loadAllPages } from '../../shared/utlis/paging.util';
 import { ApiService } from './api.service';
 
 export type FeeStatus = 'Paid' | 'Partial' | 'Overdue' | 'Pending';
@@ -34,6 +35,32 @@ export interface FeePage {
   page: number;
   limit: number;
   totalPages: number;
+}
+
+export interface FeeMonthTotals {
+  /** "YYYY-MM" */
+  month: string;
+  collected: number;
+  /** Everything not paid yet, overdue fees included. */
+  pending: number;
+  overdue: number;
+  overdueCount: number;
+}
+
+export interface ClassFeeTotals {
+  id: string | null;
+  name: string | null;
+  collected: number;
+  pending: number;
+}
+
+export interface FeeAnalytics {
+  month: string;
+  /** Six months, oldest first; the last one is the chosen month. */
+  trend: FeeMonthTotals[];
+  classes: ClassFeeTotals[];
+  /** The largest open balances of the month. */
+  unpaid: FeeRecord[];
 }
 
 export interface FeeListQuery {
@@ -87,6 +114,26 @@ export class AdminFeesService {
         data: feePageFrom(response.data),
       })),
     );
+  }
+
+  /** Every fee of the month, for the report. */
+  getAllFees(month: string): Observable<FeeRecord[]> {
+    return loadAllPages((page) => this.getFees({ month, status: '', search: '', ...page }));
+  }
+
+  getAnalytics(month: string): Observable<ApiResponse<FeeAnalytics>> {
+    const params = new HttpParams().set('month', month);
+    return this.api
+      .get<Omit<FeeAnalytics, 'unpaid'> & { unpaid: Record<string, unknown>[] }>(
+        API.FEES.ANALYTICS,
+        params,
+      )
+      .pipe(
+        map((response) => ({
+          ...response,
+          data: { ...response.data, unpaid: response.data.unpaid.map(feeRecordFrom) },
+        })),
+      );
   }
 
   submitPayment(
@@ -240,7 +287,8 @@ function feeRecordFrom(row: Record<string, unknown>): FeeRecord {
       nonEmptyString(row['class_name']) ??
       nonEmptyString(student['class_name']) ??
       nonEmptyString(classInfo['class_name']) ??
-      nonEmptyString(classInfo['name']) ??
+      ([classInfo['name'], classInfo['section']].map(nonEmptyString).filter(Boolean).join('-') ||
+        undefined) ??
       '—',
     amountDue,
     amountPaid,

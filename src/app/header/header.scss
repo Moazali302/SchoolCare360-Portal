@@ -41,6 +41,10 @@
     }
 
     strong {
+      min-height: 21px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
       color: #101f43;
       font: 750 18px/1.15 'Plus Jakarta Sans', 'Inter', sans-serif;
     }
@@ -429,7 +433,14 @@
     gap: 12px;
     padding: 9px 16px;
 
-    &__identity strong { font-size: 17px; }
+    /* School names are long: two lines instead of cutting them short. */
+    &__identity strong {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      font-size: 15px;
+      white-space: normal;
+    }
     &__identity span { font-size: 9px; }
     &__actions { gap: 7px; }
     &__icon-btn,
@@ -444,13 +455,6 @@
 
 @media (max-width: 410px) {
   .app-header {
-    &__identity strong {
-      max-width: 105px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
     &__actions { gap: 5px; }
     &__language { display: none; }
   }

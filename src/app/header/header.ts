@@ -7,6 +7,8 @@ import {
   EventEmitter,
   HostListener,
   Input,
+  OnDestroy,
+  OnInit,
   Output,
   inject,
   signal,
@@ -16,6 +18,8 @@ import { Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize, Subscription } from 'rxjs';
 import { AuthService } from '../core/auth/auth.service';
+import { Role } from '../core/constants/roles.constants';
+import { CurrentSchoolService } from '../core/services/current-school.service';
 import { SidebarService } from '../core/services/sidebar.service';
 import { User, LanguageOption, UserProfile } from '../core/models/user.model';
 import { getHttpErrorMessage } from '../shared/utlis/http-error.util';
@@ -30,8 +34,9 @@ type ProfileState = 'idle' | 'loading' | 'error' | 'ready';
   styleUrl: './header.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class HeaderComponent {
+export class HeaderComponent implements OnInit, OnDestroy {
   private readonly authService = inject(AuthService);
+  private readonly currentSchool = inject(CurrentSchoolService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   readonly isSidebarOpen = inject(SidebarService).isOpen;
@@ -60,6 +65,13 @@ export class HeaderComponent {
     month: 'long',
   }).format(new Date());
   readonly displayedName = computed(() => this.profile()?.name || this.currentUser?.name || 'User');
+  /** The school of the portal; the user's name only where there is none. */
+  readonly heading = computed(() => {
+    const schoolName = this.currentSchool.name();
+    if (schoolName) return schoolName;
+    const isLoadingSchool = this.hasSchool() && !this.profile() && this.profileState() !== 'error';
+    return isLoadingSchool ? '' : this.displayedName();
+  });
   readonly displayedRole = computed(() => this.profile()?.role || this.currentUser?.role || '');
   readonly displayedEmail = computed(() => this.profile()?.email || this.currentUser?.email || '');
   readonly displayedInitials = computed(() =>
@@ -69,6 +81,15 @@ export class HeaderComponent {
   private profileRequest?: Subscription;
 
   constructor(private readonly elementRef: ElementRef<HTMLElement>) {}
+
+  ngOnInit(): void {
+    if (this.hasSchool()) this.loadProfile();
+  }
+
+  /** After logout the next user may belong to another school. */
+  ngOnDestroy(): void {
+    this.currentSchool.name.set(null);
+  }
 
   onSearchInput(value: string): void {
     this.searchChange.emit(value);
@@ -96,7 +117,7 @@ export class HeaderComponent {
     }
 
     this.isProfileOpen.set(true);
-    this.loadProfile();
+    if (!this.profile() && this.profileState() !== 'loading') this.loadProfile();
   }
 
   loadProfile(): void {
@@ -116,6 +137,7 @@ export class HeaderComponent {
       .subscribe({
         next: ({ data }) => {
           this.profile.set(data);
+          this.currentSchool.name.set(data.schoolName ?? null);
           this.profileState.set('ready');
         },
         error: (error: unknown) => {
@@ -143,6 +165,10 @@ export class HeaderComponent {
   onEscape(): void {
     this.isLanguageMenuOpen = false;
     this.isProfileOpen.set(false);
+  }
+
+  private hasSchool(): boolean {
+    return this.currentUser?.role?.toLowerCase() !== Role.SUPER_ADMIN;
   }
 
   private getInitials(name: string): string {

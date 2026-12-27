@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '@env/environment';
 import { ApiResponse } from '../models/api-response.model';
@@ -23,9 +23,14 @@ export class ApiService {
 
   // ---------- Wrapped responses: { data: T, ... } ----------
 
-  get<T>(path: string, params: HttpParams = new HttpParams()): Observable<ApiResponse<T>> {
+  get<T>(
+    path: string,
+    params: HttpParams = new HttpParams(),
+    context?: HttpContext,
+  ): Observable<ApiResponse<T>> {
     return this.http.get<ApiResponse<T>>(`${this.baseUrl}${path}`, {
       params,
+      context,
       withCredentials: true,
     });
   }

@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { AdminFeesService, FeeRecord } from '@app/core/services/admin-fees.service';
 import { ToastService } from '@app/core/services/toast.service';
@@ -62,12 +63,20 @@ describe('AdminFeesComponent', () => {
       providers: [
         { provide: AdminFeesService, useValue: feesService },
         { provide: ToastService, useValue: toastService },
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: convertToParamMap({ month: '2026-11' }) } },
+        },
       ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(AdminFeesComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
+  });
+
+  it('opens on the month of the dashboard link', () => {
+    expect(feesService.getSummary).toHaveBeenCalledWith('2026-11');
   });
 
   it('submits the selected amount and method, then uses the API status and refreshes data', () => {

@@ -15,6 +15,7 @@ import {
   ValidatorFn,
   Validators,
 } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { Subject, Subscription, debounceTime, distinctUntilChanged } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
@@ -42,7 +43,10 @@ export class AdminFeesComponent implements OnInit {
   readonly summary = signal<FeeSummary | null>(null);
   readonly searchTerm = signal('');
   readonly statusFilter = signal<FeeStatus | ''>('');
-  readonly month = signal(currentMonthValue());
+  /** The dashboard links to a month with `?month=YYYY-MM`. */
+  readonly month = signal(
+    linkedMonth(inject(ActivatedRoute).snapshot.queryParamMap.get('month')) ?? currentMonthValue(),
+  );
   readonly page = signal(1);
   readonly pageSize = 20;
   readonly total = signal(0);
@@ -370,6 +374,10 @@ const maxTwoDecimalPlacesValidator: ValidatorFn = (control): ValidationErrors | 
 function currentMonthValue(): string {
   const date = new Date();
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function linkedMonth(value: string | null): string | null {
+  return value && isMonthValue(value) ? value : null;
 }
 
 function isMonthValue(value: string): boolean {

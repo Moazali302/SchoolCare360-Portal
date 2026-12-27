@@ -27,6 +27,7 @@ describe('HeaderComponent', () => {
           email: 'muaz.ali@example.com',
           role: 'ADMIN',
           lastLogin: '2026-12-10T04:42:00.000Z',
+          schoolName: 'Green Valley School',
         },
       })),
       logout: vi.fn(),
@@ -44,6 +45,21 @@ describe('HeaderComponent', () => {
     fixture = TestBed.createComponent(HeaderComponent);
     fixture.componentRef.setInput('currentUser', currentUser);
     fixture.detectChanges();
+  });
+
+  it('shows the school name, and the user name only in the account button', () => {
+    const text = (selector: string) =>
+      fixture.nativeElement.querySelector(selector).textContent.trim();
+    expect(text('.app-header__identity strong')).toBe('Green Valley School');
+    expect(text('.app-header__user-name')).toBe('Muaz Ali');
+  });
+
+  it('does not ask for a school in the Super Admin portal', () => {
+    authService.getProfile.mockClear();
+    const header = TestBed.createComponent(HeaderComponent);
+    header.componentRef.setInput('currentUser', { ...currentUser, role: 'superadmin' });
+    header.componentInstance.ngOnInit();
+    expect(authService.getProfile).not.toHaveBeenCalled();
   });
 
   it('fetches and displays the profile when the profile menu opens', () => {

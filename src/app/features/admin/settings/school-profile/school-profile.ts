@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
 import { AuthService } from '@app/core/auth/auth.service';
 import { LOGO_MAX_BYTES, LOGO_TYPES, SchoolProfile } from '@app/core/models/school-settings.model';
+import { CurrentSchoolService } from '@app/core/services/current-school.service';
 import { SchoolLogoService } from '@app/core/services/school-logo.service';
 import { SchoolSettingsService } from '@app/core/services/school-settings.service';
 import { ToastService } from '@app/core/services/toast.service';
@@ -23,6 +24,7 @@ import { fieldError, notBlank } from '../settings-form.util';
 export class SchoolProfileComponent {
   private readonly settingsService = inject(SchoolSettingsService);
   private readonly logoService = inject(SchoolLogoService);
+  private readonly currentSchool = inject(CurrentSchoolService);
   private readonly authService = inject(AuthService);
   private readonly toaster = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
@@ -90,6 +92,7 @@ export class SchoolProfileComponent {
         next: ({ data }) => {
           this.showProfile(data);
           this.authService.updateStoredName(data.principalName);
+          this.currentSchool.name.set(data.schoolName);
           this.toaster.success('School profile saved.');
         },
         // The error interceptor already shows the message.

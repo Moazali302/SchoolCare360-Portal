@@ -2,244 +2,193 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  OnInit,
   computed,
   inject,
   signal,
 } from '@angular/core';
+import { A11yModule } from '@angular/cdk/a11y';
+import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subscription } from 'rxjs';
-import { AdminFeesService, FeeRecord, FeeSummary } from '@app/core/services/admin-fees.service';
+import { Subscription, finalize } from 'rxjs';
+import { AdminFeesService, FeeAnalytics, FeeRecord } from '@app/core/services/admin-fees.service';
 import { ToastService } from '@app/core/services/toast.service';
 import { getHttpErrorMessage } from '@app/shared/utlis/http-error.util';
 import { downloadCsv } from '@app/shared/utlis/csv-export.util';
+import {
+  DONUT_RADIUS,
+  DonutSegment,
+  buildDonut,
+  formatCompactRupees,
+  formatMonth,
+  niceStep,
+} from '../admin-dashboard/dashboard-charts.util';
 
-interface CollectionMonth {
-  label: string;
-  collected: number;
-}
-
-interface FeeStatusSlice {
-  label: string;
-  value: number;
-  percent: number;
-  tone: 'paid' | 'pending' | 'overdue';
-}
-
-const SAMPLE_COLLECTION_TREND: CollectionMonth[] = [
-  { label: 'Jul', collected: 1_500_000 },
-  { label: 'Aug', collected: 1_590_000 },
-  { label: 'Sep', collected: 1_470_000 },
-  { label: 'Oct', collected: 1_660_000 },
-  { label: 'Nov', collected: 1_720_000 },
-  { label: 'Dec', collected: 1_690_000 },
-];
-
-const SAMPLE_CLASS_COLLECTION = [
-  { name: '6-A', percent: 91 },
-  { name: '7-A', percent: 84 },
-  { name: '8-A', percent: 78 },
-  { name: '10-A', percent: 66 },
-  { name: '9-B', percent: 58 },
-];
-
-const SAMPLE_FEE_STATUS = [
-  { label: 'Paid', percent: 72, tone: 'paid' as const },
-  { label: 'Pending', percent: 15, tone: 'pending' as const },
-  { label: 'Overdue', percent: 13, tone: 'overdue' as const },
-];
-
-const CHART_LEFT = 42;
-const CHART_RIGHT = 440;
-const CHART_TOP = 28;
-const CHART_BOTTOM = 160;
-const CHART_MAX = 2_000_000;
+const CHART = { width: 480, left: 42, right: 440, top: 28, bottom: 160 };
+const TICK_COUNT = 4;
+const LOW_COLLECTION_PERCENT = 60;
 
 @Component({
   selector: 'app-admin-analytics',
   standalone: true,
-  imports: [FormsModule],
+  imports: [A11yModule, FormsModule, RouterLink],
   templateUrl: './admin-analytics.html',
   styleUrl: './admin-analytics.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AdminAnalyticsComponent implements OnInit {
+export class AdminAnalyticsComponent {
   readonly month = signal(currentMonthValue());
-  readonly summary = signal<FeeSummary | null>(null);
-  readonly fees = signal<FeeRecord[]>([]);
+  readonly analytics = signal<FeeAnalytics | null>(null);
   readonly isLoading = signal(false);
-  readonly isSummaryLoading = signal(false);
   readonly isExporting = signal(false);
-  readonly summaryError = signal('');
-  readonly feesError = signal('');
+  readonly errorMessage = signal('');
+  /** The fee whose collection the admin is asked to confirm. */
+  readonly feeToCollect = signal<FeeRecord | null>(null);
   readonly collectingFeeId = signal<string | null>(null);
+  /** Index of the month under the pointer or focus. */
+  readonly hoveredMonth = signal<number | null>(null);
+  readonly hoveredTone = signal<DonutSegment['tone'] | null>(null);
+  readonly chart = CHART;
+  readonly donutRadius = DONUT_RADIUS;
+  readonly lowPercent = LOW_COLLECTION_PERCENT;
+  readonly formatCompact = formatCompactRupees;
 
-  readonly monthLabel = computed(() => {
-    const date = new Date(`${this.month()}-01T00:00:00`);
-    return Number.isNaN(date.getTime())
-      ? this.month()
-      : new Intl.DateTimeFormat('en-PK', { month: 'long', year: 'numeric' }).format(date);
+  readonly monthLabel = computed(() =>
+    formatMonth(this.month(), { month: 'long', year: 'numeric' }),
+  );
+  /** Figures of the chosen month. */
+  readonly totals = computed(() => this.analytics()?.trend.at(-1) ?? null);
+  readonly hasFees = computed(() => {
+    const totals = this.totals();
+    return !!totals && totals.collected + totals.pending > 0;
   });
   readonly collectionRate = computed(() => {
-    const summary = this.summary();
-    if (!summary) return 0;
-    const total = summary.collected + summary.pending;
-    return total > 0 ? Math.round((summary.collected / total) * 100) : 0;
+    const totals = this.totals();
+    return totals ? collectedPercent(totals) : 0;
   });
-  readonly pendingFees = computed(() =>
-    this.fees().filter((fee) => fee.status !== 'Paid').slice(0, 4),
-  );
-  readonly trendMonths = computed(() => {
-    const [yearText, monthText] = this.month().split('-');
-    const date = new Date(Number(yearText), Number(monthText) - 1, 1);
-    return SAMPLE_COLLECTION_TREND.map((item, index) => {
-      const monthDate = new Date(date.getFullYear(), date.getMonth() - 5 + index, 1);
-      return {
-        ...item,
-        label: new Intl.DateTimeFormat('en', { month: 'short' }).format(monthDate),
-      };
-    });
-  });
-  readonly trendPoints = computed(() => this.trendMonths().map((item, index) => {
-    const x = CHART_LEFT + (index * (CHART_RIGHT - CHART_LEFT)) / 5;
-    const y = CHART_BOTTOM - (item.collected / CHART_MAX) * (CHART_BOTTOM - CHART_TOP);
-    return { ...item, x, y };
-  }));
-  readonly trendLine = computed(() =>
-    this.trendPoints().map((point) => `${point.x},${point.y}`).join(' '),
-  );
-  readonly trendArea = computed(() => {
-    const points = this.trendPoints();
-    if (points.length === 0) return '';
-    return `M ${points[0].x},${CHART_BOTTOM} ` +
-      points.map((point) => `L ${point.x},${point.y}`).join(' ') +
-      ` L ${points[points.length - 1].x},${CHART_BOTTOM} Z`;
-  });
-  readonly feeStatusSlices = computed(() => {
-    const records = this.fees();
-    if (records.length === 0) return SAMPLE_FEE_STATUS.map((item) => ({
-      ...item,
-      value: item.percent,
+  readonly trend = computed(() => {
+    const months = (this.analytics()?.trend ?? []).map((month) => ({
+      ...month,
+      expected: month.collected + month.pending,
     }));
-
-    const totals = records.reduce(
-      (result, fee) => {
-        const balance = Math.max(fee.amountDue - fee.amountPaid, 0);
-        if (fee.status === 'Paid') result.paid += fee.amountPaid;
-        else if (fee.status === 'Overdue') result.overdue += balance;
-        else result.pending += balance;
-        return result;
-      },
-      { paid: 0, pending: 0, overdue: 0 },
-    );
-    const total = totals.paid + totals.pending + totals.overdue;
-    if (total <= 0) return SAMPLE_FEE_STATUS.map((item) => ({ ...item, value: item.percent }));
-
-    return [
-      { label: 'Paid', value: totals.paid, percent: Math.round((totals.paid / total) * 100), tone: 'paid' as const },
-      { label: 'Pending', value: totals.pending, percent: Math.round((totals.pending / total) * 100), tone: 'pending' as const },
-      { label: 'Overdue', value: totals.overdue, percent: Math.round((totals.overdue / total) * 100), tone: 'overdue' as const },
-    ];
+    const step = niceStep(Math.max(0, ...months.map(({ expected }) => expected)) / TICK_COUNT);
+    const y = (amount: number) =>
+      CHART.bottom - (amount / (step * TICK_COUNT)) * (CHART.bottom - CHART.top);
+    const slot = (CHART.right - CHART.left) / Math.max(months.length - 1, 1);
+    const points = months.map((month, index) => ({
+      ...month,
+      label: formatMonth(month.month, { month: 'short' }),
+      title: formatMonth(month.month, { month: 'long', year: 'numeric' }),
+      rate: collectedPercent(month),
+      x: CHART.left + index * slot,
+      y: y(month.collected),
+      expectedY: y(month.expected),
+    }));
+    const line = points.map((point) => `${point.x},${point.y}`).join(' ');
+    return {
+      points,
+      slot,
+      line,
+      expectedLine: points.map((point) => `${point.x},${point.expectedY}`).join(' '),
+      area: `${CHART.left},${CHART.bottom} ${line} ${CHART.right},${CHART.bottom}`,
+      ticks: Array.from({ length: TICK_COUNT + 1 }, (_, index) => ({
+        y: y(step * index),
+        label: formatCompactRupees(step * index).replace('Rs ', ''),
+      })),
+    };
   });
-  readonly feeStatusGradient = computed(() => {
-    let offset = 0;
-    const stops = this.feeStatusSlices().map((slice) => {
-      const start = offset;
-      offset += slice.percent;
-      return `${this.statusColor(slice.tone)} ${start}% ${offset}%`;
-    });
-    return `conic-gradient(${stops.join(', ')})`;
+  readonly hoveredPoint = computed(() => this.trend().points[this.hoveredMonth() ?? -1] ?? null);
+  readonly donut = computed(() => {
+    const totals = this.totals();
+    return totals ? buildDonut(totals) : [];
   });
-  readonly paidPercent = computed(() => this.feeStatusSlices()
-    .find((slice) => slice.tone === 'paid')?.percent ?? 0);
+  /** The hovered segment, else the paid one. */
+  readonly selectedSegment = computed(() =>
+    this.donut().find(({ tone }) => tone === (this.hoveredTone() ?? 'paid')),
+  );
+  /** Best collection first. */
+  readonly classes = computed(() =>
+    (this.analytics()?.classes ?? [])
+      .map((item) => ({
+        ...item,
+        name: item.name ?? 'No class',
+        due: item.collected + item.pending,
+        percent: collectedPercent(item),
+      }))
+      .filter(({ due }) => due > 0)
+      .sort((a, b) => b.percent - a.percent),
+  );
 
   private readonly destroyRef = inject(DestroyRef);
   private readonly feesService = inject(AdminFeesService);
   private readonly toaster = inject(ToastService);
-  private summaryRequest?: Subscription;
-  private feesRequest?: Subscription;
+  private request?: Subscription;
 
-  ngOnInit(): void {
+  constructor() {
     this.loadData();
   }
 
   onMonthChange(month: string): void {
     if (!isMonthValue(month) || month === this.month()) return;
     this.month.set(month);
+    this.analytics.set(null);
     this.loadData();
   }
 
   loadData(): void {
-    this.loadSummary();
-    this.loadFees();
-  }
-
-  loadSummary(): void {
-    this.summaryRequest?.unsubscribe();
-    this.isSummaryLoading.set(true);
-    this.summary.set(null);
-    this.summaryError.set('');
-    this.summaryRequest = this.feesService.getSummary(this.month())
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (response) => {
-          this.summary.set(response.data);
-          this.isSummaryLoading.set(false);
-        },
-        error: (error: unknown) => {
-          this.summary.set(null);
-          this.isSummaryLoading.set(false);
-          this.summaryError.set(getHttpErrorMessage(error));
-          this.toaster.error(`Unable to load fee summary: ${this.summaryError()}`);
-        },
-      });
-  }
-
-  loadFees(): void {
-    this.feesRequest?.unsubscribe();
+    this.request?.unsubscribe();
     this.isLoading.set(true);
-    this.fees.set([]);
-    this.feesError.set('');
-    this.feesRequest = this.feesService.getFees({
-      month: this.month(),
-      status: '',
-      search: '',
-      page: 1,
-      limit: 100,
-    })
+    this.errorMessage.set('');
+    this.request = this.feesService
+      .getAnalytics(this.month())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (response) => {
-          this.fees.set(response.data.items);
+        next: ({ data }) => {
+          this.analytics.set(data);
           this.isLoading.set(false);
         },
+        // The error interceptor already shows a toast.
         error: (error: unknown) => {
-          this.fees.set([]);
+          this.analytics.set(null);
           this.isLoading.set(false);
-          this.feesError.set(getHttpErrorMessage(error));
-          this.toaster.error(`Unable to load fee records: ${this.feesError()}`);
+          this.errorMessage.set(getHttpErrorMessage(error, 'Unable to load the fee analytics.'));
         },
       });
   }
 
-  collectFee(fee: FeeRecord): void {
-    if (this.collectingFeeId()) return;
-    const amount = fee.amountDue - fee.amountPaid;
-    if (amount <= 0) return;
+  askToCollect(fee: FeeRecord): void {
+    if (this.balance(fee) > 0) this.feeToCollect.set(fee);
+  }
+
+  /** Stays open while the payment is being saved. */
+  cancelCollect(): void {
+    if (!this.collectingFeeId()) this.feeToCollect.set(null);
+  }
+
+  confirmCollect(): void {
+    const fee = this.feeToCollect();
+    if (!fee || this.collectingFeeId()) return;
 
     this.collectingFeeId.set(fee.id);
-    this.feesService.submitPayment(fee.id, amount, 'cash')
+    this.feesService.submitPayment(fee.id, this.balance(fee), 'cash')
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
           this.collectingFeeId.set(null);
+          this.feeToCollect.set(null);
           this.toaster.success(`Payment collected from ${fee.studentName}.`);
           this.loadData();
         },
+        // The balance shown may be outdated, so it is loaded again before another try.
         error: (error: unknown) => {
           this.collectingFeeId.set(null);
-          this.toaster.error(`Unable to collect payment: ${getHttpErrorMessage(error)}`);
+          this.feeToCollect.set(null);
+          // The error interceptor already shows a toast for failed requests.
+          if (!(error instanceof HttpErrorResponse)) {
+            this.toaster.error('The payment could not be confirmed. Check the updated balance.');
+          }
+          this.loadData();
         },
       });
   }
@@ -279,36 +228,39 @@ export class AdminAnalyticsComponent implements OnInit {
     return Math.max(fee.amountDue - fee.amountPaid, 0);
   }
 
+  /** Every student of the month, not only the ones on the page. */
   downloadReport(): void {
-    if (this.isExporting() || this.fees().length === 0) return;
+    if (this.isExporting() || !this.hasFees()) return;
     this.isExporting.set(true);
-    try {
-      downloadCsv(`fees-analytics-${this.month()}.csv`, [
-        { header: 'Student', value: (fee) => fee.studentName },
-        { header: 'Class', value: (fee) => fee.className },
-        { header: 'Due date', value: (fee) => fee.dueDate ?? '' },
-        { header: 'Amount due', value: (fee) => fee.amountDue },
-        { header: 'Amount paid', value: (fee) => fee.amountPaid },
-        { header: 'Balance', value: (fee) => Math.max(fee.amountDue - fee.amountPaid, 0) },
-        { header: 'Status', value: (fee) => fee.status },
-      ], this.fees());
-      this.toaster.success('Fee analytics report downloaded.');
-    } finally {
-      this.isExporting.set(false);
-    }
+    const month = this.month();
+    this.feesService
+      .getAllFees(month)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.isExporting.set(false)),
+      )
+      .subscribe({
+        next: (fees) => {
+          downloadCsv(`fees-analytics-${month}.csv`, [
+            { header: 'Student', value: (fee) => fee.studentName },
+            { header: 'Class', value: (fee) => fee.className },
+            { header: 'Due date', value: (fee) => fee.dueDate ?? '' },
+            { header: 'Amount due', value: (fee) => fee.amountDue },
+            { header: 'Amount paid', value: (fee) => fee.amountPaid },
+            { header: 'Balance', value: (fee) => this.balance(fee) },
+            { header: 'Status', value: (fee) => fee.status },
+          ], fees);
+          this.toaster.success('Fee analytics report downloaded.');
+        },
+        // The error interceptor already shows a toast.
+        error: () => undefined,
+      });
   }
+}
 
-  classCollection(): typeof SAMPLE_CLASS_COLLECTION {
-    return SAMPLE_CLASS_COLLECTION;
-  }
-
-  private statusColor(tone: FeeStatusSlice['tone']): string {
-    switch (tone) {
-      case 'paid': return '#172d6c';
-      case 'pending': return '#f2b400';
-      case 'overdue': return '#e85042';
-    }
-  }
+function collectedPercent({ collected, pending }: { collected: number; pending: number }): number {
+  const due = collected + pending;
+  return due ? Math.round((collected / due) * 100) : 0;
 }
 
 function currentMonthValue(): string {
