@@ -168,7 +168,7 @@ export class StudentRecordsComponent {
       cellRenderer: RowActionsCellRendererComponent,
       cellRendererParams: {
         viewLabel: 'View detail',
-        onView: ({ id }) => void this.router.navigate(['/admin/students', id]),
+        onView: (record) => this.openStudent(record),
         onEdit: ({ id }) => void this.router.navigate(['/admin/students', id, 'edit']),
       } as Partial<RowActionsParams<StudentRecord>>,
     },
@@ -225,6 +225,10 @@ export class StudentRecordsComponent {
         error: (error: unknown) =>
           this.errorMessage.set(getHttpErrorMessage(error, 'Unable to load the student records.')),
       });
+  }
+
+  openStudent({ id }: StudentRecord): void {
+    void this.router.navigate(['/admin/students', id]);
   }
 
   classOf({ className, section }: StudentRecord): string {

@@ -119,6 +119,7 @@
         [pagination]="false"
         [dashboard]="false"
         tabId="student-records"
+        (rowClickedEvent)="openStudent($event)"
       />
       <footer class="list__pagination">
         <span>Showing {{ firstResult() }} to {{ lastResult() }} of {{ total() }}</span>

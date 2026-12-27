@@ -112,7 +112,7 @@
           </thead>
           <tbody>
             @for (student of students(); track student.id) {
-              <tr>
+              <tr [appRowLink]="['/teacher/students', student.id]">
                 <td>{{ formatRollNo(student.rollNo) }}</td>
                 <td>
                   <div class="person">

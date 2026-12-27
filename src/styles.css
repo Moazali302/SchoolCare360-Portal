@@ -62,6 +62,12 @@
 }
 }
 
+/* Rows that open a page */
+.th-clickable-row,
+.th-clickable-rows .ag-row {
+  cursor: pointer;
+}
+
 .school-options-panel.mat-mdc-select-panel {
   max-height: 320px;
   padding: 7px;

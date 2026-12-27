@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnIni
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
-import { A11yModule } from '@angular/cdk/a11y';
 import { Router } from '@angular/router';
 import { ColDef } from 'ag-grid-community';
 import { Subject, Subscription, debounceTime, distinctUntilChanged, takeUntil } from 'rxjs';
@@ -18,7 +17,8 @@ import {
   StatusBadgeColor,
 } from '@shared/components/data-grid/status-badge-cell-renderer.component';
 import { SidenavComponent } from '@app/shared/components/sidenav.component/sidenav';
-import { AddTeacherComponent, TeacherFormMode } from '../add-teacher/add-teacher';
+import { ConfirmDialogComponent } from '@app/shared/components/confirm-dialog/confirm-dialog';
+import { AddTeacherComponent } from '../add-teacher/add-teacher';
 import {
   AdminTeachersService,
   InvalidTeacherListResponseError,
@@ -52,7 +52,7 @@ const SUBJECT_COLOR: StatusBadgeColor = { bg: '#e4eafe', text: '#2a45b5', dot: '
   imports: [
     CommonModule,
     FormsModule,
-    A11yModule,
+    ConfirmDialogComponent,
     ButtonComponent,
     AgGridTableComponent,
     SidenavComponent,
@@ -138,7 +138,6 @@ export class TeacherListingComponent implements OnInit, OnDestroy {
   ];
 
   isSidenavOpen = false;
-  formMode: TeacherFormMode = 'create';
   selectedTeacher: TeacherListItem | null = null;
   /** "Assign subjects" opens the edit form at the subject field. */
   isAssigningSubject = false;
@@ -293,15 +292,11 @@ export class TeacherListingComponent implements OnInit, OnDestroy {
   }
 
   onViewTeacher(teacher: TeacherListItem): void {
-    this.isAssigningSubject = false;
-    this.formMode = 'view';
-    this.selectedTeacher = teacher;
-    this.isSidenavOpen = true;
+    void this.router.navigate(['/admin/teachers', teacher.id]);
   }
 
   onEditTeacher(teacher: TeacherListItem, isAssigningSubject = false): void {
     this.isAssigningSubject = isAssigningSubject;
-    this.formMode = 'edit';
     this.selectedTeacher = teacher;
     this.isSidenavOpen = true;
   }
@@ -331,7 +326,7 @@ export class TeacherListingComponent implements OnInit, OnDestroy {
   }
 
   cancelDeactivate(): void {
-    if (!this.isChangingStatus) this.teacherToDeactivate = null;
+    this.teacherToDeactivate = null;
   }
 
   setActive(teacher: TeacherListItem, isActive: boolean): void {

@@ -101,7 +101,7 @@
           </thead>
           <tbody>
             @for (student of students; track student.id) {
-              <tr>
+              <tr [appRowLink]="['/admin/students', student.id]">
                 <td class="student-listing__student-cell">
                   <span class="student-listing__avatar" aria-hidden="true">{{ studentInitials(student) }}</span>
                   <span class="student-listing__name">{{ studentName(student) }}</span>

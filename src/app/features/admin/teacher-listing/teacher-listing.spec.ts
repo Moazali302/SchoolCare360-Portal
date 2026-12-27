@@ -1,9 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { By } from '@angular/platform-browser';
+import { Router, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { AdminTeachersService } from '@app/core/services/admin-teachers.service';
 import { ToastService } from '@app/core/services/toast.service';
 import { TeacherListItem, TeacherPage } from '@app/core/models/teacher.model';
+import { AgGridTableComponent } from '@app/shared/components/ag-grid-table/ag-grid-table';
 import { TeacherListingComponent } from './teacher-listing';
 
 const TEACHER: TeacherListItem = {
@@ -118,7 +120,7 @@ describe('TeacherListingComponent', () => {
     expect(dialog().textContent).toContain('Ayesha Khan');
     expect(teachersService.updateTeacher).not.toHaveBeenCalled();
 
-    dialog().querySelector('.teacher-dialog__confirm').click();
+    dialog().querySelector('.confirm-dialog__confirm').click();
     fixture.detectChanges();
     expect(teachersService.updateTeacher).toHaveBeenCalledWith(25, { is_active: false });
     expect(teachersService.getAllTeachers).toHaveBeenCalledTimes(2);
@@ -135,8 +137,29 @@ describe('TeacherListingComponent', () => {
 
   it('opens the edit form at the subject for "Assign subjects"', () => {
     run(TEACHER, 'Assign subjects');
-    expect(component.formMode).toBe('edit');
+    expect(fixture.nativeElement.querySelector('app-add-teacher h1').textContent).toContain('Edit Teacher');
     expect(document.activeElement?.id).toBe('teacher-specialty');
+  });
+
+  it('opens the page of the teacher for "View profile"', () => {
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    run(TEACHER, 'View profile');
+    expect(navigate).toHaveBeenCalledWith(['/admin/teachers', 25]);
+  });
+
+  it('opens the page of the teacher from a click on the row, not on its menu', () => {
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const grid = fixture.debugElement.query(By.directive(AgGridTableComponent))
+      .componentInstance as AgGridTableComponent;
+    const click = (html: string) => {
+      const target = document.createElement('div');
+      target.innerHTML = html;
+      grid.onRowClicked({ data: TEACHER, event: { target: target.firstElementChild } } as never);
+    };
+    click('<button type="button"></button>');
+    expect(navigate).not.toHaveBeenCalled();
+    click('<span></span>');
+    expect(navigate).toHaveBeenCalledExactlyOnceWith(['/admin/teachers', 25]);
   });
 
   it('goes back when the last page became empty', () => {

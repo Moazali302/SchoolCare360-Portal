@@ -14,6 +14,7 @@ import { StudentPerformanceService } from '@app/core/services/student-performanc
 import { ToastService } from '@app/core/services/toast.service';
 import { classLabel } from '@app/features/admin/schedules/schedule.utils';
 import { formatRollNo, initials } from '@app/features/teacher/pages/attendance/teacher-attendance.utils';
+import { RowLinkDirective } from '@app/shared/directives/row-link.directive';
 import { downloadCsv } from '@app/shared/utlis/csv-export.util';
 import { getHttpErrorMessage } from '@app/shared/utlis/http-error.util';
 
@@ -25,7 +26,7 @@ const LOW_ATTENDANCE = 85;
 @Component({
   selector: 'app-teacher-students',
   standalone: true,
-  imports: [MatMenuModule, RouterLink],
+  imports: [MatMenuModule, RouterLink, RowLinkDirective],
   templateUrl: './teacher-students.component.html',
   styleUrl: './teacher-students.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,4 +1,4 @@
-<div class="ag-theme-alpine" [ngClass]="{'dashboard-grid': dashboard}">
+<div class="ag-theme-alpine" [ngClass]="{'dashboard-grid': dashboard, 'th-clickable-rows': rowClickedEvent.observed}">
   <ag-grid-angular
     style="width: 100%;"
     [rowData]="rowData"

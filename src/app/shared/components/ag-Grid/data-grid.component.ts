@@ -18,6 +18,7 @@ import {
   PaginationChangedEvent,
   RowClickedEvent,
 } from 'ag-grid-community';
+import { isInteractiveClick } from '@app/shared/utlis/row-click.util';
 import { compactGridTheme } from '../data-grid/compact-grid-theme';
 
 /**
@@ -86,9 +87,7 @@ export class DataGridComponent<T = unknown> implements OnChanges {
   }
 
   onRowClicked(event: RowClickedEvent<T>): void {
-    const target = event.event?.target;
-    if (target instanceof Element && target.closest('button, a, [role="button"]')) return;
-    if (event.data !== undefined) this.rowClicked.emit(event.data);
+    if (event.data !== undefined && !isInteractiveClick(event.event)) this.rowClicked.emit(event.data);
   }
 
   onPaginationChanged(_: PaginationChangedEvent<T>): void {
