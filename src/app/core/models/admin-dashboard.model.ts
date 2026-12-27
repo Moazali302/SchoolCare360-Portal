@@ -1,33 +1,68 @@
-export interface AdminDashboardApproval {
-  id: number;
-  requester_name: string;
-  request_type: string;
-  created_at: string;
+import { ComplaintStatus } from './Complaint.model';
+import { SchoolAnnouncementRecipient } from './school-announcement.model';
+
+export interface DashboardMonthCount {
+  /** "YYYY-MM" */
+  month: string;
+  count: number;
 }
 
-export interface AdminDashboardAnnouncement {
-  id: number;
+export interface DashboardFeeMonth {
+  /** "YYYY-MM" */
+  month: string;
+  collected: number;
+  /** Everything not paid yet, overdue fees included. */
+  pending: number;
+  overdue: number;
+}
+
+export interface DashboardComplaint {
+  id: string;
+  complaintNo: number;
   title: string;
-  body: string;
-  published_at: string;
+  status: ComplaintStatus;
+  createdAt: string;
+  senderRole: string | null;
+  className: string | null;
 }
 
-/**
- * School-admin home payload.
- * Field names follow backend snake_case (decision.md §2.4).
- */
-export interface AdminDashboardSummary {
-  total_students: number;
-  students_trend_percent: string;
-  total_teachers: number;
-  teachers_trend_percent: string;
-  attendance_today_percent: number;
-  fees_collected_this_month: number;
-  fees_month_target_percent: number;
-  fees_trend_percent: string;
-  open_complaints: number;
-  new_complaints: number;
-  pending_approvals: AdminDashboardApproval[];
-  announcements: AdminDashboardAnnouncement[];
-  upcoming_exams_count: number;
+export interface DashboardAnnouncement {
+  id: string;
+  title: string;
+  target: SchoolAnnouncementRecipient;
+  status: 'PUBLISHED' | 'SCHEDULED';
+  /** When it was published, or will be if it is scheduled. */
+  date: string;
+}
+
+export interface AdminDashboard {
+  date: string;
+  students: {
+    total: number;
+    newThisMonth: number;
+    /** Null until a register has been submitted today. */
+    presentPercent: number | null;
+    trend: DashboardMonthCount[];
+  };
+  teachers: {
+    total: number;
+    presentToday: number;
+    onLeaveToday: number;
+    trend: DashboardMonthCount[];
+  };
+  announcements: {
+    active: number;
+    scheduled: number;
+    postedThisWeek: number;
+    trend: DashboardMonthCount[];
+    recent: DashboardAnnouncement[];
+  };
+  complaints: {
+    open: number;
+    inProgress: number;
+    trend: DashboardMonthCount[];
+    recent: DashboardComplaint[];
+  };
+  /** This year and the two before it, oldest first; the last one is the current month. */
+  feeMonths: DashboardFeeMonth[];
 }

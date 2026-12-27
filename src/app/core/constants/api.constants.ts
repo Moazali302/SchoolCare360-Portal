@@ -40,6 +40,7 @@ export const API = {
   FEES: {
     SUMMARY: '/fees/GetFeeSummary',
     LIST: '/fees/GetAllFees',
+    ANALYTICS: '/fees/GetFeeAnalytics',
     PAYMENTS: (id: string) => `/fees/CreateFeePayment/${encodeURIComponent(id)}`,
     PAYMENT_HISTORY: (id: string) => `/fees/GetFeePaymentHistory/${encodeURIComponent(id)}`,
     GENERATE_VOUCHERS: '/fees/GenerateFeeVouchers',
@@ -143,7 +144,7 @@ export const API = {
     ANNOUNCEMENT_OPTIONS: '/school/announcements/GetSchoolAnnouncementOptions',
   },
   ADMIN: {
-    DASHBOARD: '/admin/dashboard',
+    DASHBOARD: '/admin/GetAdminDashboard',
     TEACHERS: '/admin/teachers',
     TEACHER: (id: string) => `/admin/teachers/${id}`,
   },

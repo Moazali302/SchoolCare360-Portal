@@ -29,19 +29,46 @@ $border: #e8eaf1;
     margin-bottom: 24px;
   }
 
-  &__greeting {
+  &__title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
     font-family: 'Manrope', sans-serif;
     font-size: 25px;
     font-weight: 700;
     line-height: 1.2;
     color: $navy-dark;
     margin: 0;
+
+    svg {
+      width: 26px;
+      height: 26px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.75;
+    }
   }
 
   &__subtitle {
     font-size: 15px;
     color: $muted;
     margin: 6px 0 0;
+  }
+
+  &__updated {
+    margin-left: 6px;
+    font-size: 13px;
+    color: $muted;
+  }
+
+  &__error {
+    align-items: center;
+    gap: 16px;
+    text-align: center;
+
+    p {
+      margin: 0;
+    }
   }
 
   &__actions {
@@ -138,6 +165,23 @@ $border: #e8eaf1;
   background: #ffffff;
   border-radius: 18px;
   padding: 21px;
+  color: inherit;
+  text-decoration: none;
+  transition: box-shadow 0.15s ease;
+
+  &:hover {
+    box-shadow: 0 6px 20px rgb(16 30 90 / 10%);
+  }
+
+  &:focus-visible {
+    outline: 2px solid $navy;
+    outline-offset: 2px;
+  }
+
+  &--loading {
+    min-height: 168px;
+    opacity: 0.6;
+  }
 
   &__top {
     display: flex;
@@ -186,9 +230,16 @@ $border: #e8eaf1;
   }
 
   &__spark {
+    position: relative;
     width: 96px;
     height: 36px;
-    overflow: visible;
+
+    svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
 
     polyline {
       fill: none;
@@ -214,6 +265,42 @@ $border: #e8eaf1;
     &--red {
       color: #d64545;
     }
+  }
+
+  /* One hover area per month, wider than the line itself. */
+  &__point {
+    position: absolute;
+    top: -8px;
+    bottom: -8px;
+    width: 14px;
+    transform: translateX(-50%);
+  }
+
+  &__dot {
+    position: absolute;
+    left: 50%;
+    width: 8px;
+    height: 8px;
+    border: 2px solid #ffffff;
+    border-radius: 50%;
+    box-sizing: content-box;
+    background: currentColor;
+    transform: translate(-50%, -50%);
+  }
+
+  &__tooltip {
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    z-index: 2;
+    padding: 5px 9px;
+    border-radius: 6px;
+    background: $navy;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    pointer-events: none;
   }
 
   &__label {
@@ -251,6 +338,10 @@ $border: #e8eaf1;
 
   &--danger {
     color: #c0392b;
+  }
+
+  &--neutral {
+    color: $muted;
   }
 }
 
@@ -415,25 +506,83 @@ $border: #e8eaf1;
     align-items: center;
     padding-bottom: 9px;
     border-radius: 9px;
+    text-decoration: none;
+
+    &:focus-visible {
+      outline: 2px solid $navy;
+    }
 
     &--active {
       background: #eef0f6;
+
+      .chart__month {
+        font-weight: 700;
+        color: $navy-dark;
+      }
     }
   }
 
   &__tooltip {
     position: absolute;
-    top: -24px;
+    bottom: calc(100% + 6px);
     left: 50%;
-    transform: translateX(-50%);
-    background: $navy;
+    z-index: 2;
+    display: flex;
+    min-width: 210px;
+    flex-direction: column;
+    gap: 6px;
+    padding: 11px 13px;
+    border-radius: 10px;
+    background: $navy-dark;
+    box-shadow: 0 8px 24px rgb(11 21 71 / 25%);
     color: #ffffff;
     font-size: 12px;
-    font-weight: 600;
-    padding: 4px 10px;
-    border-radius: 6px;
     white-space: nowrap;
-    z-index: 1;
+    pointer-events: none;
+    transform: translateX(-50%);
+
+    &--start {
+      left: 0;
+      transform: none;
+    }
+
+    &--end {
+      right: 0;
+      left: auto;
+      transform: none;
+    }
+  }
+
+  &__tooltip-title {
+    font-weight: 700;
+  }
+
+  &__tooltip-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: #cdd3ea;
+
+    strong {
+      margin-left: auto;
+      padding-left: 14px;
+      color: #ffffff;
+    }
+  }
+
+  &__key {
+    width: 10px;
+    height: 3px;
+    border-radius: 2px;
+
+    /* Navy would vanish on the dark tooltip. */
+    &--collected {
+      background: #8fa2ff;
+    }
+
+    &--pending {
+      background: $yellow;
+    }
   }
 
   &__bars {
@@ -462,11 +611,6 @@ $border: #e8eaf1;
     margin-top: 12px;
     font-size: 12px;
     color: $muted;
-
-    &--active {
-      font-weight: 700;
-      color: $navy-dark;
-    }
   }
 
   &__rate {
@@ -528,9 +672,21 @@ $border: #e8eaf1;
     transform: rotate(-90deg);
   }
 
+  &__track {
+    fill: none;
+    stroke: $border;
+    stroke-width: 16;
+  }
+
   &__segment {
     fill: none;
     stroke-width: 16;
+    pointer-events: stroke;
+    transition: opacity 0.15s ease;
+
+    &--dimmed {
+      opacity: 0.35;
+    }
 
     &--paid {
       stroke: $navy;
@@ -552,6 +708,14 @@ $border: #e8eaf1;
     flex-direction: column;
     align-items: center;
     justify-content: center;
+    pointer-events: none;
+  }
+
+  &__amount {
+    margin: 2px 0 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: $navy-dark;
   }
 
   &__percent {
@@ -579,7 +743,13 @@ $border: #e8eaf1;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 14px 0;
+    margin: 0 -10px;
+    padding: 14px 10px;
+    border-radius: 8px;
+
+    &--active {
+      background: $surface;
+    }
   }
 
   &__label {
@@ -627,11 +797,21 @@ $border: #e8eaf1;
     justify-content: space-between;
     gap: 12px;
     padding: 18px 0;
-    border-bottom: 1px solid $border;
+    text-decoration: none;
 
-    &:last-child {
-      border-bottom: none;
+    &:hover .list__title {
+      text-decoration: underline;
     }
+  }
+
+  li + li {
+    border-top: 1px solid $border;
+  }
+
+  &__empty {
+    padding: 18px 0;
+    font-size: 13px;
+    color: $muted;
   }
 
   &__info {
@@ -659,22 +839,23 @@ $border: #e8eaf1;
   padding: 4px 14px;
   border-radius: 999px;
 
-  &--high {
+  &--open {
     background: #fde4e1;
     color: #c0392b;
   }
 
-  &--medium {
+  &--in_progress {
     background: #fdf1d6;
     color: #a56a06;
   }
 
-  &--low {
+  &--resolved,
+  &--closed {
     background: #e1f5ee;
     color: #0f6e56;
   }
 
-  &--active {
+  &--published {
     background: #dff3e6;
     color: #1a7f4b;
   }

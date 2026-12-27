@@ -1,21 +1,35 @@
 <main class="dashboard">
   <header class="dashboard__head">
     <div>
-      <h1 class="dashboard__greeting">{{ greeting }}, {{ adminName }}</h1>
-      <p class="dashboard__subtitle">Here is how your school is doing today.</p>
+      <h1 class="dashboard__title">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect width="7" height="9" x="3" y="3" rx="1" />
+          <rect width="7" height="5" x="14" y="3" rx="1" />
+          <rect width="7" height="9" x="14" y="12" rx="1" />
+          <rect width="7" height="5" x="3" y="16" rx="1" />
+        </svg>
+        Dashboard
+      </h1>
+      <p class="dashboard__subtitle">
+        Here is how your school is doing today.
+        @if (updatedAt(); as time) {
+          <span class="dashboard__updated">Updated {{ time | date: 'h:mm a' }}</span>
+        }
+      </p>
     </div>
     <div class="dashboard__actions">
       <a class="btn btn--outline" routerLink="/admin/announcements">+ New Announcement</a>
-      <a class="btn btn--primary" routerLink="/admin/students">+ Add Student</a>
+      <a class="btn btn--primary" routerLink="/admin/students/add">+ Add Student</a>
     </div>
   </header>
 
+  @if (dashboard(); as data) {
   <section class="stats">
-    @for (stat of stats; track stat.id) {
-      <article class="stat-card">
+    @for (stat of stats(); track stat.id) {
+      <a class="stat-card" [routerLink]="stat.route">
         <div class="stat-card__top">
           <span class="stat-card__icon" [class]="'stat-card__icon--' + stat.tone" aria-hidden="true">
-            @switch (stat.icon) {
+            @switch (stat.id) {
               @case ('students') {
                 <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5" /><path d="M5 20c0-3.9 3.1-6 7-6s7 2.1 7 6" /></svg>
               }
@@ -30,23 +44,36 @@
               }
             }
           </span>
-          <svg class="stat-card__spark" [class]="'stat-card__spark--' + stat.tone" viewBox="0 0 80 28" preserveAspectRatio="none" aria-hidden="true">
-            <polyline [attr.points]="stat.sparkline" />
-          </svg>
+          <div
+            class="stat-card__spark"
+            [class]="'stat-card__spark--' + stat.tone"
+            aria-hidden="true"
+            (mouseleave)="hoveredPoint.set(null)"
+          >
+            <svg viewBox="0 0 80 28" preserveAspectRatio="none">
+              <polyline [attr.points]="stat.sparkline.line" />
+            </svg>
+            @for (point of stat.sparkline.points; track $index) {
+              <span
+                class="stat-card__point"
+                [style.left.%]="(point.x / 80) * 100"
+                (mouseenter)="hoveredPoint.set({ id: stat.id, index: $index })"
+              >
+                @if (hoveredPoint()?.id === stat.id && hoveredPoint()?.index === $index) {
+                  <span class="stat-card__dot" [style.top.%]="(point.y / 28) * 100"></span>
+                  <span class="stat-card__tooltip">{{ point.label }}</span>
+                }
+              </span>
+            }
+          </div>
         </div>
         <p class="stat-card__label">{{ stat.label }}</p>
-        <p class="stat-card__value">{{ stat.value }}</p>
+        <p class="stat-card__value">{{ stat.value.toLocaleString('en') }}</p>
         <p class="stat-card__footer">
-          @if (stat.footerHighlight) {
-            <span [class]="'tone tone--' + stat.footerHighlightTone">{{ stat.footerHighlight }}</span>
-            @if (stat.footerRest) {
-              · {{ stat.footerRest }}
-            }
-          } @else {
-            {{ stat.footerRest }}
-          }
+          <span [class]="'tone tone--' + stat.highlightTone">{{ stat.highlight }}</span>
+          · {{ stat.note }}
         </p>
-      </article>
+      </a>
     }
   </section>
 
@@ -55,7 +82,7 @@
       <div class="card__head">
         <div>
           <h2 class="card__title">Fees &amp; Revenue Analytics</h2>
-          <p class="card__subtitle">Collected vs pending, last 6 months</p>
+          <p class="card__subtitle">Collected vs pending, {{ periodCaptions[activePeriod()] }}</p>
         </div>
         <div class="segmented" role="tablist" aria-label="Chart period">
           @for (period of periods; track period) {
@@ -63,8 +90,8 @@
               type="button"
               role="tab"
               class="segmented__item"
-              [class.segmented__item--active]="activePeriod === period"
-              [attr.aria-selected]="activePeriod === period"
+              [class.segmented__item--active]="activePeriod() === period"
+              [attr.aria-selected]="activePeriod() === period"
               (click)="setPeriod(period)"
             >
               {{ period }}
@@ -73,37 +100,77 @@
         </div>
       </div>
 
-      <div class="summary">
-        @for (item of feeSummary; track item.label) {
+      @if (selectedBar(); as bar) {
+        <div class="summary">
           <div class="summary__item">
-            <p class="summary__label">{{ item.label }}</p>
-            <p [class]="'summary__value summary__value--' + item.tone">{{ item.value }}</p>
+            <p class="summary__label">Collected · {{ bar.label }}</p>
+            <p class="summary__value summary__value--navy" [title]="formatRupees(bar.collected)">{{ formatCompactRupees(bar.collected) }}</p>
           </div>
-        }
-      </div>
+          <div class="summary__item">
+            <p class="summary__label">Pending</p>
+            <p class="summary__value summary__value--amber" [title]="formatRupees(bar.pending)">{{ formatCompactRupees(bar.pending) }}</p>
+          </div>
+          <div class="summary__item">
+            <p class="summary__label">Of which overdue</p>
+            <p class="summary__value summary__value--red" [title]="formatRupees(bar.overdue)">{{ formatCompactRupees(bar.overdue) }}</p>
+          </div>
+          <div class="summary__item">
+            <p class="summary__label">Collection rate</p>
+            <p class="summary__value summary__value--navy">{{ bar.rate === null ? '—' : bar.rate + '%' }}</p>
+          </div>
+        </div>
+      }
 
       <div class="chart">
         <div class="chart__grid" aria-hidden="true">
-          @for (tick of chartTicks; track tick.label) {
+          @for (tick of feeChart().ticks; track tick.position) {
             <div class="chart__tick" [style.bottom.%]="tick.position">
               <span class="chart__tick-label">{{ tick.label }}</span>
             </div>
           }
         </div>
 
-        <div class="chart__columns">
-          @for (month of chartMonths; track month.label) {
-            <div class="chart__col" [class.chart__col--active]="month.active">
-              @if (month.active) {
-                <span class="chart__tooltip">Rs {{ month.collectedLabel }}</span>
+        <div class="chart__columns" (mouseleave)="hoveredBar.set(null)">
+          @for (bar of feeChart().bars; track bar.month) {
+            <a
+              class="chart__col"
+              routerLink="/admin/fees"
+              [queryParams]="{ month: bar.month }"
+              [class.chart__col--active]="bar === selectedBar()"
+              [attr.aria-label]="bar.title + ': collected ' + formatRupees(bar.collected) + ', pending ' + formatRupees(bar.pending) + '. Open fees'"
+              (mouseenter)="hoveredBar.set($index)"
+              (focus)="hoveredBar.set($index)"
+              (blur)="hoveredBar.set(null)"
+            >
+              @if (hoveredBar() === $index) {
+                <span
+                  class="chart__tooltip"
+                  [class.chart__tooltip--start]="$first"
+                  [class.chart__tooltip--end]="$last"
+                  aria-hidden="true"
+                >
+                  <span class="chart__tooltip-title">{{ bar.title }}</span>
+                  <span class="chart__tooltip-row">
+                    <span class="chart__key chart__key--collected"></span>Collected<strong>{{ formatRupees(bar.collected) }}</strong>
+                  </span>
+                  <span class="chart__tooltip-row">
+                    <span class="chart__key chart__key--pending"></span>Pending<strong>{{ formatRupees(bar.pending) }}</strong>
+                  </span>
+                  <span class="chart__tooltip-row">
+                    <span class="chart__key"></span>Of which overdue<strong>{{ formatRupees(bar.overdue) }}</strong>
+                  </span>
+                  <span class="chart__tooltip-row">
+                    <span class="chart__key"></span>Collection rate<strong>{{ bar.rate === null ? '—' : bar.rate + '%' }}</strong>
+                  </span>
+                </span>
               }
-              <div class="chart__bars">
-                <span class="chart__bar chart__bar--collected" [style.height.%]="month.collectedPct"></span>
-                <span class="chart__bar chart__bar--pending" [style.height.%]="month.pendingPct"></span>
-              </div>
-              <span class="chart__month" [class.chart__month--active]="month.active">{{ month.label }}</span>
-              <span class="chart__rate">{{ month.collectionRate }}%</span>
-            </div>
+              <span class="chart__bars">
+                <span class="chart__bar chart__bar--collected" [style.height.%]="bar.collectedPct"></span>
+                <span class="chart__bar chart__bar--pending" [style.height.%]="bar.pendingPct"></span>
+              </span>
+              <span class="chart__month">{{ bar.label }}</span>
+              <span class="chart__rate">{{ bar.rate === null ? '—' : bar.rate + '%' }}</span>
+            </a>
           }
         </div>
       </div>
@@ -119,34 +186,50 @@
     </div>
 
     <div class="card">
-      <h2 class="card__title">Fee status · {{ feeStatusMonth }}</h2>
+      <h2 class="card__title">Fee status · {{ feeMonthLabel() }}</h2>
 
       <div class="donut">
         <svg class="donut__svg" viewBox="0 0 120 120" aria-hidden="true">
-          @for (segment of donutSegments; track segment.tone) {
-            <circle
-              [class]="'donut__segment donut__segment--' + segment.tone"
-              cx="60"
-              cy="60"
-              [attr.r]="donutRadius"
-              [attr.stroke-dasharray]="segment.dashArray"
-              [attr.stroke-dashoffset]="segment.dashOffset"
-            />
+          <circle class="donut__track" cx="60" cy="60" [attr.r]="donutRadius" />
+          @for (segment of donut(); track segment.tone) {
+            @if (segment.amount > 0) {
+              <circle
+                [class]="'donut__segment donut__segment--' + segment.tone"
+                [class.donut__segment--dimmed]="hoveredTone() && hoveredTone() !== segment.tone"
+                cx="60"
+                cy="60"
+                [attr.r]="donutRadius"
+                [attr.stroke-dasharray]="segment.dashArray"
+                [attr.stroke-dashoffset]="segment.dashOffset"
+                (mouseenter)="hoveredTone.set(segment.tone)"
+                (mouseleave)="hoveredTone.set(null)"
+              />
+            }
           }
         </svg>
-        <div class="donut__center">
-          <p class="donut__percent">{{ collectedPercent }}%</p>
-          <p class="donut__caption">collected</p>
-        </div>
+        @if (selectedSegment(); as segment) {
+          <div class="donut__center">
+            <p class="donut__percent">{{ segment.percent }}%</p>
+            <p class="donut__caption">{{ hoveredTone() ? segment.label : 'collected' }}</p>
+            @if (hoveredTone()) {
+              <p class="donut__amount">{{ formatCompactRupees(segment.amount) }}</p>
+            }
+          </div>
+        }
       </div>
 
       <ul class="fee-legend">
-        @for (item of feeStatus; track item.tone) {
-          <li class="fee-legend__item">
+        @for (segment of donut(); track segment.tone) {
+          <li
+            class="fee-legend__item"
+            [class.fee-legend__item--active]="hoveredTone() === segment.tone"
+            (mouseenter)="hoveredTone.set(segment.tone)"
+            (mouseleave)="hoveredTone.set(null)"
+          >
             <span class="fee-legend__label">
-              <span [class]="'fee-legend__dot fee-legend__dot--' + item.tone"></span>{{ item.label }}
+              <span [class]="'fee-legend__dot fee-legend__dot--' + segment.tone"></span>{{ segment.label }}
             </span>
-            <span class="fee-legend__amount">{{ formatPkr(item.amount) }}</span>
+            <span class="fee-legend__amount">{{ formatRupees(segment.amount) }}</span>
           </li>
         }
       </ul>
@@ -162,14 +245,18 @@
         <a class="link link--sm" routerLink="/admin/complaints">View all</a>
       </div>
       <ul class="list">
-        @for (item of complaints; track item.id) {
-          <li class="list__item">
-            <div class="list__info">
-              <p class="list__title">{{ item.title }}</p>
-              <p class="list__meta">{{ item.meta }}</p>
-            </div>
-            <span [class]="'pill pill--' + item.priority.toLowerCase()">{{ item.priority }}</span>
+        @for (item of data.complaints.recent; track item.id) {
+          <li>
+            <a class="list__item" routerLink="/admin/complaints">
+              <div class="list__info">
+                <p class="list__title">{{ item.title }}</p>
+                <p class="list__meta">{{ complaintMeta(item) }} · {{ item.createdAt | date: 'dd MMM' }}</p>
+              </div>
+              <span [class]="'pill pill--' + item.status.toLowerCase()">{{ complaintStatus(item.status) }}</span>
+            </a>
           </li>
+        } @empty {
+          <li class="list__empty">No complaints yet.</li>
         }
       </ul>
     </div>
@@ -180,14 +267,18 @@
         <a class="link link--sm" routerLink="/admin/announcements">View all</a>
       </div>
       <ul class="list">
-        @for (item of announcements; track item.id) {
-          <li class="list__item">
-            <div class="list__info">
-              <p class="list__title">{{ item.title }}</p>
-              <p class="list__meta">{{ item.meta }}</p>
-            </div>
-            <span [class]="'pill pill--' + item.status.toLowerCase()">{{ item.status }}</span>
+        @for (item of data.announcements.recent; track item.id) {
+          <li>
+            <a class="list__item" routerLink="/admin/announcements">
+              <div class="list__info">
+                <p class="list__title">{{ item.title }}</p>
+                <p class="list__meta">{{ item.date | date: 'dd MMM' }} · {{ recipientLabel(item.target) }}</p>
+              </div>
+              <span [class]="'pill pill--' + item.status.toLowerCase()">{{ item.status === 'SCHEDULED' ? 'Scheduled' : 'Active' }}</span>
+            </a>
           </li>
+        } @empty {
+          <li class="list__empty">No announcements yet.</li>
         }
       </ul>
     </div>
@@ -204,4 +295,16 @@
       </div>
     </div>
   </section>
+  } @else if (errorMessage()) {
+    <div class="card dashboard__error" role="alert">
+      <p>{{ errorMessage() }}</p>
+      <button type="button" class="btn btn--primary" (click)="retry()">Try again</button>
+    </div>
+  } @else {
+    <div class="stats" role="status" aria-label="Loading dashboard">
+      @for (stat of [1, 2, 3, 4]; track stat) {
+        <div class="stat-card stat-card--loading"></div>
+      }
+    </div>
+  }
 </main>

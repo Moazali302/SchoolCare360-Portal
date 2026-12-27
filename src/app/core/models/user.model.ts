@@ -12,6 +12,8 @@ export interface UserProfile {
   email: string;
   role: string;
   lastLogin: string | null;
+  /** Null for users without a school, such as the Super Admin. */
+  schoolName?: string | null;
 }
 
 export interface LanguageOption {

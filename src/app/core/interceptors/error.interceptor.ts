@@ -5,6 +5,7 @@ import { catchError } from 'rxjs/operators';
 import { ToastService } from '../services/toast.service';
 import { API } from '../constants/api.constants';
 import { getHttpErrorMessage } from '../../shared/utlis/http-error.util';
+import { IS_SILENT_REQUEST } from './silent-request';
 
 const DEFAULT_MESSAGE = 'Something went wrong. Please try again.';
 
@@ -31,7 +32,9 @@ export class ErrorInterceptor implements HttpInterceptor {
           return throwError(() => error);
         }
 
-        this.toastService.error(toUserMessage(error));
+        if (!request.context.get(IS_SILENT_REQUEST)) {
+          this.toastService.error(toUserMessage(error));
+        }
         return throwError(() => error);
       })
     );
