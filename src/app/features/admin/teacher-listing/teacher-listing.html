@@ -1,36 +1,49 @@
 <main class="teacher-listing">
+  <div class="teacher-listing__content">
   <header class="teacher-listing__header">
     <div>
       <h1 class="teacher-listing__title">Teachers</h1>
       <p class="teacher-listing__subtitle">Staff accounts and profiles.</p>
-      @if (schoolName) {
-        <p class="teacher-listing__school" aria-label="School">{{ schoolName }}</p>
-      }
     </div>
-
-    <app-button icon="/svg/plus.svg" (click)="openAddTeacher()">
-      Add Teacher
-    </app-button>
+    <button type="button" class="teacher-listing__add" (click)="openAddTeacher()">+ Add Teacher</button>
   </header>
 
   <section class="teacher-listing__stats" aria-label="Teacher summary">
     @for (card of statCards; track card.label) {
-      <app-stat-card [data]="card" />
+      <article class="teacher-stat">
+        <span [class]="'teacher-stat__icon teacher-stat__icon--' + card.tone" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            @if (card.tone === 'yellow') {
+              <path d="M12 4 2.5 20h19L12 4zM12 10v4M12 17v.01" />
+            } @else {
+              <circle cx="9" cy="8" r="4" />
+              <path d="M2.5 20c0-3.6 2.7-6 6.5-6s6.5 2.4 6.5 6M19 8v6M22 11h-6" />
+            }
+          </svg>
+        </span>
+        <div class="teacher-stat__text">
+          <p class="teacher-stat__value">{{ card.value }}</p>
+          <p class="teacher-stat__label">
+            <strong>{{ card.label }}</strong>
+            @if (card.note) {
+              · {{ card.note }}
+            }
+          </p>
+        </div>
+      </article>
     }
   </section>
 
   <section class="teacher-listing__grid-card" aria-label="Teacher list">
     <div class="teacher-listing__toolbar">
-      <div class="teacher-listing__search">
-        <img src="/svg/search.svg" alt="" class="teacher-listing__search-icon" aria-hidden="true" />
-        <input
-          type="search"
-          placeholder="Search by name, email, phone or subject..."
-          [ngModel]="searchTerm"
-          (ngModelChange)="onSearchChange($event)"
-          aria-label="Search teachers"
-        />
-      </div>
+      <input
+        class="teacher-listing__search"
+        type="search"
+        placeholder="Search by name, email, phone or subject..."
+        [ngModel]="searchTerm"
+        (ngModelChange)="onSearchChange($event)"
+        aria-label="Search teachers"
+      />
 
       <select
         class="teacher-listing__filter"
@@ -44,16 +57,19 @@
         }
       </select>
 
-      <select
-        class="teacher-listing__filter"
-        [ngModel]="statusFilter"
-        (ngModelChange)="onStatusFilterChange($event)"
-        aria-label="Filter by account status"
-      >
-        <option value="all">All Status</option>
-        <option value="active">Active</option>
-        <option value="inactive">Inactive</option>
-      </select>
+      <div class="teacher-listing__tabs" role="group" aria-label="Filter by account status">
+        @for (tab of statusTabs; track tab.value) {
+          <button
+            type="button"
+            class="teacher-listing__tab"
+            [class.teacher-listing__tab--active]="statusFilter === tab.value"
+            [attr.aria-pressed]="statusFilter === tab.value"
+            (click)="onStatusFilterChange(tab.value)"
+          >
+            {{ tab.label }}
+          </button>
+        }
+      </div>
 
       <button
         type="button"
@@ -92,10 +108,8 @@
 
     @if (!isLoading && !hasError && total > 0) {
       <footer class="teacher-listing__pagination" aria-label="Teacher list pagination">
-        <p>
-          Showing <strong>{{ firstResult }} to {{ lastResult }}</strong>
-          of <strong>{{ total }}</strong>
-        </p>
+        <p>{{ firstResult }} – {{ lastResult }} of {{ total }} {{ total === 1 ? 'teacher' : 'teachers' }}</p>
+        @if (totalPages > 1) {
         <nav class="teacher-listing__page-controls" aria-label="Pages">
           <button
             type="button"
@@ -126,17 +140,50 @@
             ›
           </button>
         </nav>
+        }
       </footer>
     }
   </section>
+
+  </div>
 
   <app-sidenav [isOpen]="isSidenavOpen" panelWidth="960px" (close)="closeSidenav()">
     <app-add-teacher
       *ngIf="isSidenavOpen"
       [mode]="formMode"
       [teacher]="selectedTeacher"
+      [focusSubject]="isAssigningSubject"
       (closeClicked)="closeSidenav()"
       (saved)="onTeacherSaved()"
     />
   </app-sidenav>
+
+  @if (teacherToDeactivate; as teacher) {
+    <div class="teacher-dialog__backdrop" (click)="cancelDeactivate()" (keydown.escape)="cancelDeactivate()">
+      <section
+        class="teacher-dialog"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="deactivate-title"
+        aria-describedby="deactivate-text"
+        cdkTrapFocus
+        [cdkTrapFocusAutoCapture]="true"
+        (click)="$event.stopPropagation()"
+      >
+        <h2 id="deactivate-title">Deactivate this teacher?</h2>
+        <p id="deactivate-text">
+          <strong>{{ teacher.teacher_name }}</strong> will not be able to log in. The profile and records stay,
+          and you can activate the account again at any time.
+        </p>
+        <div class="teacher-dialog__actions">
+          <button type="button" class="teacher-dialog__cancel" [disabled]="isChangingStatus" (click)="cancelDeactivate()">
+            Cancel
+          </button>
+          <button type="button" class="teacher-dialog__confirm" [disabled]="isChangingStatus" (click)="setActive(teacher, false)">
+            {{ isChangingStatus ? 'Saving…' : 'Yes, deactivate' }}
+          </button>
+        </div>
+      </section>
+    </div>
+  }
 </main>

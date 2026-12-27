@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { AdminTeachersService } from '@app/core/services/admin-teachers.service';
 import { ToastService } from '@app/core/services/toast.service';
 import { TeacherListItem, TeacherPage } from '@app/core/models/teacher.model';
@@ -38,6 +38,7 @@ describe('TeacherListingComponent', () => {
   let teachersService: {
     getAllTeachers: ReturnType<typeof vi.fn>;
     getAllMatchingTeachers: ReturnType<typeof vi.fn>;
+    updateTeacher: ReturnType<typeof vi.fn>;
   };
   let toastService: { error: ReturnType<typeof vi.fn>; success: ReturnType<typeof vi.fn> };
 
@@ -45,6 +46,7 @@ describe('TeacherListingComponent', () => {
     teachersService = {
       getAllTeachers: vi.fn(() => of({ data: PAGE })),
       getAllMatchingTeachers: vi.fn(() => of([TEACHER])),
+      updateTeacher: vi.fn(() => of({ data: TEACHER })),
     };
     toastService = { error: vi.fn(), success: vi.fn() };
 
@@ -73,15 +75,12 @@ describe('TeacherListingComponent', () => {
   it('uses the shared AG Grid with API columns, account-status badge and existing row actions', () => {
     expect(fixture.nativeElement.querySelector('app-ag-grid-table')).not.toBeNull();
     expect(component.columnDefs.map((column) => column.field).filter(Boolean)).toEqual([
-      'school_name',
       'teacher_name',
       'qualification',
       'subject',
-      'email',
       'phone',
       'account_status',
     ]);
-    expect(component.columnDefs.find((column) => column.field === 'teacher_name')?.cellRenderer).toBeUndefined();
     const statusColumn = component.columnDefs.find((column) => column.field === 'account_status');
     expect(statusColumn?.cellRenderer).toBeTruthy();
     expect(component.accountStatusLabel('inactive')).toBe('Inactive');
@@ -105,5 +104,46 @@ describe('TeacherListingComponent', () => {
     expect(component.firstResult).toBe(1);
     expect(component.lastResult).toBe(5);
     expect(component.visiblePages).toEqual([1, 2, 3]);
+  });
+
+  const run = (teacher: TeacherListItem, label: string) => {
+    component.rowActions(teacher).find((action) => action.label === label)!.run();
+    fixture.detectChanges();
+  };
+  const dialog = () => fixture.nativeElement.querySelector('[role=alertdialog]');
+
+  it('deactivates only after confirmation and reloads the list', () => {
+    const active: TeacherListItem = { ...TEACHER, account_status: 'active' };
+    run(active, 'Deactivate');
+    expect(dialog().textContent).toContain('Ayesha Khan');
+    expect(teachersService.updateTeacher).not.toHaveBeenCalled();
+
+    dialog().querySelector('.teacher-dialog__confirm').click();
+    fixture.detectChanges();
+    expect(teachersService.updateTeacher).toHaveBeenCalledWith(25, { is_active: false });
+    expect(teachersService.getAllTeachers).toHaveBeenCalledTimes(2);
+    expect(dialog()).toBeNull();
+  });
+
+  it('activates an inactive teacher and reports a failure', () => {
+    teachersService.updateTeacher.mockReturnValue(throwError(() => new Error('offline')));
+    run(TEACHER, 'Activate');
+    expect(teachersService.updateTeacher).toHaveBeenCalledWith(25, { is_active: true });
+    expect(toastService.error).toHaveBeenCalled();
+    expect(component.isChangingStatus).toBe(false);
+  });
+
+  it('opens the edit form at the subject for "Assign subjects"', () => {
+    run(TEACHER, 'Assign subjects');
+    expect(component.formMode).toBe('edit');
+    expect(document.activeElement?.id).toBe('teacher-specialty');
+  });
+
+  it('goes back when the last page became empty', () => {
+    teachersService.getAllTeachers.mockReturnValueOnce(of({ data: { ...PAGE, items: [], page: 4 } }));
+    component.page = 4;
+    component.loadTeachers();
+    expect(component.page).toBe(1);
+    expect(teachersService.getAllTeachers.mock.calls.at(-1)![0]).toMatchObject({ page: 3 });
   });
 });

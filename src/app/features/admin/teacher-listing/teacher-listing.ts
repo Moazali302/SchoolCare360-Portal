@@ -1,20 +1,22 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
+import { A11yModule } from '@angular/cdk/a11y';
 import { Router } from '@angular/router';
 import { ColDef } from 'ag-grid-community';
 import { Subject, Subscription, debounceTime, distinctUntilChanged, takeUntil } from 'rxjs';
-import { StatCardComponent } from '@app/shared/components/stat-card/stat-card';
-import { StatCardData } from '@app/shared/components/stat-card/stat-card-model';
 import { ButtonComponent } from '@shared/components/button/button.component';
-import { AgGridTableComponent, COMPACT_ROW_HEIGHT } from '@app/shared/components/ag-grid-table/ag-grid-table';
-import { GridIconsComponent } from '@app/shared/components/ag-Grid/grid-icons/grid-icons';
+import { AgGridTableComponent } from '@app/shared/components/ag-grid-table/ag-grid-table';
+import {
+  RowAction,
+  RowActionsCellRendererComponent,
+  RowActionsParams,
+} from '@app/shared/components/data-grid/rowaction';
 import {
   StatusBadgeCellRendererComponent,
   StatusBadgeColor,
 } from '@shared/components/data-grid/status-badge-cell-renderer.component';
-import { ICustomCellRenderer } from '@app/core/models/custom-cell-renderer.model';
-import { CustomCellEvent } from '@app/core/models/custom-cell-event.model';
 import { SidenavComponent } from '@app/shared/components/sidenav.component/sidenav';
 import { AddTeacherComponent, TeacherFormMode } from '../add-teacher/add-teacher';
 import {
@@ -29,11 +31,20 @@ import {
   TeacherPage,
 } from '@app/core/models/teacher.model';
 import { downloadCsv } from '@app/shared/utlis/csv-export.util';
+import { TeacherNameCellComponent } from './teacher-name-cell.component';
+
+interface StatCard {
+  label: string;
+  value: number | string;
+  note: string;
+  tone: 'blue' | 'green' | 'yellow';
+}
 
 const ACCOUNT_STATUS_COLORS: Record<string, StatusBadgeColor> = {
-  active: { bg: '#e1f6ec', text: '#07844d', dot: '#16a36a' },
-  inactive: { bg: '#ffebeb', text: '#d14343', dot: '#e05252' },
+  active: { bg: '#dcf5e6', text: '#146c40', dot: '#16a36a' },
+  inactive: { bg: '#fde6e3', text: '#b03224', dot: '#e05252' },
 };
+const SUBJECT_COLOR: StatusBadgeColor = { bg: '#e4eafe', text: '#2a45b5', dot: '#2a45b5' };
 
 @Component({
   selector: 'app-teacher-listing',
@@ -41,7 +52,7 @@ const ACCOUNT_STATUS_COLORS: Record<string, StatusBadgeColor> = {
   imports: [
     CommonModule,
     FormsModule,
-    StatCardComponent,
+    A11yModule,
     ButtonComponent,
     AgGridTableComponent,
     SidenavComponent,
@@ -52,14 +63,15 @@ const ACCOUNT_STATUS_COLORS: Record<string, StatusBadgeColor> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TeacherListingComponent implements OnInit, OnDestroy {
-  readonly rowHeight = COMPACT_ROW_HEIGHT;
+  readonly rowHeight = 65;
 
-  statCards: StatCardData[] = [
-    { icon: '/svg/users-plus.svg', label: 'Total Teachers', value: '—', variant: 'purple' },
-    { icon: '/svg/users-plus.svg', label: 'Active', value: '—', variant: 'success' },
-    { icon: '/svg/complaint.svg', label: 'Inactive', value: '—', variant: 'warning' },
+  readonly statusTabs: { value: TeacherAccountStatus | 'all'; label: string }[] = [
+    { value: 'all', label: 'All' },
+    { value: 'active', label: 'Active' },
+    { value: 'inactive', label: 'Inactive' },
   ];
 
+  summary: TeacherPage['summary'] | null = null;
   teachers: TeacherListItem[] = [];
   availableSubjects: string[] = [];
   schoolName = '';
@@ -78,46 +90,33 @@ export class TeacherListingComponent implements OnInit, OnDestroy {
 
   readonly columnDefs: ColDef<TeacherListItem>[] = [
     {
-      field: 'school_name',
-      headerName: 'School',
-      flex: 1.2,
-      minWidth: 150,
-    },
-    {
       field: 'teacher_name',
       headerName: 'Teacher',
-      flex: 1.25,
-      minWidth: 150,
+      flex: 2.2,
+      minWidth: 200,
+      cellRenderer: TeacherNameCellComponent,
     },
-    {
-      field: 'qualification',
-      headerName: 'Qualification',
-      flex: 1.2,
-      minWidth: 145,
-    },
+    { field: 'qualification', headerName: 'Qualification', flex: 1.5, minWidth: 125 },
     {
       field: 'subject',
       headerName: 'Subject',
-      flex: 0.9,
-      minWidth: 110,
-    },
-    {
-      field: 'email',
-      headerName: 'Email',
-      flex: 1.5,
-      minWidth: 190,
+      flex: 1,
+      minWidth: 112,
+      cellRenderer: StatusBadgeCellRendererComponent,
+      cellRendererParams: { fallbackColor: SUBJECT_COLOR, showDot: false },
     },
     {
       field: 'phone',
       headerName: 'Phone',
-      flex: 1,
-      minWidth: 125,
+      flex: 1.1,
+      minWidth: 150,
+      valueFormatter: ({ value }) => formatPhone(value),
     },
     {
       field: 'account_status',
       headerName: 'Status',
-      flex: 0.75,
-      minWidth: 100,
+      flex: 0.8,
+      minWidth: 104,
       sortable: false,
       cellRenderer: StatusBadgeCellRendererComponent,
       cellRendererParams: { colorMap: ACCOUNT_STATUS_COLORS, showDot: false },
@@ -126,26 +125,32 @@ export class TeacherListingComponent implements OnInit, OnDestroy {
     {
       colId: 'actions',
       headerName: '',
-      width: 58,
+      width: 66,
+      flex: 0,
       sortable: false,
       resizable: false,
       pinned: 'right',
-      cellRenderer: GridIconsComponent,
+      cellRenderer: RowActionsCellRendererComponent,
       cellRendererParams: {
-        onView: (event: CustomCellEvent<TeacherListItem>) => this.onViewTeacher(event.rowData),
-        onEdit: (event: CustomCellEvent<TeacherListItem>) => this.onEditTeacher(event.rowData),
-      } as Partial<ICustomCellRenderer<TeacherListItem>>,
+        actions: (teacher) => this.rowActions(teacher),
+      } as Partial<RowActionsParams<TeacherListItem>>,
     },
   ];
 
   isSidenavOpen = false;
   formMode: TeacherFormMode = 'create';
   selectedTeacher: TeacherListItem | null = null;
+  /** "Assign subjects" opens the edit form at the subject field. */
+  isAssigningSubject = false;
+  /** The teacher whose deactivation the admin is asked to confirm. */
+  teacherToDeactivate: TeacherListItem | null = null;
+  isChangingStatus = false;
   private readonly searchChanges = new Subject<string>();
   private readonly destroy$ = new Subject<void>();
   private listRequest?: Subscription;
   private subjectRequest?: Subscription;
   private exportRequest?: Subscription;
+  private statusRequest?: Subscription;
 
   constructor(
     private readonly teachersService: AdminTeachersService,
@@ -172,6 +177,7 @@ export class TeacherListingComponent implements OnInit, OnDestroy {
     this.listRequest?.unsubscribe();
     this.subjectRequest?.unsubscribe();
     this.exportRequest?.unsubscribe();
+    this.statusRequest?.unsubscribe();
   }
 
   loadTeachers(): void {
@@ -185,6 +191,12 @@ export class TeacherListingComponent implements OnInit, OnDestroy {
       ...this.activeFilters,
     }).subscribe({
       next: (res) => {
+        // The last teacher of the last page can leave the list, e.g. by a status change.
+        if (!res.data.items.length && res.data.totalPages > 0 && this.page > res.data.totalPages) {
+          this.page = res.data.totalPages;
+          this.loadTeachers();
+          return;
+        }
         this.isLoading = false;
         this.teachers = res.data.items;
         this.schoolName = res.data.items.find((teacher) => teacher.school_name)?.school_name ?? this.schoolName;
@@ -192,7 +204,7 @@ export class TeacherListingComponent implements OnInit, OnDestroy {
         this.limit = res.data.limit;
         this.total = res.data.total;
         this.totalPages = res.data.totalPages;
-        this.refreshStatCards(res.data.summary);
+        this.summary = res.data.summary;
         this.cdr.markForCheck();
       },
       error: (err) => {
@@ -202,11 +214,27 @@ export class TeacherListingComponent implements OnInit, OnDestroy {
         this.teachers = [];
         this.total = 0;
         this.totalPages = 0;
-        this.clearStatCards();
+        this.summary = null;
         this.toaster.error(this.errorMessage);
         this.cdr.markForCheck();
       },
     });
+  }
+
+  get statCards(): StatCard[] {
+    const { totalTeachers, activeTeachers, inactiveTeachers } = this.summary ?? {};
+    const share = (count = 0) =>
+      totalTeachers ? `${Math.round((count / totalTeachers) * 100)}% of staff` : '';
+    return [
+      { label: 'Total Teachers', value: totalTeachers ?? '—', note: this.schoolName, tone: 'blue' },
+      { label: 'Active', value: activeTeachers ?? '—', note: share(activeTeachers), tone: 'green' },
+      {
+        label: 'Inactive',
+        value: inactiveTeachers ?? '—',
+        note: inactiveTeachers === 0 ? 'None' : share(inactiveTeachers),
+        tone: 'yellow',
+      },
+    ];
   }
 
   get activeFilters(): { search?: string; subject?: string; status?: TeacherAccountStatus } {
@@ -265,12 +293,14 @@ export class TeacherListingComponent implements OnInit, OnDestroy {
   }
 
   onViewTeacher(teacher: TeacherListItem): void {
+    this.isAssigningSubject = false;
     this.formMode = 'view';
     this.selectedTeacher = teacher;
     this.isSidenavOpen = true;
   }
 
-  onEditTeacher(teacher: TeacherListItem): void {
+  onEditTeacher(teacher: TeacherListItem, isAssigningSubject = false): void {
+    this.isAssigningSubject = isAssigningSubject;
     this.formMode = 'edit';
     this.selectedTeacher = teacher;
     this.isSidenavOpen = true;
@@ -278,6 +308,53 @@ export class TeacherListingComponent implements OnInit, OnDestroy {
 
   closeSidenav(): void {
     this.isSidenavOpen = false;
+  }
+
+  rowActions(teacher: TeacherListItem): RowAction[] {
+    // The menu opens inside the grid, so this component has to be marked for a check.
+    const action = (label: string, run: () => void, isDanger = false): RowAction => ({
+      label,
+      isDanger,
+      run: () => {
+        run();
+        this.cdr.markForCheck();
+      },
+    });
+    return [
+      action('View profile', () => this.onViewTeacher(teacher)),
+      action('Edit teacher', () => this.onEditTeacher(teacher)),
+      action('Assign subjects', () => this.onEditTeacher(teacher, true)),
+      teacher.account_status === 'active'
+        ? action('Deactivate', () => (this.teacherToDeactivate = teacher), true)
+        : action('Activate', () => this.setActive(teacher, true)),
+    ];
+  }
+
+  cancelDeactivate(): void {
+    if (!this.isChangingStatus) this.teacherToDeactivate = null;
+  }
+
+  setActive(teacher: TeacherListItem, isActive: boolean): void {
+    if (this.isChangingStatus) return;
+    this.isChangingStatus = true;
+    this.statusRequest = this.teachersService
+      .updateTeacher(teacher.id, { is_active: isActive })
+      .subscribe({
+        next: () => {
+          this.isChangingStatus = false;
+          this.teacherToDeactivate = null;
+          this.toaster.success(`${teacher.teacher_name} ${isActive ? 'activated' : 'deactivated'}.`);
+          this.loadTeachers();
+          this.cdr.markForCheck();
+        },
+        error: (error: unknown) => {
+          this.isChangingStatus = false;
+          this.teacherToDeactivate = null;
+          // The error interceptor already shows a toast for failed requests.
+          if (!(error instanceof HttpErrorResponse)) this.toaster.error(this.errorMessageFor(error));
+          this.cdr.markForCheck();
+        },
+      });
   }
 
   exportTeachers(): void {
@@ -336,17 +413,9 @@ export class TeacherListingComponent implements OnInit, OnDestroy {
       ? error.message
       : getHttpErrorMessage(error);
   }
+}
 
-  private refreshStatCards(summary: TeacherPage['summary']): void {
-    this.statCards = this.statCards.map((card) => {
-      if (card.label === 'Total Teachers') return { ...card, value: summary.totalTeachers };
-      if (card.label === 'Active') return { ...card, value: summary.activeTeachers };
-      if (card.label === 'Inactive') return { ...card, value: summary.inactiveTeachers };
-      return card;
-    });
-  }
-
-  private clearStatCards(): void {
-    this.statCards = this.statCards.map((card) => ({ ...card, value: '—' }));
-  }
+/** "+923278031234" → "+92 327 8031234"; other formats stay as they are. */
+function formatPhone(phone: string | null): string {
+  return (phone ?? '').replace(/^(\+92)(\d{3})(\d{7})$/, '$1 $2 $3');
 }

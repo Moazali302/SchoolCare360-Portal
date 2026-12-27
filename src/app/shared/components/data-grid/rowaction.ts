@@ -4,12 +4,20 @@ import { ICellRendererAngularComp } from 'ag-grid-angular';
 import { ICellRendererParams } from 'ag-grid-community';
 import { MatMenuModule } from '@angular/material/menu';
 
+export interface RowAction {
+  label: string;
+  run: () => void;
+  isDanger?: boolean;
+}
+
 /** Pass whichever handlers a given grid needs via cellRendererParams — omit one to hide that option. */
 export interface RowActionsParams<T = unknown> extends ICellRendererParams<T> {
   onView?: (row: T) => void;
   viewLabel?: string;
   onEdit?: (row: T) => void;
   onDelete?: (row: T) => void;
+  /** Text-only items for actions that differ per grid or per row. */
+  actions?: (row: T) => RowAction[];
 }
 
 /**
@@ -33,6 +41,7 @@ export interface RowActionsParams<T = unknown> extends ICellRendererParams<T> {
       [class.row-actions-trigger--open]="menuTrigger.menuOpen"
       [matMenuTriggerFor]="menu"
       #menuTrigger="matMenuTrigger"
+      (menuClosed)="runChosenAction()"
       aria-label="Row actions"
     >
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -43,6 +52,11 @@ export interface RowActionsParams<T = unknown> extends ICellRendererParams<T> {
     </button>
 
     <mat-menu #menu="matMenu" xPosition="before" class="app-action-menu-panel">
+      @for (action of params.actions?.(params.data!) ?? []; track action.label) {
+        <button mat-menu-item class="row-actions__text" [class.row-actions__text--danger]="action.isDanger" (click)="chosenAction = action">
+          <span>{{ action.label }}</span>
+        </button>
+      }
       @if (params.onView) {
         <button mat-menu-item class="row-actions__view" (click)="params.onView!(params.data!)">
           <svg class="row-actions__icon row-actions__icon--view" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -112,6 +126,14 @@ export interface RowActionsParams<T = unknown> extends ICellRendererParams<T> {
 })
 export class RowActionsCellRendererComponent<T = unknown> implements ICellRendererAngularComp {
   params!: RowActionsParams<T>;
+  chosenAction?: RowAction;
+
+  /** Runs after the menu gave the focus back, so a panel or dialog it opens can take it. */
+  runChosenAction(): void {
+    const action = this.chosenAction;
+    this.chosenAction = undefined;
+    action?.run();
+  }
 
   agInit(params: RowActionsParams<T>): void {
     this.params = params;

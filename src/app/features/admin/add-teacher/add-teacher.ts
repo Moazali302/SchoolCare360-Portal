@@ -2,11 +2,14 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
+  ElementRef,
   EventEmitter,
   Input,
   OnDestroy,
   OnInit,
   Output,
+  ViewChild,
+  afterNextRender,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -37,6 +40,10 @@ export class AddTeacherComponent implements OnInit, OnDestroy {
   @Input() mode: TeacherFormMode = 'create';
   @Input() teacher: TeacherListItem | null = null;
   @Input() showCloseButton = true;
+  /** Opens the form at the subject field. */
+  @Input() focusSubject = false;
+
+  @ViewChild('subjectInput') private subjectInput?: ElementRef<HTMLInputElement>;
 
   @Output() closeClicked = new EventEmitter<void>();
   @Output() saved = new EventEmitter<void>();
@@ -72,7 +79,12 @@ export class AddTeacherComponent implements OnInit, OnDestroy {
     private readonly teachersService: AdminTeachersService,
     private readonly toaster: ToastService,
     private readonly cdr: ChangeDetectorRef,
-  ) {}
+  ) {
+    // The side panel attaches the form only at the end of the render.
+    afterNextRender(() => {
+      if (this.focusSubject) this.subjectInput?.nativeElement.focus();
+    });
+  }
 
   ngOnInit(): void {
     if (this.mode === 'create') {

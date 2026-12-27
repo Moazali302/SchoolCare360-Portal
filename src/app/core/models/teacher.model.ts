@@ -45,7 +45,10 @@ export interface CreateTeacherPayload {
   monthly_salary?: number | null;
 }
 
-export type UpdateTeacherPayload = Partial<CreateTeacherPayload>;
+export type UpdateTeacherPayload = Partial<CreateTeacherPayload> & {
+  /** False blocks the login of the teacher. */
+  is_active?: boolean;
+};
 
 export interface TeacherPage {
   summary: {

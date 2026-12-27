@@ -12,6 +12,8 @@ export interface StatusBadgeColor {
 /** Pass a custom colorMap via colDef.cellRendererParams for non-default statuses. */
 export interface StatusBadgeParams extends ICellRendererParams {
   colorMap?: Record<string, StatusBadgeColor>;
+  /** Colour of the values that are in no map. */
+  fallbackColor?: StatusBadgeColor;
   /** Hide the leading dot (plain pill). Defaults to true. */
   showDot?: boolean;
 }
@@ -101,6 +103,6 @@ export class StatusBadgeCellRendererComponent implements ICellRendererAngularCom
     this.showDot = params.showDot ?? true;
 
     const map = { ...DEFAULT_COLOR_MAP, ...(params.colorMap ?? {}) };
-    this.color = map[value.toLowerCase()] ?? FALLBACK_COLOR;
+    this.color = map[value.toLowerCase()] ?? params.fallbackColor ?? FALLBACK_COLOR;
   }
 }
