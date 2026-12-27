@@ -21,25 +21,29 @@ import {
   ChartPeriod,
   DONUT_RADIUS,
   DonutSegment,
-  Sparkline,
   buildDonut,
   buildFeeChart,
-  buildSparkline,
+  formatBarAmount,
   formatCompactRupees,
   formatMonth,
   formatRupees,
 } from './dashboard-charts.util';
+
+type Tone = 'blue' | 'teal' | 'amber' | 'red' | 'green' | 'grey';
 
 interface StatCard {
   id: 'students' | 'teachers' | 'announcements' | 'complaints';
   label: string;
   value: number;
   route: string;
-  tone: 'indigo' | 'teal' | 'amber' | 'red';
-  highlight: string;
-  highlightTone: 'success' | 'teal' | 'danger' | 'neutral';
-  note: string;
-  sparkline: Sparkline;
+  tone: Tone;
+  /** SVG path data. */
+  icon: string;
+  badge: string;
+  badgeTone: Tone;
+  caption: string;
+  /** One entry per segment; true when filled. */
+  meter: boolean[];
 }
 
 const REFRESH_MS = 60_000;
@@ -58,12 +62,27 @@ const RECIPIENT_LABELS: Record<DashboardAnnouncement['target'], string> = {
   parents: 'Parents',
 };
 
-const QUICK_ACTIONS = [
-  { label: 'Collect fee', route: '/admin/fees', icon: '/svg/fees.svg' },
-  { label: 'Create schedule', route: '/admin/schedule/create', icon: '/svg/class-schedule.svg' },
-  { label: 'Add teacher', route: '/admin/teachers/add', icon: '/svg/users-plus.svg' },
-  { label: 'Attendance', route: '/admin/attendance', icon: '/svg/attendence.svg' },
+const ICONS = {
+  graduation: 'M22 10 12 5 2 10l10 5 10-5zM6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5M22 10v6',
+  userPlus:
+    'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM19 8v6M22 11h-6',
+  megaphone: 'm3 11 18-5v12L3 14v-3zM11.6 16.8a3 3 0 1 1-5.8-1.6',
+  warning: 'M12 4 2.5 20h19L12 4zM12 10v4M12 17v.01',
+  cash: 'M4 6h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM6 12h.01M18 12h.01',
+  calendar:
+    'M8 2v4M16 2v4M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM3 10h18',
+  checklist:
+    'M9 3h6v4H9zM15 5h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h3M9 14l2 2 4-4',
+};
+
+const QUICK_ACTIONS: { label: string; description: string; route: string; icon: string; tone: Tone }[] = [
+  { label: 'Collect fee', description: 'Record a payment', route: '/admin/fees', icon: ICONS.cash, tone: 'blue' },
+  { label: 'Create schedule', description: 'Plan a timetable', route: '/admin/schedule/create', icon: ICONS.calendar, tone: 'amber' },
+  { label: 'Add teacher', description: 'New staff member', route: '/admin/teachers/add', icon: ICONS.userPlus, tone: 'teal' },
+  { label: 'Attendance', description: 'Mark today', route: '/admin/attendance', icon: ICONS.checklist, tone: 'red' },
 ];
+
+const MAX_METER_SEGMENTS = 8;
 
 @Component({
   selector: 'app-admin-dashboard',
@@ -82,6 +101,7 @@ export class AdminDashboardComponent {
   readonly periodCaptions = PERIOD_CAPTIONS;
   readonly quickActions = QUICK_ACTIONS;
   readonly donutRadius = DONUT_RADIUS;
+  readonly formatBarAmount = formatBarAmount;
   readonly formatRupees = formatRupees;
   readonly formatCompactRupees = formatCompactRupees;
 
@@ -92,7 +112,6 @@ export class AdminDashboardComponent {
   /** Index of the bar under the pointer or focus. */
   readonly hoveredBar = signal<number | null>(null);
   readonly hoveredTone = signal<DonutSegment['tone'] | null>(null);
-  readonly hoveredPoint = signal<{ id: StatCard['id']; index: number } | null>(null);
 
   readonly stats = computed(() => {
     const dashboard = this.dashboard();
@@ -110,6 +129,10 @@ export class AdminDashboardComponent {
   readonly feeMonthLabel = computed(() => {
     const fees = this.currentFees();
     return fees ? formatMonth(fees.month, { month: 'long' }) : '';
+  });
+  readonly isFullyCollected = computed(() => {
+    const fees = this.currentFees();
+    return !!fees && fees.collected > 0 && fees.pending === 0;
   });
   readonly donut = computed(() => {
     const fees = this.currentFees();
@@ -180,22 +203,24 @@ export class AdminDashboardComponent {
 }
 
 function buildStats({ students, teachers, announcements, complaints }: AdminDashboard): StatCard[] {
+  const openComplaints = complaints.open + complaints.inProgress;
+  const isTeacherAttendancePending =
+    teachers.total > 0 && teachers.presentToday + teachers.onLeaveToday === 0;
   return [
     {
       id: 'students',
       label: 'Active Students',
       value: students.total,
       route: '/admin/students',
-      tone: 'indigo',
-      highlight: students.newThisMonth
-        ? `▲ ${students.newThisMonth} new this month`
-        : 'No new admissions this month',
-      highlightTone: students.newThisMonth ? 'success' : 'neutral',
-      note:
+      tone: 'blue',
+      icon: ICONS.graduation,
+      badge: students.newThisMonth ? `▲ ${students.newThisMonth} new this month` : '0 new this month',
+      badgeTone: students.newThisMonth ? 'green' : 'grey',
+      caption:
         students.presentPercent === null
-          ? 'attendance not marked today'
+          ? 'Attendance not marked today'
           : `${students.presentPercent}% present today`,
-      sparkline: buildSparkline(students.trend, 'students'),
+      meter: buildMeter(students.total, (students.presentPercent ?? 0) / 100),
     },
     {
       id: 'teachers',
@@ -203,10 +228,11 @@ function buildStats({ students, teachers, announcements, complaints }: AdminDash
       value: teachers.total,
       route: '/admin/teachers',
       tone: 'teal',
-      highlight: `${teachers.presentToday} present today`,
-      highlightTone: 'teal',
-      note: `${teachers.onLeaveToday} on leave`,
-      sparkline: buildSparkline(teachers.trend, 'teachers'),
+      icon: ICONS.userPlus,
+      badge: `${teachers.onLeaveToday} on leave`,
+      badgeTone: 'blue',
+      caption: `${teachers.presentToday} present today${isTeacherAttendancePending ? ' · attendance pending' : ''}`,
+      meter: buildMeter(teachers.total, teachers.presentToday / teachers.total),
     },
     {
       id: 'announcements',
@@ -214,21 +240,33 @@ function buildStats({ students, teachers, announcements, complaints }: AdminDash
       value: announcements.active,
       route: '/admin/announcements',
       tone: 'amber',
-      highlight: `${announcements.postedThisWeek} posted this week`,
-      highlightTone: 'neutral',
-      note: `${announcements.scheduled} scheduled`,
-      sparkline: buildSparkline(announcements.trend, 'posted'),
+      icon: ICONS.megaphone,
+      badge: `${announcements.scheduled} scheduled`,
+      badgeTone: 'amber',
+      caption: `${announcements.postedThisWeek} posted this week`,
+      meter: buildMeter(announcements.active, 1),
     },
     {
       id: 'complaints',
       label: 'Open Complaints',
-      value: complaints.open + complaints.inProgress,
+      value: openComplaints,
       route: '/admin/complaints',
       tone: 'red',
-      highlight: complaints.open ? `${complaints.open} waiting for a response` : 'Nothing waiting',
-      highlightTone: complaints.open ? 'danger' : 'success',
-      note: `${complaints.inProgress} in progress`,
-      sparkline: buildSparkline(complaints.trend, 'received'),
+      icon: ICONS.warning,
+      badge: `${complaints.open} waiting`,
+      badgeTone: complaints.open ? 'red' : 'green',
+      caption: complaints.open
+        ? `${complaints.open} waiting for a response · ${complaints.inProgress} in progress`
+        : `Nothing waiting · ${complaints.inProgress} in progress`,
+      meter: buildMeter(openComplaints, 1),
     },
   ];
+}
+
+/** One segment per item up to the maximum, then in proportion. No items give one empty segment. */
+function buildMeter(total: number, share: number): boolean[] {
+  if (!total) return [false];
+  const length = Math.min(total, MAX_METER_SEGMENTS);
+  const filled = share > 0 ? Math.max(Math.round(share * length), 1) : 0;
+  return Array.from({ length }, (_, index) => index < filled);
 }

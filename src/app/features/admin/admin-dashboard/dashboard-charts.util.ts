@@ -1,4 +1,4 @@
-import { DashboardFeeMonth, DashboardMonthCount } from '@app/core/models/admin-dashboard.model';
+import { DashboardFeeMonth } from '@app/core/models/admin-dashboard.model';
 
 export type ChartPeriod = 'Monthly' | 'Quarterly' | 'Yearly';
 
@@ -14,22 +14,13 @@ export interface FeeBar {
   rate: number | null;
   collectedPct: number;
   pendingPct: number;
+  /** Height of the taller bar; the amount sits above it. */
+  topPct: number;
 }
 
 export interface FeeChart {
   bars: FeeBar[];
   ticks: { label: string; position: number }[];
-}
-
-export interface SparkPoint {
-  x: number;
-  y: number;
-  label: string;
-}
-
-export interface Sparkline {
-  line: string;
-  points: SparkPoint[];
 }
 
 export interface DonutSegment {
@@ -41,11 +32,8 @@ export interface DonutSegment {
   dashOffset: number;
 }
 
-export const SPARK_WIDTH = 80;
-export const SPARK_HEIGHT = 28;
 export const DONUT_RADIUS = 48;
 
-const SPARK_PADDING = 3;
 const DONUT_CIRCUMFERENCE = 2 * Math.PI * DONUT_RADIUS;
 const DONUT_GAP = 2;
 const TICK_COUNT = 4;
@@ -55,16 +43,20 @@ const compactNumber = new Intl.NumberFormat('en', {
   notation: 'compact',
   maximumFractionDigits: 2,
 });
+const barNumber = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
 const fullNumber = new Intl.NumberFormat('en', { maximumFractionDigits: 0 });
 
 export const formatRupees = (amount: number): string => `Rs ${fullNumber.format(amount)}`;
 export const formatCompactRupees = (amount: number): string =>
   `Rs ${compactNumber.format(amount)}`;
 
+/** Without "Rs", which narrow screens leave out. */
+export const formatBarAmount = (amount: number): string => barNumber.format(amount);
+
 /** "2026-12" → "Dec", "December" or "Dec 2026" */
 export function formatMonth(month: string, options: Intl.DateTimeFormatOptions): string {
   const [year, monthNo] = month.split('-').map(Number);
-  return new Intl.DateTimeFormat('en-GB', options).format(new Date(year, monthNo - 1, 1));
+  return new Intl.DateTimeFormat('en-US', options).format(new Date(year, monthNo - 1, 1));
 }
 
 export function buildFeeChart(months: DashboardFeeMonth[], period: ChartPeriod): FeeChart {
@@ -88,27 +80,13 @@ export function buildFeeChart(months: DashboardFeeMonth[], period: ChartPeriod):
       ...bar,
       collectedPct: (bar.collected / max) * 100,
       pendingPct: (bar.pending / max) * 100,
+      topPct: (Math.max(bar.collected, bar.pending) / max) * 100,
     })),
     ticks: Array.from({ length: TICK_COUNT }, (_, index) => ({
       label: compactNumber.format(step * (index + 1)),
       position: ((index + 1) / TICK_COUNT) * 100,
     })),
   };
-}
-
-/** `unit` names the counted thing, e.g. "students". */
-export function buildSparkline(trend: DashboardMonthCount[], unit: string): Sparkline {
-  const counts = trend.map(({ count }) => count);
-  const min = Math.min(...counts);
-  const range = Math.max(...counts) - min;
-  const height = SPARK_HEIGHT - 2 * SPARK_PADDING;
-  const points = trend.map(({ month, count }, index) => ({
-    x: (index * SPARK_WIDTH) / Math.max(trend.length - 1, 1),
-    // Equal counts give a flat line in the middle.
-    y: SPARK_HEIGHT - SPARK_PADDING - (range ? (count - min) / range : 0.5) * height,
-    label: `${formatMonth(month, { month: 'short', year: 'numeric' })}: ${fullNumber.format(count)} ${unit}`,
-  }));
-  return { points, line: points.map(({ x, y }) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ') };
 }
 
 /** Pending leaves out the overdue part, so the three segments add up to all fees. */

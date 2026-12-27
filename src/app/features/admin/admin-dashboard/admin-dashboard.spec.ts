@@ -4,7 +4,7 @@ import { of, throwError } from 'rxjs';
 import { AdminDashboard, DashboardFeeMonth } from '@app/core/models/admin-dashboard.model';
 import { AdminDashboardService } from '@app/core/services/admin-dashboard.service';
 import { AdminDashboardComponent } from './admin-dashboard';
-import { buildDonut, buildFeeChart, buildSparkline } from './dashboard-charts.util';
+import { buildDonut, buildFeeChart } from './dashboard-charts.util';
 
 const feeMonths: DashboardFeeMonth[] = Array.from({ length: 36 }, (_, index) => ({
   month: `${2024 + Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}`,
@@ -43,7 +43,7 @@ const DASHBOARD: AdminDashboard = {
 describe('dashboard charts', () => {
   it('groups fees into months, quarters and years', () => {
     expect(buildFeeChart(feeMonths, 'Monthly').bars.map(({ label }) => label)).toEqual([
-      'Jul', 'Aug', 'Sept', 'Oct', 'Nov', 'Dec',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
     ]);
     const quarters = buildFeeChart(feeMonths, 'Quarterly').bars;
     expect(quarters.map(({ label }) => label)).toEqual(['Q1 2026', 'Q2 2026', 'Q3 2026', 'Q4 2026']);
@@ -62,12 +62,10 @@ describe('dashboard charts', () => {
     expect(empty.bars[0]).toMatchObject({ rate: null, collectedPct: 0, pendingPct: 0 });
   });
 
-  it('splits overdue from pending and draws equal counts as a flat line', () => {
+  it('splits overdue from pending', () => {
     expect(buildDonut(feeMonths[0]).map(({ amount, percent }) => [amount, percent])).toEqual([
       [300, 75], [60, 15], [40, 10],
     ]);
-    const flat = buildSparkline([trend[0], { ...trend[1], count: 10 }], 'students');
-    expect(flat.line).toBe('0.0,14.0 80.0,14.0');
   });
 });
 
@@ -100,7 +98,7 @@ describe('AdminDashboardComponent', () => {
     expect(cards.map((card) => card.getAttribute('href'))).toEqual([
       '/admin/students', '/admin/teachers', '/admin/announcements', '/admin/complaints',
     ]);
-    expect(cards[0].textContent).toContain('attendance not marked today');
+    expect(cards[0].textContent).toContain('Attendance not marked today');
     expect(cards[3].textContent).toContain('1 waiting for a response');
     expect(fixture.nativeElement.textContent).toContain('Student · 6-A · 20 Dec');
     expect(fixture.nativeElement.textContent).toContain('No announcements yet.');
