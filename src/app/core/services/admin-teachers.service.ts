@@ -6,6 +6,7 @@ import { API } from '../constants/api.constants';
 import { ApiResponse } from '../models/api-response.model';
 import {
 CreateTeacherPayload,
+TeacherDetail,
 TeacherListItem,
 TeacherListQuery,
 TeacherPage,
@@ -54,6 +55,10 @@ getAllMatchingTeachers(
     map((response) => response.data.items),
     reduce((allTeachers, pageTeachers) => allTeachers.concat(pageTeachers), [] as TeacherListItem[]),
   );
+}
+
+getTeacherDetail(id: number): Observable<ApiResponse<TeacherDetail>> {
+  return this.api.get<TeacherDetail>(API.TEACHERS.DETAIL(id));
 }
 
 createTeacher(payload: CreateTeacherPayload): Observable<ApiResponse<TeacherListItem>> {

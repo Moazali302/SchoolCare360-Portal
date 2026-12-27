@@ -1,6 +1,7 @@
 import { Component, EventEmitter, Input, Output, OnChanges, SimpleChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AgGridAngular } from 'ag-grid-angular';
+import { isInteractiveClick } from '@app/shared/utlis/row-click.util';
 import {
   ColDef,
   GridApi,
@@ -38,6 +39,7 @@ export class AgGridTableComponent<T = any> implements OnChanges {
   @Input() pagination = true;
   /** Row height in px — defaults to the original 80 so existing grids are unchanged. */
   @Input() rowHeight: number = 80;
+  /** Rows look clickable as soon as a parent listens to this. */
   @Output() rowClickedEvent = new EventEmitter<T>();
   @Output() selectionChangedEvent = new EventEmitter<SelectionChangedEvent<T>>();
   @Output() gridReadyEvent = new EventEmitter<{ api: GridApi<T>; tabId: string }>();
@@ -95,7 +97,7 @@ export class AgGridTableComponent<T = any> implements OnChanges {
   }
 
   onRowClicked(event: RowClickedEvent<T>): void {
-    this.rowClickedEvent.emit(event.data);
+    if (event.data && !isInteractiveClick(event.event)) this.rowClickedEvent.emit(event.data);
   }
 
   onSelectionChanged(event: SelectionChangedEvent<T>): void {

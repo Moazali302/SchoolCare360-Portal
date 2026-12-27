@@ -22,6 +22,10 @@ export const adminRoutes: Routes = [
   { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
   { path: 'dashboard', component: AdminDashboardComponent },
   { path: 'teachers/add', component: TeacherCreatePageComponent },
+  {
+    path: 'teachers/:teacherId',
+    loadComponent: () => import('./teacher-detail/teacher-detail').then((m) => m.TeacherDetailComponent),
+  },
   {path : 'teachers', component: TeacherListingComponent},
   { path: 'students/add', component: StudentCreatePageComponent },
   { path: 'students/records', component: StudentRecordsComponent },

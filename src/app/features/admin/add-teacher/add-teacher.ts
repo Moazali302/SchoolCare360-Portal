@@ -16,6 +16,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AdminTeachersService } from '@app/core/services/admin-teachers.service';
 import { ToastService } from '@app/core/services/toast.service';
 import { getHttpErrorMessage } from '@app/shared/utlis/http-error.util';
+import { generatePassword } from '@app/shared/utlis/password.util';
 import {
   CreateTeacherPayload,
   TeacherListItem,
@@ -142,11 +143,7 @@ export class AddTeacherComponent implements OnInit, OnDestroy {
 
   generatePassword(): void {
     if (this.mode !== 'create' || this.isSubmitting) return;
-    const characters = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%';
-    const randomValues = new Uint32Array(14);
-    globalThis.crypto.getRandomValues(randomValues);
-    const password = Array.from(randomValues, (value) => characters[value % characters.length]).join('');
-    this.form.controls.password.setValue(password);
+    this.form.controls.password.setValue(generatePassword());
     this.form.controls.password.markAsDirty();
     this.toaster.success('A secure password was generated.');
   }

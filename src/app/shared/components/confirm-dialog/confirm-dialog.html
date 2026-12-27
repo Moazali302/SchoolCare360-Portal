@@ -1,0 +1,27 @@
+<div class="confirm-dialog__backdrop" (click)="cancel()" (keydown.escape)="cancel()">
+  <section
+    class="confirm-dialog"
+    role="alertdialog"
+    aria-modal="true"
+    aria-labelledby="confirm-dialog-title"
+    aria-describedby="confirm-dialog-text"
+    cdkTrapFocus
+    [cdkTrapFocusAutoCapture]="true"
+    (click)="$event.stopPropagation()"
+  >
+    <h2 id="confirm-dialog-title">{{ heading() }}</h2>
+    <div id="confirm-dialog-text" class="confirm-dialog__text"><ng-content /></div>
+    <div class="confirm-dialog__actions">
+      <button type="button" [disabled]="isBusy()" (click)="cancel()">Cancel</button>
+      <button
+        type="button"
+        class="confirm-dialog__confirm"
+        [class.confirm-dialog__confirm--danger]="isDanger()"
+        [disabled]="isBusy() || !canConfirm()"
+        (click)="confirmed.emit()"
+      >
+        {{ isBusy() ? 'Saving…' : confirmLabel() }}
+      </button>
+    </div>
+  </section>
+</div>
