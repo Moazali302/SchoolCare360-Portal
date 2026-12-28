@@ -1,0 +1,62 @@
+@use '../fees-theme' as theme;
+
+:host {
+  display: block;
+}
+
+form,
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.field {
+  @include theme.field;
+}
+.btn {
+  @include theme.button;
+}
+.note {
+  margin: 0;
+  color: theme.$ink-soft;
+  font-size: 13px;
+}
+
+.result {
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #f2f4fb;
+  font-size: 14px;
+
+  div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .note {
+    margin-top: 4px;
+  }
+}
+
+:host(.is-inline) {
+  form,
+  .fields {
+    flex-flow: row wrap;
+    align-items: flex-end;
+  }
+
+  .fields {
+    flex: 1 1 420px;
+  }
+  .field {
+    flex: 1 1 150px;
+  }
+  .note {
+    order: 1;
+    flex-basis: 100%;
+  }
+  .btn {
+    min-height: 44px;
+  }
+}

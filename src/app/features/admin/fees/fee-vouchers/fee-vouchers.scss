@@ -1,0 +1,112 @@
+@use '../fees-theme' as theme;
+
+.vouchers {
+  @include theme.page;
+  @include theme.head;
+}
+
+.card {
+  @include theme.card;
+}
+.btn {
+  @include theme.button;
+}
+.field {
+  @include theme.field;
+}
+.state {
+  @include theme.state;
+}
+.hint {
+  margin: 14px 0 0;
+  color: theme.$ink-soft;
+  font-size: 13px;
+}
+.is-alert {
+  color: theme.$danger;
+}
+.is-strong {
+  font-weight: 700;
+}
+
+.columns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.form {
+  display: flex;
+  flex: 1 1 290px;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.dues {
+  display: flex;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid theme.$line;
+  cursor: pointer;
+
+  input {
+    width: 20px;
+    height: 20px;
+    flex: none;
+    margin: 1px 0 0;
+    accent-color: theme.$navy;
+  }
+  strong {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  small {
+    color: theme.$ink-soft;
+    font-size: 13px;
+  }
+}
+
+.list {
+  flex: 3 1 460px;
+
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+}
+
+.table-wrap {
+  overflow-x: auto;
+  margin-bottom: 14px;
+}
+
+table {
+  @include theme.table;
+
+  min-width: 600px;
+
+  tbody th span {
+    color: theme.$ink-soft;
+    font-weight: 400;
+  }
+}
+
+.submit {
+  width: 100%;
+  margin-top: 14px;
+}
+.done {
+  @include theme.done;
+  margin-top: 16px;
+}

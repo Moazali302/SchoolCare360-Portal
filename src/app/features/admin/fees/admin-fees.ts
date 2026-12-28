@@ -1,142 +1,182 @@
+import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  OnInit,
+  ElementRef,
   computed,
+  effect,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
-import {
-  FormBuilder,
-  FormsModule,
-  ReactiveFormsModule,
-  ValidationErrors,
-  ValidatorFn,
-  Validators,
-} from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
-import { Subject, Subscription, debounceTime, distinctUntilChanged } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Subject, Subscription, debounceTime, distinctUntilChanged, finalize } from 'rxjs';
 import {
-  AdminFeesService,
-  FeeListQuery,
-  FeePayment,
-  FeePaymentMethod,
+  FEE_STATUS_LABELS,
+  FeePaymentResult,
   FeeRecord,
   FeeStatus,
   FeeSummary,
-} from '@app/core/services/admin-fees.service';
-import { ToastService } from '@app/core/services/toast.service';
-import { getHttpErrorMessage } from '@app/shared/utlis/http-error.util';
+  feeBalance,
+} from '@app/core/models/fee.model';
+import { AdminFeesService } from '@app/core/services/admin-fees.service';
+import { FeeStatusComponent } from '@app/shared/components/fee-status/fee-status';
+import { PaginationComponent } from '@app/shared/components/pagination/pagination';
 import { downloadCsv } from '@app/shared/utlis/csv-export.util';
+import { getHttpErrorMessage } from '@app/shared/utlis/http-error.util';
+import { formatAmount, formatPkr } from '@app/shared/utlis/money.util';
+import { currentMonth, isMonthValue } from '@app/shared/utlis/month.util';
+import { formatMonth } from '../admin-dashboard/dashboard-charts.util';
+import { billableMonths, classTitle, monthName } from './fees.util';
+import { PaymentFormComponent } from './payment-form/payment-form';
+
+const PAGE_SIZE = 20;
+const FILTERS: (FeeStatus | '')[] = ['', 'Pending', 'Overdue', 'Partial', 'Paid', 'Moved'];
 
 @Component({
   selector: 'app-admin-fees',
-  imports: [FormsModule, ReactiveFormsModule],
+  imports: [
+    DatePipe,
+    FormsModule,
+    RouterLink,
+    FeeStatusComponent,
+    PaginationComponent,
+    PaymentFormComponent,
+  ],
   templateUrl: './admin-fees.html',
   styleUrl: './admin-fees.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AdminFeesComponent implements OnInit {
-  readonly fees = signal<FeeRecord[]>([]);
-  readonly summary = signal<FeeSummary | null>(null);
+export class AdminFeesComponent {
+  private readonly feesService = inject(AdminFeesService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  /** The dashboard links to a month with `?month=YYYY-MM`. */
+  readonly month = signal(linkedMonth(inject(ActivatedRoute)));
   readonly searchTerm = signal('');
   readonly statusFilter = signal<FeeStatus | ''>('');
-  /** The dashboard links to a month with `?month=YYYY-MM`. */
-  readonly month = signal(
-    linkedMonth(inject(ActivatedRoute).snapshot.queryParamMap.get('month')) ?? currentMonthValue(),
-  );
   readonly page = signal(1);
-  readonly pageSize = 20;
+  readonly pageSize = PAGE_SIZE;
+
+  readonly fees = signal<FeeRecord[]>([]);
   readonly total = signal(0);
-  readonly totalPages = signal(0);
   readonly isLoading = signal(false);
-  readonly isSummaryLoading = signal(false);
-  readonly isExporting = signal(false);
-  readonly isGeneratingVouchers = signal(false);
-  readonly hasError = signal(false);
   readonly errorMessage = signal('');
+  readonly summary = signal<FeeSummary | null>(null);
   readonly summaryError = signal('');
-  readonly voucherError = signal('');
-  readonly activeDialog = signal<'payment' | 'history' | null>(null);
-  readonly selectedFee = signal<FeeRecord | null>(null);
-  readonly isSubmittingPayment = signal(false);
-  readonly paymentError = signal('');
-  readonly payments = signal<FeePayment[]>([]);
-  readonly isLoadingHistory = signal(false);
-  readonly historyError = signal('');
+  readonly isExporting = signal(false);
 
-  readonly monthLabel = computed(() => {
-    const date = new Date(`${this.month()}-01T00:00:00`);
-    return Number.isNaN(date.getTime())
-      ? this.month()
-      : new Intl.DateTimeFormat('en-PK', { month: 'long', year: 'numeric' }).format(date);
-  });
-  readonly visiblePages = computed(() => {
-    const totalPages = this.totalPages();
-    const count = Math.min(5, totalPages);
-    const start = Math.max(1, Math.min(this.page() - 2, totalPages - count + 1));
-    return Array.from({ length: count }, (_, index) => start + index);
-  });
-  readonly firstResult = computed(() =>
-    this.total() === 0 ? 0 : (this.page() - 1) * this.pageSize + 1,
+  /** The fee whose part payment is being entered. */
+  readonly partFee = signal<FeeRecord | null>(null);
+  /** A payment is being saved or taken back. */
+  readonly isBusy = signal(false);
+  /** What was just recorded, until the next action. */
+  readonly lastPayment = signal<{ id: string; message: string } | null>(null);
+
+  readonly monthLabel = computed(() =>
+    formatMonth(this.month(), { month: 'long', year: 'numeric' }),
   );
-  readonly lastResult = computed(() =>
-    Math.min(this.page() * this.pageSize, this.total()),
+  readonly rows = computed(() =>
+    this.fees().map((fee) => {
+      const monthlyFee = fee.baseFee - fee.discount;
+      return {
+        fee,
+        monthlyFee: formatAmount(monthlyFee),
+        extras: formatAmount(fee.amountDue - monthlyFee),
+        total: formatAmount(fee.amountDue),
+        paid: formatAmount(fee.amountPaid),
+        balance: formatAmount(feeBalance(fee)),
+        isOpen: fee.status !== 'Paid' && fee.status !== 'Moved',
+      };
+    }),
   );
-
-  private readonly fb = inject(FormBuilder);
-  private readonly destroyRef = inject(DestroyRef);
-  private readonly feesService = inject(AdminFeesService);
-  private readonly toaster = inject(ToastService);
-  readonly paymentForm = this.fb.group({
-    amount: this.fb.control<number | null>(null, [
-      Validators.required,
-      Validators.min(0.01),
-      maxTwoDecimalPlacesValidator,
-    ]),
-    method: this.fb.nonNullable.control<FeePaymentMethod>('cash', [Validators.required]),
+  readonly stats = computed(() => {
+    const summary = this.summary();
+    if (!summary) return null;
+    const { billed, collected, pending, vouchersSent, statusCounts: counts } = summary;
+    const students = countAll(counts);
+    const openStudents = counts.Pending + counts.Overdue + counts.Partial;
+    const moved = Math.max(billed - collected - pending, 0);
+    return [
+      {
+        label: 'Revenue this month',
+        value: formatPkr(collected),
+        note: `${billed ? Math.round((collected / billed) * 100) : 0}% of the total billed`,
+      },
+      {
+        label: 'Total billed',
+        value: formatPkr(billed),
+        note: `${vouchersSent} of ${students} vouchers generated`,
+      },
+      {
+        label: 'Remaining',
+        value: formatPkr(pending),
+        note: moved
+          ? `${formatPkr(moved)} moved to a later voucher`
+          : `From ${openStudents} student${openStudents === 1 ? '' : 's'}`,
+        isAlert: !moved && openStudents > 0,
+      },
+      {
+        label: 'Paid in full',
+        value: `${counts.Paid} of ${students}`,
+        note: `${counts.Partial} part paid, ${counts.Pending + counts.Overdue} unpaid`,
+      },
+    ];
+  });
+  /** Moved is only offered when a balance has moved. */
+  readonly filters = computed(() => {
+    const counts = this.summary()?.statusCounts;
+    return FILTERS.filter((value) => value !== 'Moved' || counts?.Moved).map((value) => ({
+      value,
+      label: value ? FEE_STATUS_LABELS[value] : 'All',
+      count: counts && (value ? counts[value] : countAll(counts)),
+    }));
+  });
+  /** Next month's vouchers once this month's are out. */
+  readonly voucherMonth = computed(() => {
+    const [current, next] = billableMonths();
+    const isDone = this.month() === current && !!this.summary()?.vouchersSent;
+    return isDone || this.month() === next ? next : current;
   });
 
+  protected readonly monthName = monthName;
+  protected readonly classTitle = classTitle;
+
+  private readonly partPanel = viewChild<ElementRef<HTMLElement>>('partPanel');
   private readonly searchChanges = new Subject<string>();
   private listRequest?: Subscription;
   private summaryRequest?: Subscription;
-  private paymentRequest?: Subscription;
-  private historyRequest?: Subscription;
-  private voucherRequest?: Subscription;
 
-  ngOnInit(): void {
+  constructor() {
     this.searchChanges
-      .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => {
-        this.page.set(1);
-        this.loadFees();
-      });
-    this.loadMonthData();
+      .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed())
+      .subscribe(() => this.goToPage(1));
+    // The panel is above the list, which can be scrolled far down.
+    effect(() => {
+      if (this.partFee()) this.partPanel()?.nativeElement.focus();
+    });
+    this.reload();
   }
 
-  loadMonthData(): void {
+  reload(): void {
     this.loadSummary();
     this.loadFees();
   }
 
   loadSummary(): void {
     this.summaryRequest?.unsubscribe();
-    this.isSummaryLoading.set(true);
     this.summaryError.set('');
-    this.summaryRequest = this.feesService.getSummary(this.month())
+    this.summaryRequest = this.feesService
+      .getSummary(this.month())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (response) => {
-          this.summary.set(response.data);
-          this.isSummaryLoading.set(false);
-        },
+        next: ({ data }) => this.summary.set(data),
         error: (error: unknown) => {
           this.summary.set(null);
-          this.isSummaryLoading.set(false);
-          this.summaryError.set(getHttpErrorMessage(error));
-          this.toaster.error(`Unable to load fee summary: ${this.summaryError()}`);
+          this.summaryError.set(getHttpErrorMessage(error, 'Unable to load the fee summary.'));
         },
       });
   }
@@ -144,250 +184,156 @@ export class AdminFeesComponent implements OnInit {
   loadFees(): void {
     this.listRequest?.unsubscribe();
     this.isLoading.set(true);
-    this.hasError.set(false);
     this.errorMessage.set('');
-    this.listRequest = this.feesService.getFees(this.listQuery())
-      .pipe(takeUntilDestroyed(this.destroyRef))
+    this.listRequest = this.feesService
+      .getFees({
+        month: this.month(),
+        ...this.activeFilters(),
+        page: this.page(),
+        limit: PAGE_SIZE,
+      })
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.isLoading.set(false)),
+      )
       .subscribe({
-        next: (response) => {
-          this.fees.set(response.data.items);
-          this.page.set(response.data.page);
-          this.total.set(response.data.total);
-          this.totalPages.set(response.data.totalPages);
-          this.isLoading.set(false);
+        next: ({ data }) => {
+          // The last row of a page can leave the filter once it is paid.
+          if (!data.items.length && data.total && this.page() > 1) {
+            this.goToPage(data.totalPages);
+            return;
+          }
+          this.fees.set(data.items);
+          this.total.set(data.total);
         },
         error: (error: unknown) => {
           this.fees.set([]);
           this.total.set(0);
-          this.totalPages.set(0);
-          this.isLoading.set(false);
-          this.hasError.set(true);
-          this.errorMessage.set(getHttpErrorMessage(error));
-          this.toaster.error(this.errorMessage());
+          this.errorMessage.set(getHttpErrorMessage(error, 'Unable to load the fees.'));
         },
       });
   }
 
-  onMonthChange(month: string): void {
+  changeMonth(month: string): void {
     if (!isMonthValue(month) || month === this.month()) return;
     this.month.set(month);
     this.page.set(1);
-    this.voucherError.set('');
-    this.loadMonthData();
+    this.statusFilter.set('');
+    this.summary.set(null);
+    this.partFee.set(null);
+    this.lastPayment.set(null);
+    this.reload();
   }
 
-  onSearchChange(search: string): void {
+  changeSearch(search: string): void {
     this.searchTerm.set(search);
     this.searchChanges.next(search.trim());
   }
 
-  onStatusChange(status: FeeStatus | ''): void {
+  changeStatus(status: FeeStatus | ''): void {
     this.statusFilter.set(status);
-    this.page.set(1);
-    this.loadFees();
+    this.goToPage(1);
   }
 
   goToPage(page: number): void {
-    if (page < 1 || page > this.totalPages() || page === this.page() || this.isLoading()) return;
     this.page.set(page);
     this.loadFees();
   }
 
-  openPaymentForm(fee: FeeRecord): void {
-    this.historyRequest?.unsubscribe();
-    this.activeDialog.set('payment');
-    this.selectedFee.set(fee);
-    this.paymentError.set('');
-    this.paymentForm.reset({
-      amount: Math.max(fee.amountDue - fee.amountPaid, 0),
-      method: 'cash',
+  askPart(fee: FeeRecord): void {
+    this.lastPayment.set(null);
+    this.partFee.set(fee);
+  }
+
+  markPaid(fee: FeeRecord): void {
+    if (this.isBusy()) return;
+    this.isBusy.set(true);
+    this.feesService
+      .submitPayment(fee.id, feeBalance(fee), 'cash')
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.isBusy.set(false)),
+      )
+      .subscribe({
+        next: ({ data }) => this.onPaid(data),
+        // The balance shown may be outdated. The error interceptor shows the message.
+        error: () => this.reload(),
+      });
+  }
+
+  onPaid({ fee, payment }: FeePaymentResult): void {
+    const received = `${formatPkr(payment.amount)} received from ${fee.studentName}`;
+    this.lastPayment.set({
+      id: payment.id,
+      message:
+        fee.status === 'Paid'
+          ? `${received}. The bill is now Paid.`
+          : `${received}. ${formatPkr(feeBalance(fee))} is left for the next voucher.`,
     });
+    this.partFee.set(null);
+    this.reload();
   }
 
-  submitPayment(): void {
-    const fee = this.selectedFee();
-    if (this.isSubmittingPayment() || !fee) return;
-    this.paymentError.set('');
-    if (this.paymentForm.invalid) {
-      this.paymentForm.markAllAsTouched();
-      return;
-    }
-
-    const { amount, method } = this.paymentForm.getRawValue();
-    if (amount === null || amount <= 0) return;
-
-    this.isSubmittingPayment.set(true);
-    this.paymentRequest?.unsubscribe();
-    this.paymentRequest = this.feesService
-      .submitPayment(fee.id, amount, method)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (response) => {
-          this.replaceFee(response.data.fee);
-          this.isSubmittingPayment.set(false);
-          this.activeDialog.set(null);
-          this.selectedFee.set(null);
-          this.toaster.success('Payment recorded successfully.');
-          this.loadMonthData();
-        },
-        error: (error: unknown) => {
-          this.isSubmittingPayment.set(false);
-          this.paymentError.set(getHttpErrorMessage(error));
-          this.toaster.error(this.paymentError());
-        },
-      });
-  }
-
-  openPaymentHistory(fee: FeeRecord): void {
-    this.activeDialog.set('history');
-    this.selectedFee.set(fee);
-    this.payments.set([]);
-    this.historyError.set('');
-    this.isLoadingHistory.set(true);
-    this.historyRequest?.unsubscribe();
-    this.historyRequest = this.feesService.getPaymentHistory(fee.id)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (response) => {
-          this.payments.set(response.data);
-          this.isLoadingHistory.set(false);
-        },
-        error: (error: unknown) => {
-          this.isLoadingHistory.set(false);
-          this.historyError.set(getHttpErrorMessage(error));
-          this.toaster.error(this.historyError());
-        },
-      });
-  }
-
-  closeDialog(): void {
-    if (this.isSubmittingPayment()) return;
-    this.historyRequest?.unsubscribe();
-    this.activeDialog.set(null);
-    this.selectedFee.set(null);
-    this.paymentError.set('');
-    this.historyError.set('');
-  }
-
-  generateVouchers(): void {
-    if (this.isGeneratingVouchers()) return;
-    this.isGeneratingVouchers.set(true);
-    this.voucherError.set('');
-    this.voucherRequest?.unsubscribe();
-    this.voucherRequest = this.feesService.generateVouchers(this.month())
-      .pipe(takeUntilDestroyed(this.destroyRef))
+  undoLastPayment(): void {
+    const payment = this.lastPayment();
+    if (!payment || this.isBusy()) return;
+    this.isBusy.set(true);
+    this.feesService
+      .cancelPayment(payment.id)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.isBusy.set(false)),
+      )
       .subscribe({
         next: () => {
-          this.isGeneratingVouchers.set(false);
-          this.toaster.success(`Voucher generation completed for ${this.monthLabel()}.`);
-          this.loadMonthData();
+          this.lastPayment.set(null);
+          this.reload();
         },
-        error: (error: unknown) => {
-          this.isGeneratingVouchers.set(false);
-          const message = isHttpStatus(error, 503)
-            ? 'WhatsApp delivery is not configured yet. Vouchers were not sent.'
-            : getHttpErrorMessage(error);
-          this.voucherError.set(message);
-          this.toaster.error(message);
-        },
+        error: () => this.reload(),
       });
   }
 
-  isPaid(fee: FeeRecord): boolean {
-    return fee.status === 'Paid';
-  }
-
-  statusClass(fee: FeeRecord): string {
-    switch (fee.status) {
-      case 'Paid': return 'fee-status--paid';
-      case 'Partial': return 'fee-status--partial';
-      case 'Overdue': return 'fee-status--overdue';
-      case 'Pending': return 'fee-status--pending';
-    }
-  }
-
-  initials(name: string): string {
-    return name.trim().split(/\s+/).filter(Boolean).slice(0, 2)
-      .map((part) => part[0]?.toUpperCase() ?? '').join('');
-  }
-
-  formatPkr(amount: number): string {
-    return `PKR ${amount.toLocaleString('en-PK', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
-  }
-
-  formatDate(value: string | null): string {
-    if (!value) return '—';
-    const date = new Date(value);
-    return Number.isNaN(date.getTime())
-      ? value
-      : new Intl.DateTimeFormat('en-PK', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-        ...(value.includes('T') ? { hour: '2-digit', minute: '2-digit' } : {}),
-      }).format(date);
-  }
-
+  /** Every matching fee, not only the ones on the page. */
   exportFees(): void {
-    const fees = this.fees();
-    if (this.isExporting() || fees.length === 0) return;
+    if (this.isExporting()) return;
     this.isExporting.set(true);
-    try {
-      downloadCsv('fees.csv', [
-        { header: 'Student', value: (fee) => fee.studentName },
-        { header: 'Class', value: (fee) => fee.className },
-        { header: 'Net Payable', value: (fee) => fee.amountDue },
-        { header: 'Paid', value: (fee) => fee.amountPaid },
-        { header: 'Status', value: (fee) => fee.status },
-        { header: 'Due Date', value: (fee) => fee.dueDate ?? '' },
-        { header: 'Voucher Sent', value: (fee) => fee.voucherSent === true ? 'Yes' : 'No' },
-      ], fees);
-      this.toaster.success(`${fees.length} fee record${fees.length === 1 ? '' : 's'} exported.`);
-    } finally {
-      this.isExporting.set(false);
-    }
+    const month = this.month();
+    this.feesService
+      .getAllFees(month, this.activeFilters())
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.isExporting.set(false)),
+      )
+      .subscribe({
+        next: (fees) =>
+          downloadCsv(
+            `fees-${month}.csv`,
+            [
+              { header: 'Student', value: (fee) => fee.studentName },
+              { header: 'Class', value: (fee) => fee.className },
+              { header: 'Voucher', value: (fee) => fee.voucherNo ?? '' },
+              { header: 'Monthly fee', value: (fee) => fee.baseFee - fee.discount },
+              { header: 'Total', value: (fee) => fee.amountDue },
+              { header: 'Paid', value: (fee) => fee.amountPaid },
+              { header: 'Remaining', value: feeBalance },
+              { header: 'Due date', value: (fee) => fee.dueDate ?? '' },
+              { header: 'Status', value: (fee) => FEE_STATUS_LABELS[fee.status] },
+            ],
+            fees,
+          ),
+        error: () => undefined,
+      });
   }
 
-  private listQuery(): FeeListQuery {
-    return {
-      month: this.month(),
-      status: this.statusFilter(),
-      search: this.searchTerm().trim(),
-      page: this.page(),
-      limit: this.pageSize,
-    };
-  }
-
-  private replaceFee(updatedFee: FeeRecord): void {
-    this.fees.update((fees) =>
-      fees.map((fee) => fee.id === updatedFee.id ? updatedFee : fee),
-    );
+  private activeFilters() {
+    return { status: this.statusFilter(), search: this.searchTerm().trim() };
   }
 }
 
-const maxTwoDecimalPlacesValidator: ValidatorFn = (control): ValidationErrors | null => {
-  const value = control.value;
-  if (value === null || value === undefined || value === '') return null;
-  return /^\d+(?:\.\d{1,2})?$/.test(String(value)) ? null : { maxDecimalPlaces: true };
-};
+const countAll = (counts: Record<FeeStatus, number>): number =>
+  Object.values(counts).reduce((sum, count) => sum + count, 0);
 
-function currentMonthValue(): string {
-  const date = new Date();
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-}
-
-function linkedMonth(value: string | null): string | null {
-  return value && isMonthValue(value) ? value : null;
-}
-
-function isMonthValue(value: string): boolean {
-  const match = /^(\d{4})-(\d{2})$/.exec(value);
-  if (!match) return false;
-  const month = Number(match[2]);
-  return month >= 1 && month <= 12;
-}
-
-function isHttpStatus(error: unknown, status: number): boolean {
-  return !!error && typeof error === 'object' &&
-    'status' in error && error.status === status;
+function linkedMonth(route: ActivatedRoute): string {
+  const month = route.snapshot.queryParamMap.get('month');
+  return isMonthValue(month) ? month : currentMonth();
 }

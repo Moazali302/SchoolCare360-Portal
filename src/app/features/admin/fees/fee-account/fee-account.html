@@ -1,0 +1,238 @@
+<main class="account">
+  <header class="head">
+    <div>
+      @if (fee(); as fee) {
+        <h1>{{ fee.studentName }}</h1>
+        <p>
+          {{ classTitle(fee.className) }}, roll number {{ fee.rollNo ?? '—' }}, voucher
+          {{ fee.voucherNo }}
+        </p>
+      } @else {
+        <h1>Fee account</h1>
+      }
+    </div>
+    <a class="back" routerLink="/admin/fees" [queryParams]="{ month: fee()?.month }">
+      <span aria-hidden="true">‹</span> All students
+    </a>
+  </header>
+
+  @if (errorMessage()) {
+    <div class="card state" role="alert">
+      <p>{{ errorMessage() }}</p>
+      <button type="button" class="btn" (click)="load()">Try again</button>
+    </div>
+  } @else if (account(); as account) {
+    <div class="columns">
+      <section class="card bill">
+        <div class="card__head">
+          <h2>{{ billMonth() }} bill</h2>
+          <app-fee-status [status]="account.fee.status" />
+        </div>
+
+        <h3>Fee and dues</h3>
+        <div class="line">
+          <div>
+            <div class="title">{{ billMonth() }} fee</div>
+            @if (account.fee.discount) {
+              <div class="note">
+                Monthly fee {{ formatAmount(account.fee.baseFee) }}, discount
+                {{ formatAmount(account.fee.discount) }}
+              </div>
+            }
+          </div>
+          <div class="value">{{ formatPkr(account.fee.baseFee - account.fee.discount) }}</div>
+        </div>
+        @for (bill of account.carried; track bill.id) {
+          <div class="line">
+            <div>
+              <div class="title">{{ monthName(bill.month) }} balance</div>
+              <div class="note">
+                Paid {{ formatAmount(bill.paid) }} of {{ formatAmount(bill.total) }}
+              </div>
+            </div>
+            <div class="value">{{ formatPkr(bill.total - bill.paid) }}</div>
+          </div>
+        }
+
+        @if (account.charges.length) {
+          <h3>Added by the school</h3>
+          @for (charge of account.charges; track charge.id) {
+            <div class="line" [class.is-removed]="charge.isRemoved">
+              <div>
+                <div class="title">
+                  {{ charge.title }}
+                  <span class="kind" [attr.data-kind]="charge.kind">{{
+                    kindLabels[charge.kind]
+                  }}</span>
+                </div>
+                @if (charge.reason) {
+                  <div class="note">{{ charge.reason }}</div>
+                }
+                <div class="note">
+                  Added{{ charge.addedBy ? ' by ' + charge.addedBy : '' }},
+                  {{ charge.addedAt | date: 'MMM d' }}
+                </div>
+              </div>
+              <div class="line__end">
+                <div class="value">{{ formatPkr(charge.amount) }}</div>
+                @if (account.fee.status !== 'Moved') {
+                  <button
+                    type="button"
+                    class="link"
+                    [attr.aria-label]="(charge.isRemoved ? 'Add back ' : 'Remove ') + charge.title"
+                    [disabled]="isBusy()"
+                    (click)="toggleCharge(charge)"
+                  >
+                    {{ charge.isRemoved ? 'Add back' : 'Remove' }}
+                  </button>
+                }
+              </div>
+            </div>
+          }
+        }
+
+        <div class="total">
+          <span>Total</span><span>{{ formatPkr(account.fee.amountDue) }}</span>
+        </div>
+        @if (account.fee.amountPaid) {
+          <div class="sum">
+            <span>Paid</span><span>{{ formatPkr(account.fee.amountPaid) }}</span>
+          </div>
+          <div class="sum">
+            <span>Remaining</span><strong>{{ formatPkr(balance()) }}</strong>
+          </div>
+        }
+        <a class="btn" routerLink="/admin/fees/charge" [queryParams]="chargeParams()"
+          >Add extra charge</a
+        >
+      </section>
+
+      <div class="side">
+        <section class="card">
+          <div class="card__head"><h2>Change fee status</h2></div>
+          @if (lastPayment(); as last) {
+            <div class="done" role="status">
+              <strong>Status changed</strong>
+              <p>
+                {{ formatPkr(last.payment.amount) }} added to revenue.
+                @if (feeBalance(last.fee); as left) {
+                  The student now sees Part paid, with {{ formatPkr(left) }} remaining.
+                } @else {
+                  The student now sees Paid.
+                }
+              </p>
+              <div class="done__actions">
+                <button
+                  type="button"
+                  class="btn"
+                  [disabled]="isBusy()"
+                  (click)="cancelPayment(last.payment.id)"
+                >
+                  Undo
+                </button>
+                @if (feeBalance(last.fee)) {
+                  <button type="button" class="btn" (click)="lastPayment.set(null)">
+                    Add another payment
+                  </button>
+                }
+              </div>
+            </div>
+          } @else if (account.fee.carriedTo; as later) {
+            <p class="text">
+              The balance of {{ formatPkr(balance()) }} is on the
+              {{ monthName(later.month) }} voucher. Receive it there.
+            </p>
+            <a class="btn" [routerLink]="['/admin/fees', later.id]"
+              >Open {{ monthName(later.month) }} voucher</a
+            >
+          } @else if (!balance()) {
+            <p class="text">Paid in full. Nothing is remaining on this bill.</p>
+          } @else {
+            <app-payment-form [fee]="account.fee" (saved)="onPaid($event)" />
+          }
+        </section>
+
+        @if (account.payments.length) {
+          <section class="card">
+            <div class="card__head"><h2>Payments received</h2></div>
+            @for (payment of account.payments; track payment.id) {
+              <div class="line">
+                <div>
+                  <div class="title">{{ formatPkr(payment.amount) }}</div>
+                  <div class="note">
+                    {{ methodLabels[payment.method] }}, {{ payment.receivedAt | date: 'MMM d, y' }}
+                  </div>
+                </div>
+                @if (account.fee.status !== 'Moved') {
+                  <button
+                    type="button"
+                    class="link"
+                    [attr.aria-label]="'Undo the payment of ' + formatPkr(payment.amount)"
+                    [disabled]="isBusy()"
+                    (click)="paymentToCancel.set(payment)"
+                  >
+                    Undo
+                  </button>
+                }
+              </div>
+            }
+          </section>
+        }
+      </div>
+    </div>
+
+    <section class="card">
+      <div class="card__head"><h2>Previous fees</h2></div>
+      @if (account.previous.length) {
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Month</th>
+                <th scope="col">Voucher</th>
+                <th scope="col" class="amount">Total</th>
+                <th scope="col" class="amount">Paid</th>
+                <th scope="col" class="amount">Remaining</th>
+                <th scope="col">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (bill of account.previous; track bill.id) {
+                <tr>
+                  <th scope="row">
+                    <a class="link" [routerLink]="['/admin/fees', bill.id]">{{
+                      bill.month + '-01' | date: 'MMMM y'
+                    }}</a>
+                  </th>
+                  <td>{{ bill.voucherNo }}</td>
+                  <td class="amount">{{ formatAmount(bill.total) }}</td>
+                  <td class="amount">{{ formatAmount(bill.paid) }}</td>
+                  <td class="amount">{{ formatAmount(bill.total - bill.paid) }}</td>
+                  <td><app-fee-status [status]="bill.status" /></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p class="text">No earlier fees.</p>
+      }
+    </section>
+  } @else {
+    <div class="card state" role="status"><p>Loading fee account…</p></div>
+  }
+
+  @if (paymentToCancel(); as payment) {
+    <app-confirm-dialog
+      heading="Undo this payment?"
+      confirmLabel="Undo payment"
+      [isDanger]="true"
+      [isBusy]="isBusy()"
+      (confirmed)="cancelPayment(payment.id)"
+      (cancelled)="paymentToCancel.set(null)"
+    >
+      {{ formatPkr(payment.amount) }} will be taken out of the revenue and added to what the student
+      still has to pay.
+    </app-confirm-dialog>
+  }
+</main>

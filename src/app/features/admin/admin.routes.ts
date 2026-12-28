@@ -32,6 +32,20 @@ export const adminRoutes: Routes = [
   { path: 'students/:studentId/edit', component: StudentCreatePageComponent },
   { path: 'students/:studentId', component: StudentPerformanceComponent, data: { viewer: 'admin' } },
   { path: 'students', component: StudentListingComponent },
+  {
+    path: 'fees/charge',
+    loadComponent: () => import('./fees/fee-charge/fee-charge').then((m) => m.FeeChargeComponent),
+  },
+  {
+    path: 'fees/vouchers',
+    loadComponent: () =>
+      import('./fees/fee-vouchers/fee-vouchers').then((m) => m.FeeVouchersComponent),
+  },
+  {
+    path: 'fees/:feeId',
+    loadComponent: () =>
+      import('./fees/fee-account/fee-account').then((m) => m.FeeAccountComponent),
+  },
   { path: 'fees', component: AdminFeesComponent },
   { path: 'analytics', component: AdminAnalyticsComponent },
   {

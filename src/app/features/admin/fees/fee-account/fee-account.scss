@@ -1,0 +1,112 @@
+@use '../fees-theme' as theme;
+
+.account {
+  @include theme.page;
+  @include theme.head;
+}
+
+.card {
+  @include theme.card;
+
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+}
+
+.btn {
+  @include theme.button;
+}
+.link {
+  @include theme.link;
+  min-height: 32px;
+  font-size: 13px;
+}
+.state {
+  @include theme.state;
+}
+.line {
+  @include theme.bill-line;
+}
+.text {
+  margin: 0 0 14px;
+  color: theme.$ink-soft;
+  font-size: 14px;
+  &:last-child {
+    margin: 0;
+  }
+}
+
+.columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.bill {
+  flex: 3 1 420px;
+
+  h3 {
+    margin: 18px 0 8px;
+    color: theme.$ink-soft;
+    font-size: 13px;
+    font-weight: 700;
+  }
+}
+
+.side {
+  display: flex;
+  min-width: 0;
+  flex: 2 1 300px;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.line__end {
+  text-align: right;
+}
+.is-removed .value {
+  color: theme.$ink-soft;
+  text-decoration: line-through;
+}
+
+.total,
+.sum {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.total {
+  padding: 16px 0;
+  border-top: 2px solid theme.$ink;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.sum {
+  padding-bottom: 12px;
+  font-size: 14px;
+}
+
+.done {
+  @include theme.done;
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+table {
+  @include theme.table;
+  min-width: 620px;
+}
