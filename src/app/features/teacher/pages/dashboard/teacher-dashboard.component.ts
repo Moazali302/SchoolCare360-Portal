@@ -9,7 +9,6 @@ import {
 import { DOCUMENT, DatePipe, TitleCasePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { MatMenuModule } from '@angular/material/menu';
 import {
   EMPTY,
   Subject,
@@ -40,7 +39,7 @@ const REFRESH_MS = 60_000;
 @Component({
   selector: 'app-teacher-dashboard',
   standalone: true,
-  imports: [DatePipe, TitleCasePipe, RouterLink, MatMenuModule],
+  imports: [DatePipe, TitleCasePipe, RouterLink],
   templateUrl: './teacher-dashboard.component.html',
   styleUrl: './teacher-dashboard.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

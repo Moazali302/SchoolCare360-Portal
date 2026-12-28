@@ -61,6 +61,7 @@ export const API = {
     SUBMIT: '/student-attendance/SubmitAttendanceRegister',
     UPDATE: '/student-attendance/UpdateAttendanceRegister'
   },
+  TEACHER_DASHBOARD: '/teacher/GetTeacherDashboard',
   TEACHER_ATTENDANCE: {
     MINE: '/teacher-attendance/GetMyAttendance',
     MARK: '/teacher-attendance/MarkMyAttendance',

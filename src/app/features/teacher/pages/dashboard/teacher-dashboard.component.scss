@@ -33,6 +33,24 @@ $row-border: #eef0f5;
     font-size: 14px;
   }
 
+  &__state {
+    min-height: 180px;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    color: $muted;
+    font-size: 13px;
+
+    p {
+      margin: 0;
+    }
+
+    button {
+      border: 0;
+      cursor: pointer;
+    }
+  }
+
   &__row {
     display: grid;
     align-items: stretch;
@@ -259,17 +277,16 @@ $row-border: #eef0f5;
 
 /* Today timetable */
 .timetable {
-  position: relative; // keeps the sr-only header text inside the scroll area
   overflow-x: auto;
 
   table {
     width: 100%;
-    min-width: 640px;
+    min-width: 560px;
     border-collapse: collapse;
   }
 
   th {
-    padding: 10px 14px;
+    padding: 10px;
     background: #f4f5f9;
     color: $muted;
     font-size: 11px;
@@ -280,10 +297,15 @@ $row-border: #eef0f5;
   }
 
   td {
-    padding: 12px 14px;
+    padding: 12px 10px;
     border-top: 1px solid $row-border;
     color: #374151;
     font-size: 13px;
+  }
+
+  th:first-child,
+  td:first-child {
+    padding-left: 24px;
   }
 
   &__row--now td {
@@ -300,11 +322,6 @@ $row-border: #eef0f5;
     white-space: nowrap;
   }
 
-  &__action {
-    width: 1%;
-    white-space: nowrap;
-  }
-
   &__register {
     display: inline-flex;
     height: 32px;
@@ -316,40 +333,12 @@ $row-border: #eef0f5;
     font-size: 12px;
     font-weight: 600;
     text-decoration: none;
+    white-space: nowrap;
 
     &:hover {
       background: $navy-dark;
     }
-  }
 
-  &__menu {
-    display: inline-flex;
-    width: 32px;
-    height: 32px;
-    align-items: center;
-    justify-content: center;
-    border: 1px solid $border;
-    border-radius: 8px;
-    background: #fff;
-    color: $muted;
-    cursor: pointer;
-
-    &:hover {
-      background: #f6f7fb;
-      color: $navy;
-    }
-
-    svg {
-      width: 16px;
-      height: 16px;
-      fill: none;
-      stroke: currentColor;
-      stroke-width: 2;
-    }
-  }
-
-  &__register,
-  &__menu {
     &:focus-visible {
       outline: 3px solid rgb(16 30 90 / 22%);
       outline-offset: 2px;
@@ -419,6 +408,18 @@ $row-border: #eef0f5;
   border-top: 3px solid transparent;
   border-radius: 18px;
   background: #fff;
+  color: inherit;
+  text-decoration: none;
+  transition: box-shadow 0.15s;
+
+  &:hover {
+    box-shadow: 0 6px 18px rgb(16 30 90 / 10%);
+  }
+
+  &:focus-visible {
+    outline: 3px solid rgb(16 30 90 / 22%);
+    outline-offset: 2px;
+  }
 
   &--highlighted {
     border-top-color: $yellow;
@@ -512,11 +513,22 @@ $row-border: #eef0f5;
     gap: 12px;
     padding: 14px 0;
     border-top: 1px solid $row-border;
+    text-decoration: none;
+  }
 
-    &:first-child {
-      padding-top: 0;
-      border-top: 0;
-    }
+  > :first-child,
+  > :first-child > .list__item {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  a.list__item:hover .list__title {
+    text-decoration: underline;
+  }
+
+  &__empty {
+    color: $muted;
+    font-size: 13px;
   }
 
   &__text {
@@ -530,33 +542,12 @@ $row-border: #eef0f5;
     color: $navy-dark;
     font-size: 13px;
     font-weight: 600;
+    overflow-wrap: anywhere;
   }
 
   &__meta {
     color: $muted;
     font-size: 12px;
-  }
-}
-
-.task {
-  display: flex;
-  min-width: 0;
-  align-items: flex-start;
-  gap: 12px;
-  cursor: pointer;
-
-  input {
-    width: 18px;
-    height: 18px;
-    flex: none;
-    margin: 1px 0 0;
-    accent-color: $navy;
-    cursor: pointer;
-  }
-
-  &--done .list__title {
-    color: $muted;
-    text-decoration: line-through;
   }
 }
 
@@ -610,16 +601,6 @@ $row-border: #eef0f5;
       background: $red;
     }
   }
-}
-
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 
 @media (max-width: 1200px) {
