@@ -2,7 +2,7 @@
   <header class="settings__header">
     <div>
       <h1>Settings</h1>
-      <p>Manage your school profile, campus location and password.</p>
+      <p>Manage your school profile, campus location, fee account and password.</p>
     </div>
     @if (campus(); as form) {
       <div class="actions">
@@ -33,6 +33,9 @@
     }
     @case ('campus') {
       <app-campus-location />
+    }
+    @case ('fee-account') {
+      <app-school-fee-account />
     }
     @case ('password') {
       <app-change-password />

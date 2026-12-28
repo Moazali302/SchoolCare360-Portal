@@ -23,6 +23,7 @@ import {
 } from '@app/core/models/Complaint.model';
 import { ComplaintsService } from '@app/core/services/complaint.service';
 import { ToastService } from '@app/core/services/toast.service';
+import { ChatMessage, MessageListComponent } from '@app/shared/components/message-list/message-list';
 import { getHttpErrorMessage } from '@app/shared/utlis/http-error.util';
 import { downloadBlob } from '@app/shared/utlis/file-download.util';
 
@@ -37,7 +38,7 @@ const COMPLAINT_TABS: { id: ComplaintTab; label: string }[] = [
 @Component({
   selector: 'app-admin-complaints',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule, RouterLink],
+  imports: [DatePipe, ReactiveFormsModule, RouterLink, MessageListComponent],
   templateUrl: './admin-complaints.html',
   styleUrl: './admin-complaints.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -63,6 +64,8 @@ export class AdminComplaintsComponent {
   readonly isSaving = signal(false);
   readonly remarksMaxLength = COMPLAINT_TEXT_MAX_LENGTH;
   readonly categoryLabel = complaintCategoryLabel;
+  /** The complaint and its replies; only for received ones. */
+  readonly messages = signal<ChatMessage[]>([]);
   /** The admin's work on a received complaint. */
   readonly form = inject(FormBuilder).nonNullable.group({
     status: ['OPEN' as ComplaintStatus],
@@ -72,6 +75,7 @@ export class AdminComplaintsComponent {
   private readonly searchChanges = new Subject<string>();
   private search = '';
   private listRequest?: Subscription;
+  private messagesRequest?: Subscription;
 
   constructor() {
     this.searchChanges
@@ -147,16 +151,45 @@ export class AdminComplaintsComponent {
 
   openDetails(complaint: Complaint): void {
     this.selectedComplaint.set(complaint);
-    this.form.reset({ status: complaint.status, remarks: complaint.remarks ?? '' });
+    this.form.reset({ status: complaint.status, remarks: '' });
+    if (this.activeTab() === 'received') this.loadMessages(complaint);
   }
 
-  /** The teacher or student sees the status and the remarks in their portal. */
+  private loadMessages({ id, description, createdAt, raisedBy }: Complaint): void {
+    const sender = raisedBy?.name ?? 'Requester';
+    const first = { message: description, author: sender, createdAt, isOwn: false };
+    this.messages.set([first]);
+    this.messagesRequest?.unsubscribe();
+    this.messagesRequest = this.complaintsService
+      .getMessages(id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (messages) =>
+          this.messages.set([
+            first,
+            ...messages.map((item) => ({
+              message: item.message,
+              author: item.isFromSender ? sender : (item.authorName ?? 'School office'),
+              createdAt: item.createdAt,
+              isOwn: !item.isFromSender,
+            })),
+          ]),
+        // The error interceptor already shows the message.
+        error: () => undefined,
+      });
+  }
+
+  /** The teacher or student sees the status and the reply in their portal. */
   save(complaint: Complaint): void {
     if (this.isSaving()) return;
     this.isSaving.set(true);
     const { status, remarks } = this.form.getRawValue();
     this.complaintsService
-      .updateReceivedComplaint(complaint.id, { status, remarks: remarks.trim() })
+      .updateReceivedComplaint(complaint.id, {
+        status,
+        // Without a new reply the last one stays.
+        remarks: remarks.trim() || undefined,
+      })
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.isSaving.set(false)),
@@ -173,6 +206,7 @@ export class AdminComplaintsComponent {
   }
 
   closeDetails(): void {
+    this.messagesRequest?.unsubscribe();
     this.selectedComplaint.set(null);
   }
 

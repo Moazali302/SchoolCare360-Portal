@@ -1,7 +1,7 @@
 import { Observable, map } from 'rxjs';
 import { AdminStudentsService } from '@app/core/services/admin-students.service';
+import { classTitle } from '@app/shared/utlis/class-title.util';
 import { addMonths, currentMonth } from '@app/shared/utlis/month.util';
-import { formatMonth } from '../admin-dashboard/dashboard-charts.util';
 import { classLabel, naturalCompare } from '../schedules/schedule.utils';
 
 export interface FeeOption {
@@ -9,12 +9,8 @@ export interface FeeOption {
   label: string;
 }
 
-/** "2026-11" → "November" */
-export const monthName = (month: string): string => formatMonth(month, { month: 'long' });
-
-/** "8-A" → "Class 8-A"; some schools already have the word in the name. */
-export const classTitle = (name: string): string =>
-  /^class\b/i.test(name) ? name : `Class ${name}`;
+export { classTitle } from '@app/shared/utlis/class-title.util';
+export { monthName } from '@app/shared/utlis/month.util';
 
 /** Charges and vouchers are for the running month or the one after it. */
 export const billableMonths = (): string[] => [currentMonth(), addMonths(currentMonth(), 1)];

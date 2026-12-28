@@ -52,11 +52,6 @@ export class StudentPerformanceService {
     return this.api.get<StudentPerformanceDetail>(API.STUDENT_PERFORMANCE.GET(studentId));
   }
 
-  /** Student only: their own performance. */
-  getOwn(): Observable<ApiResponse<StudentPerformanceDetail>> {
-    return this.api.get<StudentPerformanceDetail>(API.STUDENT_PERFORMANCE.OWN);
-  }
-
   /** Teacher only; an empty remark removes the saved one. */
   saveRemark(studentId: string, remark: string): Observable<ApiResponse<StudentPerformanceDetail>> {
     return this.api.put<StudentPerformanceDetail>(API.STUDENT_PERFORMANCE.SAVE_REMARK(studentId), { remark });

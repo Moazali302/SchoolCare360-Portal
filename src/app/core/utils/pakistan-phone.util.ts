@@ -20,3 +20,8 @@ export function normalizePakistanMobilePhone(value: string): string {
     : normalized;
   return `${localNumber.slice(0, 4)}-${localNumber.slice(4)}`;
 }
+
+/** "0300-1234567" → "+923001234567", as teachers' numbers are stored. */
+export function toInternationalPhone(value: string): string {
+  return `+92${value.replace(/\D/g, '').replace(/^(?:92|0)/, '')}`;
+}

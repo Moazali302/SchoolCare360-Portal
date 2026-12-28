@@ -1,4 +1,4 @@
-@use '../fees-theme' as theme;
+@use '../../../../shared/styles/portal-theme' as theme;
 
 .account {
   @include theme.page;
