@@ -4,7 +4,7 @@ import { of, throwError } from 'rxjs';
 import { ComplaintThread } from '@app/core/models/Complaint.model';
 import { ComplaintsService } from '@app/core/services/complaint.service';
 import { complaintProgress } from './complaint-progress.util';
-import { StudentComplaintDetailComponent } from './student-complaint-detail';
+import { ComplaintDetailComponent } from './complaint-detail';
 
 const complaint = (values: Partial<ComplaintThread> = {}): ComplaintThread => ({
   id: 'c-1',
@@ -51,14 +51,14 @@ describe('complaintProgress', () => {
   });
 });
 
-describe('StudentComplaintDetailComponent', () => {
+describe('ComplaintDetailComponent', () => {
   const service = { getMyComplaint: vi.fn(), reply: vi.fn(), withdraw: vi.fn() };
-  let fixture: ComponentFixture<StudentComplaintDetailComponent>;
+  let fixture: ComponentFixture<ComplaintDetailComponent>;
   const text = () => (fixture.nativeElement as HTMLElement).textContent ?? '';
 
   const open = async (values: Partial<ComplaintThread> = {}) => {
     service.getMyComplaint.mockReturnValue(of(complaint(values)));
-    fixture = TestBed.createComponent(StudentComplaintDetailComponent);
+    fixture = TestBed.createComponent(ComplaintDetailComponent);
     await fixture.whenStable();
   };
 

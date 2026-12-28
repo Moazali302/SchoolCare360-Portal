@@ -19,7 +19,7 @@ import {
   pakistanMobileValidator,
   toInternationalPhone,
 } from '@app/core/utils/pakistan-phone.util';
-import { ChangePasswordComponent } from '@app/features/admin/settings/change-password/change-password';
+import { PortalPasswordComponent } from '@app/features/admin/settings/change-password/portal-password';
 import { fieldError, notBlank } from '@app/features/admin/settings/settings-form.util';
 import { EmailCodeDialogComponent } from '@app/shared/components/email-code-dialog/email-code-dialog';
 import { LoadStateComponent } from '@app/shared/components/load-state/load-state';
@@ -32,9 +32,9 @@ import { initials } from '../attendance/teacher-attendance.utils';
   selector: 'app-teacher-settings',
   imports: [
     ReactiveFormsModule,
-    ChangePasswordComponent,
     EmailCodeDialogComponent,
     LoadStateComponent,
+    PortalPasswordComponent,
   ],
   templateUrl: './teacher-settings.html',
   styleUrl: './teacher-settings.scss',

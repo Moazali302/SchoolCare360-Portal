@@ -28,9 +28,9 @@ import { loadable } from '@app/shared/utlis/loadable.util';
 import { COMPLAINT_STATUS_TONES } from '@app/shared/utlis/status-tone.util';
 import { complaintProgress } from './complaint-progress.util';
 
-/** One complaint: the messages with the school and how far it is. */
+/** One complaint of a teacher or student: the messages with the school and how far it is. */
 @Component({
-  selector: 'app-student-complaint-detail',
+  selector: 'app-complaint-detail',
   imports: [
     DatePipe,
     ReactiveFormsModule,
@@ -40,11 +40,11 @@ import { complaintProgress } from './complaint-progress.util';
     LoadStateComponent,
     MessageListComponent,
   ],
-  templateUrl: './student-complaint-detail.html',
-  styleUrl: './student-complaint-detail.scss',
+  templateUrl: './complaint-detail.html',
+  styleUrl: './complaint-detail.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class StudentComplaintDetailComponent {
+export class ComplaintDetailComponent {
   private readonly complaints = inject(ComplaintsService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap, { requireSync: true });

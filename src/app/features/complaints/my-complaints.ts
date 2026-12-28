@@ -150,7 +150,7 @@ export class MyComplaintsComponent {
       pinned: 'right',
       cellRenderer: RowActionsCellRendererComponent,
       cellRendererParams: {
-        viewLabel: 'View detail',
+        viewLabel: 'View messages',
         onView: (complaint) => this.openDetail(complaint),
       } as Partial<RowActionsParams<Complaint>>,
     },
