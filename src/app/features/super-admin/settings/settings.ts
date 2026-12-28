@@ -6,7 +6,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable, finalize } from 'rxjs';
 import { AuthService } from '@app/core/auth/auth.service';
@@ -20,7 +20,7 @@ import {
   pakistanMobileValidator,
 } from '@app/core/utils/pakistan-phone.util';
 import { fieldError, notBlank } from '@app/features/admin/settings/settings-form.util';
-import { ConfirmDialogComponent } from '@app/shared/components/confirm-dialog/confirm-dialog';
+import { EmailCodeDialogComponent } from '@app/shared/components/email-code-dialog/email-code-dialog';
 import { getHttpErrorMessage } from '@app/shared/utlis/http-error.util';
 import { PasswordCardComponent } from './password-card/password-card';
 
@@ -28,7 +28,7 @@ import { PasswordCardComponent } from './password-card/password-card';
 @Component({
   selector: 'app-super-admin-settings',
   standalone: true,
-  imports: [ReactiveFormsModule, ConfirmDialogComponent, PasswordCardComponent],
+  imports: [ReactiveFormsModule, EmailCodeDialogComponent, PasswordCardComponent],
   templateUrl: './settings.html',
   styleUrl: './settings.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -46,10 +46,6 @@ export class SuperAdminSettingsComponent {
     name: ['', [notBlank, Validators.maxLength(100)]],
     email: ['', [notBlank, Validators.email, Validators.maxLength(255)]],
     phone: ['', pakistanMobileValidator],
-  });
-  readonly code = new FormControl('', {
-    nonNullable: true,
-    validators: [Validators.required, Validators.pattern(/^\d{6}$/)],
   });
 
   readonly profile = signal<SuperAdminProfile | null>(null);
@@ -104,17 +100,13 @@ export class SuperAdminSettingsComponent {
     this.run(this.settingsService.updateProfile(payload), this.isSaving, ({ data }) => {
       const { pendingEmail, ...profile } = data;
       this.showProfile(profile);
-      this.code.reset();
       this.pendingEmail.set(pendingEmail);
       this.toaster.success(pendingEmail ? 'We sent a code to your new email.' : 'Profile saved.');
     });
   }
 
-  verifyEmail(): void {
-    this.code.markAsTouched();
-    if (this.code.invalid || this.isSaving()) return;
-
-    this.run(this.settingsService.verifyEmail(this.code.value), this.isSaving, ({ data }) => {
+  verifyEmail(code: string): void {
+    this.run(this.settingsService.verifyEmail(code), this.isSaving, ({ data }) => {
       this.pendingEmail.set(null);
       this.showProfile(data);
       this.toaster.success('Email updated. Use it the next time you log in.');

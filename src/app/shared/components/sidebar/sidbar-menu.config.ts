@@ -86,7 +86,8 @@ export const SIDEBAR_MENUS: Record<Role, SidebarConfig> = {
       { label: 'Fees', icon: '/svg/fees.svg', route: 'fees' },
       { label: 'Announcements', icon: '/svg/announcement.svg', route: 'announcements' },
       { label: 'Complaints', icon: '/svg/complaint.svg', route: 'complaints' },
-      { label: 'Setting', icon: '/svg/setting.svg', route: 'settings' },
+      { label: 'Settings', icon: '/svg/setting.svg', route: 'settings' },
     ],
+    footerAction: { label: 'Download Voucher', route: 'fees/voucher' },
   },
 };

@@ -1,0 +1,70 @@
+<main class="page">
+  <header class="head">
+    <div>
+      <h1>Settings</h1>
+      <p>Your profile and password</p>
+    </div>
+  </header>
+
+  <div class="grid">
+    @if (profile.data(); as data) {
+      <section class="card">
+        <h2>Profile</h2>
+        <div class="person">
+          <span class="person__initials" aria-hidden="true">{{ initials(data.name) }}</span>
+          <div>
+            <strong>{{ data.name }}</strong>
+            <p>{{ teaches() }}</p>
+          </div>
+        </div>
+        <form [formGroup]="form" (ngSubmit)="save()">
+          <label class="field">
+            Phone
+            <input
+              type="tel"
+              formControlName="phone"
+              autocomplete="tel"
+              placeholder="0300-1234567"
+            />
+          </label>
+          @if (fieldError(form.controls.phone); as message) {
+            <p class="error" role="alert">{{ message }}</p>
+          }
+          <label class="field">
+            Email
+            <input
+              type="email"
+              formControlName="email"
+              autocomplete="email"
+              placeholder="name@example.com"
+              aria-describedby="email-hint"
+            />
+          </label>
+          <p class="hint" id="email-hint">
+            You log in with this email. A new one needs the code that we send to it.
+          </p>
+          @if (fieldError(form.controls.email); as message) {
+            <p class="error" role="alert">{{ message }}</p>
+          }
+          <button type="submit" class="btn btn--primary" [disabled]="form.pristine || isSaving()">
+            {{ isSaving() ? 'Saving…' : 'Save changes' }}
+          </button>
+        </form>
+      </section>
+    } @else {
+      <app-load-state [source]="profile" what="your profile" />
+    }
+
+    <app-change-password />
+  </div>
+
+  @if (pendingEmail(); as newEmail) {
+    <app-email-code-dialog
+      [newEmail]="newEmail"
+      [currentEmail]="profile.data()?.email ?? ''"
+      [isBusy]="isSaving()"
+      (confirmed)="verifyEmail($event)"
+      (cancelled)="pendingEmail.set(null)"
+    />
+  }
+</main>

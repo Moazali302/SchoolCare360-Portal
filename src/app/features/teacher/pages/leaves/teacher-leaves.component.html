@@ -1,10 +1,22 @@
 <main class="leaves">
-  <header>
-    <h1>Leaves</h1>
-    <p class="leaves__subtitle">Request leave and follow your admin's decision.</p>
+  <header class="leaves__header">
+    <div>
+      <h1>Leaves</h1>
+      <p class="leaves__subtitle">
+        {{
+          view() === 'mine'
+            ? "Request leave and follow your admin's decision."
+            : 'Decide on the leave requests of the students you teach.'
+        }}
+      </p>
+    </div>
+    <app-segmented-control label="Leave section" [options]="views" [(value)]="view" />
   </header>
 
-  <div class="leaves__grid">
+  @if (view() === 'students') {
+    <app-student-leave-review />
+  }
+  <div class="leaves__grid" [hidden]="view() !== 'mine'">
     <form class="card request" [formGroup]="form" (ngSubmit)="submit()">
       <h2>Request leave</h2>
       <div>

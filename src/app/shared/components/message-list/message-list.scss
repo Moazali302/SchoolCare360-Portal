@@ -1,0 +1,44 @@
+@use '../../styles/portal-theme' as theme;
+
+ol {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  max-width: 85%;
+  box-sizing: border-box;
+  align-self: flex-start;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: #f2f5fc;
+  color: theme.$ink;
+
+  &.is-own {
+    align-self: flex-end;
+    background: theme.$navy;
+    color: #fff;
+
+    small {
+      color: #cfd8f3;
+    }
+  }
+}
+
+small {
+  color: theme.$ink-soft;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+p {
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}

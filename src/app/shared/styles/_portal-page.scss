@@ -1,0 +1,212 @@
+@forward './portal-theme';
+@use './portal-theme' as theme;
+
+/// What the student pages and the teacher settings are made of; the page adds only what is its own.
+@mixin base {
+  .page {
+    @include theme.page(0);
+    @include theme.head;
+  }
+
+  .card {
+    @include theme.card;
+
+    &__head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+  }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+
+    @media (max-width: 640px) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+  }
+
+  /// A wide card with a narrower one beside it.
+  .columns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+
+    > * {
+      min-width: 0;
+      flex: 3 1 420px;
+    }
+    > :last-child {
+      flex: 2 1 300px;
+    }
+  }
+
+  .text {
+    margin: 0;
+    color: theme.$ink-soft;
+    font-size: 14px;
+  }
+
+  @media print {
+    .page {
+      min-height: 0;
+      padding: 0;
+      background: #fff;
+    }
+    .card {
+      padding: 0;
+      box-shadow: none;
+    }
+    .no-print {
+      display: none !important;
+    }
+  }
+}
+
+/// Put it on the wrapper; `$min-width` keeps the columns readable on a phone.
+@mixin scroll-table($min-width) {
+  overflow-x: auto;
+
+  table {
+    @include theme.table;
+
+    min-width: $min-width;
+
+    @media screen and (max-width: 640px) {
+      font-size: 13px;
+
+      th,
+      td,
+      thead th {
+        padding-right: 10px;
+        padding-left: 10px;
+      }
+    }
+  }
+
+  @media print {
+    overflow: visible;
+    table {
+      min-width: 0;
+    }
+  }
+}
+
+/// Lines with a gold dot in front, a `strong` or link and a `small` below it.
+@mixin dot-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    position: relative;
+    padding: 14px 0 14px 20px;
+    border-bottom: 1px solid theme.$line;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+
+    &:last-child {
+      border-bottom: 0;
+    }
+
+    &::before {
+      position: absolute;
+      top: 21px;
+      left: 0;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: theme.$gold;
+      content: '';
+    }
+  }
+
+  small {
+    display: block;
+    color: theme.$ink-soft;
+    font-size: 12px;
+  }
+}
+
+/// `dl` rows: name on the left, value on the right.
+@mixin facts {
+  margin: 0;
+
+  div {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 11px 0;
+    border-bottom: 1px solid theme.$line;
+    font-size: 14px;
+
+    &:last-child {
+      border-bottom: 0;
+    }
+  }
+
+  dt {
+    color: theme.$ink-soft;
+  }
+  dd {
+    min-width: 0;
+    margin: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+    text-align: right;
+  }
+}
+
+/// Round initials with the name and a line about the person beside them.
+@mixin person {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 14px 0;
+
+  &__initials {
+    display: grid;
+    width: 64px;
+    height: 64px;
+    flex: none;
+    place-items: center;
+    border-radius: 50%;
+    background: theme.$navy;
+    color: #ffd049;
+    font-size: 21px;
+    font-weight: 700;
+  }
+  strong {
+    font-size: 18px;
+    overflow-wrap: anywhere;
+  }
+  p {
+    margin: 0;
+    color: theme.$ink-soft;
+    font-size: 13px;
+  }
+}
+
+/// A column of `.field`s with the message of a wrong one.
+@mixin form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+
+  .field {
+    @include theme.field;
+  }
+
+  .error {
+    margin: 0;
+    color: theme.$danger;
+    font-size: 13px;
+    font-weight: 600;
+  }
+}

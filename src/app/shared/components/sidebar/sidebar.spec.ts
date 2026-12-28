@@ -6,12 +6,12 @@ import { Role } from '@core/constants/roles.constants';
 import { SidebarComponent } from './sidebar';
 
 describe('SidebarComponent', () => {
-  const render = (url: string) => {
+  const render = (url: string, role = Role.SUPER_ADMIN) => {
     TestBed.configureTestingModule({
       imports: [SidebarComponent],
       providers: [
         provideRouter([]),
-        { provide: AuthService, useValue: { getRole: () => Role.SUPER_ADMIN } },
+        { provide: AuthService, useValue: { getRole: () => role } },
       ],
     });
     vi.spyOn(TestBed.inject(Router), 'url', 'get').mockReturnValue(url);
@@ -65,6 +65,13 @@ describe('SidebarComponent', () => {
     expect(element.querySelector('.sidebar__footer-btn')?.getAttribute('href')).toBe(
       '/super-admin/schools/add',
     );
+  });
+
+  it('gives students their voucher at the bottom, without a plus sign', () => {
+    const element: HTMLElement = render('/parent/dashboard', Role.STUDENT).fixture.nativeElement;
+    const button = element.querySelector('.sidebar__footer-btn');
+    expect(button?.getAttribute('href')).toBe('/parent/fees/voucher');
+    expect(button?.textContent?.trim()).toBe('Download Voucher');
   });
 
   it('starts open on a page inside the menu', () => {

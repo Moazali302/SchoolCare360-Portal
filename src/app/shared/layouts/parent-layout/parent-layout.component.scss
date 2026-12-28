@@ -20,3 +20,17 @@
 .parent-layout__content {
   flex: 1;
 }
+
+// A printed voucher or result card is only the page itself.
+@media print {
+  app-sidebar,
+  app-header {
+    display: none !important;
+  }
+
+  .parent-layout__main {
+    min-height: 0;
+    margin-left: 0;
+    background: #ffffff;
+  }
+}
