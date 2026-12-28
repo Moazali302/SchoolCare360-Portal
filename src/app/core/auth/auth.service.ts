@@ -1,4 +1,5 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
+import { CurrentUserService } from '../services/current-user.service';
 import { ApiService } from '../services/api.service';
 import { TokenService } from './token.service';
 import { API } from '../constants/api.constants';
@@ -34,6 +35,8 @@ export interface SimpleResult {
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
+  private readonly currentUser = inject(CurrentUserService);
+
   constructor(
     private api: ApiService,
     private tokenService: TokenService,
@@ -101,10 +104,11 @@ export class AuthService {
     return this.authPost<SimpleResult>(API.AUTH.CHANGE_PASSWORD, payload);
   }
 
-  /** Keeps the stored display name in step after the user has changed it. */
-  updateStoredName(name: string): void {
+  /** Keeps the stored user and the header in step after the user has changed their details. */
+  updateStoredUser(changes: { name?: string; email?: string }): void {
     const user = this.tokenService.getUser();
-    if (user) this.tokenService.saveUser({ ...user, name });
+    if (user) this.tokenService.saveUser({ ...user, ...changes });
+    this.currentUser.changes.update((previous) => ({ ...previous, ...changes }));
   }
 
   logout(): void {
