@@ -12,6 +12,8 @@ import { catchError, finalize, map, shareReplay, switchMap, tap } from 'rxjs/ope
 import { Router } from '@angular/router';
 import { TokenService } from '../auth/token.service';
 import { API } from '../constants/api.constants';
+import { ToastService } from '../services/toast.service';
+import { getHttpErrorMessage } from '../../shared/utlis/http-error.util';
 import { environment } from '@env/environment';
 
 interface RefreshResponse {
@@ -19,6 +21,9 @@ interface RefreshResponse {
   token: string;
   role: string;
 }
+
+/** Sent by the API when the school is no longer approved (inactive, closed, …). */
+const SCHOOL_BLOCKED_CODE = 'SCHOOL_BLOCKED';
 
 /** Under /auth/, but they need a login like any other protected endpoint. */
 const PROTECTED_AUTH_PATHS = [API.AUTH.PROFILE, API.AUTH.CHANGE_PASSWORD];
@@ -32,6 +37,7 @@ const PROTECTED_AUTH_PATHS = [API.AUTH.PROFILE, API.AUTH.CHANGE_PASSWORD];
  *   access token. Those need a valid access token, so they use the standard session refresh.
  * - Concurrent 401s share ONE in-flight refresh call. If it fails, every waiting request
  *   fails with it (no request is left hanging, so the global loader can't get stuck).
+ * - When the school was blocked by the super admin, the session ends at once.
  */
 @Injectable()
 export class RefreshInterceptor implements HttpInterceptor {
@@ -41,6 +47,7 @@ export class RefreshInterceptor implements HttpInterceptor {
     private tokenService: TokenService,
     private http: HttpClient,
     private router: Router,
+    private toast: ToastService,
   ) {}
 
   intercept(request: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
@@ -53,6 +60,11 @@ export class RefreshInterceptor implements HttpInterceptor {
 
     return next.handle(request).pipe(
       catchError((error: HttpErrorResponse) => {
+        if (isSchoolBlocked(error)) {
+          // The page closes with its requests, so the reason is shown from here.
+          this.toast.error(getHttpErrorMessage(error));
+          this.endSession();
+        }
         if (error.status !== 401) {
           return throwError(() => error);
         }
@@ -79,9 +91,7 @@ export class RefreshInterceptor implements HttpInterceptor {
               (refreshError.status === 401 || refreshError.status === 403) &&
               this.tokenService.isTokenExpired()
             ) {
-              this.tokenService.removeToken();
-              this.tokenService.removeUser();
-              this.router.navigate(['/auth/login']);
+              this.endSession();
             }
             return throwError(() => refreshError);
           }),
@@ -93,7 +103,17 @@ export class RefreshInterceptor implements HttpInterceptor {
     return this.refresh$;
   }
 
+  private endSession(): void {
+    this.tokenService.removeToken();
+    this.tokenService.removeUser();
+    void this.router.navigate(['/auth/login']);
+  }
+
   private attachToken(request: HttpRequest<any>, token: string): HttpRequest<any> {
     return request.clone({ setHeaders: { Authorization: `Bearer ${token}` } });
   }
+}
+
+function isSchoolBlocked(error: HttpErrorResponse): boolean {
+  return error.status === 403 && error.error?.message?.code === SCHOOL_BLOCKED_CODE;
 }

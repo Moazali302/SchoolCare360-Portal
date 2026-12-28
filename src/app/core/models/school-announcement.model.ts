@@ -50,3 +50,35 @@ export interface CreateSchoolAnnouncementPayload {
   priority: SchoolAnnouncementPriority;
   scheduledAt?: string;
 }
+
+/** An announcement as a teacher or student sees it. */
+export interface ReceivedAnnouncement {
+  id: string;
+  title: string;
+  message: string;
+  priority: SchoolAnnouncementPriority;
+  /** The class it was sent to, otherwise the group. */
+  audienceLabel: string;
+  createdByName: string | null;
+  publishedAt: string;
+}
+
+export interface ReceivedAnnouncementPage {
+  items: ReceivedAnnouncement[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+export interface AnnouncementClass {
+  id: string;
+  label: string;
+}
+
+export interface CreateClassAnnouncementPayload {
+  classId: string;
+  title: string;
+  message: string;
+  priority: SchoolAnnouncementPriority;
+}

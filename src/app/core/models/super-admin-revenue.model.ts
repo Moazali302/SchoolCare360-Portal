@@ -3,10 +3,11 @@ export interface SuperAdminRevenueTrendPoint {
   label: string;
   available: boolean;
   partial: boolean;
-  expected: number;
-  collected: number;
+  /** The amounts are null for months before tracking started. */
+  expected: number | null;
+  collected: number | null;
   collectionRate: number | null;
-  assignmentCount: number;
+  assignmentCount: number | null;
 }
 
 export interface SuperAdminRevenueAnalytics {

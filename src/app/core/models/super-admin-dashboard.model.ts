@@ -30,7 +30,9 @@ export interface SuperAdminDashboardSummary {
     total: number;
     critical: number;
   };
-  totalAnnouncements?: number | { total: number };
+  /** Sent by the super admin; what schools post for themselves is not counted. */
+  totalAnnouncements: { total: number };
+  newDemoRequests: { total: number };
 }
 
 export interface SuperAdminDashboardSchool {
