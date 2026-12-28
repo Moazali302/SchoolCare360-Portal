@@ -87,7 +87,7 @@
       >
         <span class="app-header__avatar">
           @if (logoUrl) {
-            <img [src]="logoUrl" alt="" />
+            <img [src]="logoUrl" [class.is-photo]="isPhoto" alt="" />
           } @else {
             {{ displayedInitials() }}
           }
@@ -102,7 +102,7 @@
           <div class="app-header__profile-hero">
             <span class="app-header__profile-avatar">
               @if (logoUrl) {
-                <img [src]="logoUrl" alt="" />
+                <img [src]="logoUrl" [class.is-photo]="isPhoto" alt="" />
               } @else {
                 {{ displayedInitials() }}
               }

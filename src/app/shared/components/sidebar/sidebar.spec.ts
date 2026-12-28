@@ -60,6 +60,13 @@ describe('SidebarComponent', () => {
     }
   });
 
+  it('opens the add school page from the button at the bottom', () => {
+    const element: HTMLElement = render('/super-admin/dashboard').fixture.nativeElement;
+    expect(element.querySelector('.sidebar__footer-btn')?.getAttribute('href')).toBe(
+      '/super-admin/schools/add',
+    );
+  });
+
   it('starts open on a page inside the menu', () => {
     expect(render('/super-admin/contact-messages').children()).toEqual(pages);
   });

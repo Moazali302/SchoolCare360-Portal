@@ -2,12 +2,11 @@
 
 <div class="super-admin-layout__main">
   <app-header
-    [showSearch]="true"
-    searchPlaceholder="Search students, schools, records..."
     [currentUser]="currentUser"
+    [logoUrl]="photoUrl()"
+    [isPhoto]="true"
     [languages]="languages"
     [activeLanguage]="activeLanguage"
-    (searchChange)="onSearch($event)"
     (languageChange)="onLanguageChange($event)"
   />
 

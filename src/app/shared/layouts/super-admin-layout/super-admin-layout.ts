@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { SidebarComponent } from '@shared/components/sidebar/sidebar';
 import { HeaderComponent } from '@app/header/header';
 import { User, LanguageOption } from '../../../core/models/user.model';
 import { AuthService } from '../../../core/auth/auth.service';
+import { SuperAdminPhotoService } from '../../../core/services/super-admin-photo.service';
 
 @Component({
   selector: 'app-super-admin-layout',
@@ -13,15 +14,22 @@ import { AuthService } from '../../../core/auth/auth.service';
   styleUrl: './super-admin-layout.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class SuperAdminLayoutComponent {
+export class SuperAdminLayoutComponent implements OnDestroy {
   private readonly authService = inject(AuthService);
+  private readonly photoService = inject(SuperAdminPhotoService);
+  readonly photoUrl = this.photoService.url;
   readonly currentUser: User = this.buildCurrentUser();
 
   languages: LanguageOption[] = [{ code: 'en', label: 'English' }];
   activeLanguage = 'en';
 
-  onSearch(term: string): void {
-    // TODO: wire up to search service
+  constructor() {
+    this.photoService.load();
+  }
+
+  /** After logout someone else may log in. */
+  ngOnDestroy(): void {
+    this.photoService.set(null);
   }
 
   onLanguageChange(code: string): void {

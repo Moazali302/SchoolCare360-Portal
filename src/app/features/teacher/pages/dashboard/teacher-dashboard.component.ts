@@ -1,85 +1,111 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { DOCUMENT, DatePipe, TitleCasePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatMenuModule } from '@angular/material/menu';
-import { map, timer } from 'rxjs';
-import { TeacherPeriod } from '@app/core/models/teacher-dashboard.model';
+import {
+  EMPTY,
+  Subject,
+  catchError,
+  filter,
+  fromEvent,
+  interval,
+  map,
+  merge,
+  startWith,
+  switchMap,
+  timer,
+} from 'rxjs';
 import { MyAttendance } from '@app/core/models/teacher-attendance.model';
+import { TeacherDashboard } from '@app/core/models/teacher-dashboard.model';
 import { TeacherAttendanceService } from '@app/core/services/teacher-attendance.service';
+import { TeacherDashboardService } from '@app/core/services/teacher-dashboard.service';
 import { formatTime } from '@app/features/admin/schedules/schedule.utils';
+import { getHttpErrorMessage } from '@app/shared/utlis/http-error.util';
 import { dayStatusLabel, locationOf } from '@app/shared/utlis/staff-attendance.util';
-import { TEACHER_DASHBOARD_MOCK } from './teacher-dashboard.mock';
-
-type PeriodStatus = 'done' | 'now' | 'upcoming';
-
-interface PeriodView extends TeacherPeriod {
-  status: PeriodStatus;
-  statusLabel: string;
-}
+import { buildStats, buildTasks, toPeriodViews } from './teacher-dashboard.utils';
 
 /** Below this class attendance % the bar turns red (needs follow-up). */
 const LOW_ATTENDANCE_PERCENT = 85;
 const CLOCK_TICK_MS = 60_000;
+const REFRESH_MS = 60_000;
 
 @Component({
   selector: 'app-teacher-dashboard',
   standalone: true,
-  imports: [DatePipe, RouterLink, MatMenuModule],
+  imports: [DatePipe, TitleCasePipe, RouterLink, MatMenuModule],
   templateUrl: './teacher-dashboard.component.html',
   styleUrl: './teacher-dashboard.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TeacherDashboardComponent {
   private readonly attendanceService = inject(TeacherAttendanceService);
+  private readonly dashboardService = inject(TeacherDashboardService);
+  private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
-
-  // TODO: replace TEACHER_DASHBOARD_MOCK with TeacherDashboardService data once the API is ready.
-  private readonly data = TEACHER_DASHBOARD_MOCK;
+  private readonly retries = new Subject<void>();
 
   readonly lowAttendancePercent = LOW_ATTENDANCE_PERCENT;
-  /** Null until loaded. */
-  readonly attendance = signal<MyAttendance | null>(null);
-  readonly hasAttendanceError = signal(false);
   readonly formatTime = formatTime;
   readonly dayStatusLabel = dayStatusLabel;
   readonly locationOf = locationOf;
-  readonly stats = this.data.stats;
-  readonly pendingTasks = this.data.pendingTasks;
-  readonly classAttendance = this.data.classAttendance;
-  readonly announcements = this.data.announcements;
+
+  /** Null until loaded. */
+  readonly attendance = signal<MyAttendance | null>(null);
+  readonly hasAttendanceError = signal(false);
+  /** Null until loaded. */
+  readonly dashboard = signal<TeacherDashboard | null>(null);
+  readonly errorMessage = signal('');
 
   /** Re-evaluates period status every minute so "Now · x min left" stays current. */
   readonly now = toSignal(timer(0, CLOCK_TICK_MS).pipe(map(() => new Date())), {
     initialValue: new Date(),
   });
 
-  readonly periods = computed<PeriodView[]>(() => {
-    const current = this.now();
-    const minutesNow = current.getHours() * 60 + current.getMinutes();
-
-    return this.data.timetable.map((period) => {
-      const start = toMinutes(period.startTime);
-      const end = toMinutes(period.endTime);
-
-      if (minutesNow >= end) return { ...period, status: 'done', statusLabel: 'Done' };
-      if (minutesNow >= start) {
-        return { ...period, status: 'now', statusLabel: `Now · ${end - minutesNow} min left` };
-      }
-      return { ...period, status: 'upcoming', statusLabel: 'Upcoming' };
-    });
-  });
-
+  readonly periods = computed(() => toPeriodViews(this.dashboard()?.periods ?? [], this.now()));
   readonly timetableSummary = computed(() => {
-    const periods = this.data.timetable;
-    const classes = new Set(periods.map(({ className }) => className)).size;
+    const periods = this.periods();
+    const classes = new Set(periods.map(({ classId }) => classId)).size;
     return `${periods.length} period${periods.length === 1 ? '' : 's'} · ${classes} class${classes === 1 ? '' : 'es'}`;
   });
-
-  readonly completedTasks = signal<ReadonlySet<string>>(new Set());
+  readonly stats = computed(() => {
+    const dashboard = this.dashboard();
+    return dashboard ? buildStats(dashboard) : [];
+  });
+  readonly tasks = computed(() => {
+    const dashboard = this.dashboard();
+    return dashboard ? buildTasks(dashboard, this.periods()) : [];
+  });
 
   constructor() {
     this.loadAttendance();
+
+    const backgroundRefreshes = merge(
+      interval(REFRESH_MS),
+      fromEvent(this.document, 'visibilitychange'),
+    ).pipe(
+      // Without data the user is looking at the error and retries by hand.
+      filter(() => this.document.visibilityState === 'visible' && !!this.dashboard()),
+      map(() => true),
+    );
+    merge(this.retries.pipe(map(() => false)), backgroundRefreshes)
+      .pipe(
+        startWith(false),
+        switchMap((isSilent) => this.fetch(isSilent)),
+        takeUntilDestroyed(),
+      )
+      .subscribe(({ data }) => this.dashboard.set(data));
+  }
+
+  retry(): void {
+    this.retries.next();
   }
 
   loadAttendance(): void {
@@ -93,17 +119,16 @@ export class TeacherDashboardComponent {
       });
   }
 
-  toggleTask(id: string): void {
-    this.completedTasks.update((completed) => {
-      const next = new Set(completed);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+  /** A failed background refresh keeps the last figures. */
+  private fetch(isSilent: boolean) {
+    if (!isSilent) this.errorMessage.set('');
+    return this.dashboardService.getDashboard(isSilent).pipe(
+      catchError((error: unknown) => {
+        if (!isSilent) {
+          this.errorMessage.set(getHttpErrorMessage(error, 'Unable to load the dashboard.'));
+        }
+        return EMPTY;
+      }),
+    );
   }
-}
-
-function toMinutes(time: string): number {
-  const [hours, minutes] = time.split(':').map(Number);
-  return hours * 60 + minutes;
 }

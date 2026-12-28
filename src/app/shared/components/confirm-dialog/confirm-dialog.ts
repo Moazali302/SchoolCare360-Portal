@@ -16,6 +16,8 @@ export class ConfirmDialogComponent {
   readonly isDanger = input(false);
   /** The action is running: both buttons are blocked. */
   readonly isBusy = input(false);
+  /** Shown on the confirm button while the action is running. */
+  readonly busyLabel = input('Saving…');
   readonly canConfirm = input(true);
 
   readonly confirmed = output<void>();

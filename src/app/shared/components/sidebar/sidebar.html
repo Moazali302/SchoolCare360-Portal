@@ -43,7 +43,7 @@
     </nav>
 
     @if (config.footerAction; as action) {
-      <a [routerLink]="[config.basePath, action.route]" [queryParams]="action.queryParams" class="sidebar__footer-btn">
+      <a [routerLink]="config.basePath + '/' + action.route" [queryParams]="action.queryParams" class="sidebar__footer-btn">
         <span aria-hidden="true">+</span>
         {{ action.label }}
       </a>
