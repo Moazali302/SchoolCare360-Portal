@@ -12,14 +12,15 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { LeaveSummary } from '@app/core/models/leave-request.model';
 import { LeaveRequestsService } from '@app/core/services/leave-requests.service';
 import { ToastService } from '@app/core/services/toast.service';
+import { StudentLeaveReviewComponent } from '@app/features/student-leaves/student-leave-review';
 import { toDateKey } from '@app/shared/utlis/date.util';
 import { ClassAttendanceComponent } from './class-attendance/class-attendance';
 import { LeaveRequestsComponent } from './leave-requests/leave-requests';
 import { AdminTeacherAttendanceComponent } from './teacher-attendance/teacher-attendance';
 
-type AttendanceTab = 'classes' | 'teachers' | 'leaves';
+type AttendanceTab = 'classes' | 'teachers' | 'leaves' | 'student-leaves';
 
-const TABS: { value: AttendanceTab; label: string; report: string; subtitle: string }[] = [
+const TABS: { value: AttendanceTab; label: string; report?: string; subtitle: string }[] = [
   {
     value: 'classes',
     label: 'Class Attendance',
@@ -38,6 +39,11 @@ const TABS: { value: AttendanceTab; label: string; report: string; subtitle: str
     report: 'Leave',
     subtitle: 'Review teacher leave requests and decide.',
   },
+  {
+    value: 'student-leaves',
+    label: 'Student Leaves',
+    subtitle: 'Leave requests from students. Their teachers can decide them too.',
+  },
 ];
 
 @Component({
@@ -47,6 +53,7 @@ const TABS: { value: AttendanceTab; label: string; report: string; subtitle: str
     ClassAttendanceComponent,
     AdminTeacherAttendanceComponent,
     LeaveRequestsComponent,
+    StudentLeaveReviewComponent,
   ],
   templateUrl: './admin-attendance.html',
   styleUrl: './admin-attendance.scss',
@@ -61,6 +68,8 @@ export class AdminAttendanceComponent {
   readonly activeTab = signal<AttendanceTab>('classes');
   readonly tab = computed(() => TABS.find(({ value }) => value === this.activeTab()) ?? TABS[0]);
   readonly selectedDate = signal(new Date());
+  /** Leave requests are not about one day. */
+  readonly hasDate = computed(() => ['classes', 'teachers'].includes(this.activeTab()));
   readonly dateKey = computed(() => toDateKey(this.selectedDate()));
   /** Attendance cannot exist for a day that has not come yet. */
   readonly isLatestDate = computed(() => this.dateKey() >= toDateKey(new Date()));

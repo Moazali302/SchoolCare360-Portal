@@ -4,9 +4,11 @@
       <h1>Attendance</h1>
       <p class="attendance__subtitle">{{ tab().subtitle }}</p>
     </div>
-    <button type="button" class="attendance__primary-button" (click)="exportReport()">
-      Download {{ tab().report }} Report
-    </button>
+    @if (tab().report; as report) {
+      <button type="button" class="attendance__primary-button" (click)="exportReport()">
+        Download {{ report }} Report
+      </button>
+    }
   </header>
 
   <div class="attendance__controls">
@@ -26,7 +28,7 @@
       }
     </nav>
 
-    @if (activeTab() !== 'leaves') {
+    @if (hasDate()) {
       <div class="attendance__date-picker" role="group" aria-label="Attendance date">
         <button type="button" aria-label="Previous day" (click)="changeDate(-1)">‹</button>
         <time [attr.datetime]="dateKey()">{{ selectedDate() | date: 'EEEE, d MMM y' }}</time>
@@ -44,6 +46,9 @@
     }
     @case ('leaves') {
       <app-leave-requests [summary]="leaveSummary()" (decided)="loadLeaveSummary()" />
+    }
+    @case ('student-leaves') {
+      <app-student-leave-review />
     }
   }
 </main>

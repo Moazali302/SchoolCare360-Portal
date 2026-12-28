@@ -23,6 +23,14 @@ export interface SchoolProfile {
   hasLogo: boolean;
 }
 
+/** Printed on fee vouchers. */
+export interface SchoolFeeAccount {
+  bankName: string;
+  accountTitle: string;
+  /** Account number or IBAN. */
+  accountNumber: string;
+}
+
 export interface CampusLocationPayload {
   campusName: string;
   address: string;

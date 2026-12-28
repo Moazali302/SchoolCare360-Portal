@@ -67,6 +67,11 @@ export const API = {
     UPDATE: '/student-attendance/UpdateAttendanceRegister'
   },
   TEACHER_DASHBOARD: '/teacher/GetTeacherDashboard',
+  TEACHER_PROFILE: {
+    GET: '/teacher/GetMyProfile',
+    UPDATE_CONTACT: '/teacher/UpdateMyContact',
+    VERIFY_EMAIL: '/teacher/VerifyMyEmail'
+  },
   TEACHER_ATTENDANCE: {
     MINE: '/teacher-attendance/GetMyAttendance',
     MARK: '/teacher-attendance/MarkMyAttendance',
@@ -81,7 +86,10 @@ export const API = {
     UPLOAD_LOGO: '/school-settings/UploadSchoolLogo',
     REMOVE_LOGO: '/school-settings/RemoveSchoolLogo',
     CAMPUS: '/school-settings/GetCampusLocation',
-    UPDATE_CAMPUS: '/school-settings/UpdateCampusLocation'
+    UPDATE_CAMPUS: '/school-settings/UpdateCampusLocation',
+    FEE_ACCOUNT: '/school-settings/GetFeeAccount',
+    UPDATE_FEE_ACCOUNT: '/school-settings/UpdateFeeAccount',
+    REMOVE_FEE_ACCOUNT: '/school-settings/RemoveFeeAccount'
   },
   SUPER_ADMIN_SETTINGS: {
     PROFILE: '/super-admin/settings/GetSuperAdminProfile',
@@ -91,12 +99,29 @@ export const API = {
     UPLOAD_PHOTO: '/super-admin/settings/UploadSuperAdminPhoto',
     REMOVE_PHOTO: '/super-admin/settings/RemoveSuperAdminPhoto'
   },
+  STUDENT_PORTAL: {
+    DASHBOARD: '/student-portal/GetMyDashboard',
+    SCHEDULE: '/student-portal/GetMySchedule',
+    DATE_SHEET: '/student-portal/GetMyDateSheet',
+    RESULTS: '/student-portal/GetMyResults',
+    ATTENDANCE: '/student-portal/GetMyAttendance',
+    FEES: '/student-portal/GetMyFees',
+    VOUCHER: '/student-portal/GetMyVoucher',
+    PROFILE: '/student-portal/GetMyProfile',
+    UPDATE_CONTACT: '/student-portal/UpdateMyContact'
+  },
+  STUDENT_LEAVES: {
+    MINE: '/student-leaves/GetMyStudentLeaves',
+    CREATE: '/student-leaves/CreateStudentLeave',
+    LIST: '/student-leaves/GetAllStudentLeaves',
+    APPROVE: (id: number) => `/student-leaves/ApproveStudentLeave/${id}`,
+    REJECT: (id: number) => `/student-leaves/RejectStudentLeave/${id}`
+  },
   STUDENT_PERFORMANCE: {
     MY_STUDENTS: '/student-performance/GetMyStudents',
     MY_SUMMARY: '/student-performance/GetMyStudentsSummary',
     RECORDS: '/student-performance/GetStudentRecords',
     RECORDS_SUMMARY: '/student-performance/GetStudentRecordsSummary',
-    OWN: '/student-performance/GetMyPerformance',
     GET: (studentId: string) => `/student-performance/GetStudentPerformance/${encodeURIComponent(studentId)}`,
     SAVE_REMARK: (studentId: string) => `/student-performance/SaveStudentRemark/${encodeURIComponent(studentId)}`
   },
@@ -137,7 +162,11 @@ export const API = {
     UPDATE_RECEIVED: (id: string) =>
       `/complaints/UpdateReceivedComplaint/${encodeURIComponent(id)}`,
     MINE: '/complaints/GetMyComplaints',
-    CREATE_MINE: '/complaints/CreateMyComplaint'
+    CREATE_MINE: '/complaints/CreateMyComplaint',
+    GET_MINE: (id: string) => `/complaints/GetMyComplaint/${encodeURIComponent(id)}`,
+    REPLY: (id: string) => `/complaints/ReplyToMyComplaint/${encodeURIComponent(id)}`,
+    WITHDRAW: (id: string) => `/complaints/WithdrawMyComplaint/${encodeURIComponent(id)}`,
+    MESSAGES: (id: string) => `/complaints/GetComplaintMessages/${encodeURIComponent(id)}`
   },
   LEAVES: {
     LIST: '/leaves/GetAllLeaveRequests',

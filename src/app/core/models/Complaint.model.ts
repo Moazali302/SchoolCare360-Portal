@@ -53,8 +53,27 @@ export interface Complaint {
   priority: ComplaintPriority;
   status: ComplaintStatus;
   remarks: string | null;
+  /** Taken back by its sender. */
+  isWithdrawn?: boolean;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface ComplaintMessage {
+  /** Null for a remark saved before replies existed. */
+  id: number | null;
+  message: string;
+  /** False when the school wrote it. */
+  isFromSender: boolean;
+  authorName: string | null;
+  createdAt: string;
+}
+
+/** A complaint as its sender sees it, with the replies. */
+export interface ComplaintThread extends Complaint {
+  /** When it was resolved, closed or withdrawn; null while it is open. */
+  closedAt: string | null;
+  messages: ComplaintMessage[];
 }
 
 export interface ComplaintPage {
@@ -79,11 +98,15 @@ export interface ComplaintListQuery {
 export type ComplaintBox = 'received' | 'raised';
 export type ComplaintRequester = 'teacher' | 'student';
 
+/** open: still worked on, finished: resolved or closed. */
+export type ComplaintState = 'open' | 'finished';
+
 export interface MyComplaintQuery {
   page: number;
   limit: number;
   search?: string;
   status?: ComplaintStatus | '';
+  state?: ComplaintState;
 }
 
 export interface SchoolComplaintQuery extends MyComplaintQuery {

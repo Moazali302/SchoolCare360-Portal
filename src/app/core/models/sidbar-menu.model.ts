@@ -15,7 +15,8 @@ export interface SidebarMenuGroup {
 /** Optional call-to-action pinned at the bottom of the sidebar (e.g. "Add New School"). */
 export interface SidebarFooterAction {
   label: string;
-  icon: string;
+  /** Leave out for a label without the plus sign in front. */
+  icon?: string;
   route: string;
   queryParams?: Record<string, string>;
 }

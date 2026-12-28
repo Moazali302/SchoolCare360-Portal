@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { toHttpParams } from '@app/shared/utlis/paging.util';
 import { API } from '../constants/api.constants';
 import { ApiResponse } from '../models/api-response.model';
@@ -8,7 +8,9 @@ import {
   Complaint,
   ComplaintAttachment,
   ComplaintListQuery,
+  ComplaintMessage,
   ComplaintPage,
+  ComplaintThread,
   CreateComplaintPayload,
   CreateMyComplaintPayload,
   MyComplaintQuery,
@@ -42,6 +44,31 @@ export class ComplaintsService {
   /** Teacher or student; the backend takes the sender from the login. */
   createMyComplaint(payload: CreateMyComplaintPayload): Observable<ApiResponse<Complaint>> {
     return this.api.post<Complaint>(API.COMPLAINTS.CREATE_MINE, payload);
+  }
+
+  /** Teacher or student: one of their complaints with its replies. */
+  getMyComplaint(id: string): Observable<ComplaintThread> {
+    return this.api.get<ComplaintThread>(API.COMPLAINTS.GET_MINE(id)).pipe(map(({ data }) => data));
+  }
+
+  /** Answering a resolved complaint opens it again. */
+  reply(id: string, message: string): Observable<ComplaintThread> {
+    return this.api
+      .post<ComplaintThread>(API.COMPLAINTS.REPLY(id), { message })
+      .pipe(map(({ data }) => data));
+  }
+
+  withdraw(id: string): Observable<ComplaintThread> {
+    return this.api
+      .patch<ComplaintThread>(API.COMPLAINTS.WITHDRAW(id))
+      .pipe(map(({ data }) => data));
+  }
+
+  /** Admin only: the replies on a received complaint. */
+  getMessages(id: string): Observable<ComplaintMessage[]> {
+    return this.api
+      .get<ComplaintMessage[]>(API.COMPLAINTS.MESSAGES(id))
+      .pipe(map(({ data }) => data));
   }
 
   createSchoolComplaint(payload: CreateComplaintPayload): Observable<ApiResponse<Complaint>> {

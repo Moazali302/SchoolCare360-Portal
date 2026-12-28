@@ -221,3 +221,10 @@
     --sidebar-width: 0px;
   }
 }
+
+/* The page colour is for screens only. */
+@media print {
+  body {
+    background: #ffffff;
+  }
+}
