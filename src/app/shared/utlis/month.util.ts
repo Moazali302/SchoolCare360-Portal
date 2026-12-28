@@ -1,4 +1,8 @@
+import { formatDate } from '@angular/common';
 import { toDateKey } from './date.util';
+
+/** "2026-11" → "November" */
+export const monthName = (month: string): string => formatDate(`${month}-01`, 'MMMM', 'en-US');
 
 /** "YYYY-MM" of the running month. */
 export const currentMonth = (): string => toDateKey(new Date()).slice(0, 7);

@@ -1,0 +1,28 @@
+@use '../../../../shared/styles/portal-page' as theme;
+
+@include theme.base;
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  gap: 16px;
+}
+
+.person {
+  @include theme.person;
+}
+
+.facts {
+  @include theme.facts;
+}
+
+form {
+  @include theme.form;
+
+  margin-top: 14px;
+}
+.btn {
+  @include theme.button;
+
+  align-self: flex-start;
+}

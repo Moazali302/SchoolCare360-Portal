@@ -1,0 +1,99 @@
+@use '../../shared/styles/portal-theme' as theme;
+
+:host {
+  @include theme.card;
+
+  display: block;
+  color: theme.$ink;
+  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+
+  app-segmented-control {
+    flex: 2 1 380px;
+    max-width: 520px;
+  }
+  input {
+    @include theme.control;
+
+    width: auto;
+    flex: 1 1 220px;
+    max-width: 340px;
+  }
+}
+
+app-load-state {
+  padding: 0;
+  box-shadow: none;
+}
+
+ul {
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+li {
+  padding: 16px 0;
+  border-top: 1px solid theme.$line;
+}
+p {
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
+}
+small {
+  margin-left: 8px;
+  color: theme.$ink-soft;
+  font-size: 13px;
+}
+
+.request__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+
+  strong {
+    font-size: 15px;
+  }
+}
+
+.decision {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+
+  input {
+    @include theme.control;
+
+    width: auto;
+    flex: 1 1 240px;
+  }
+}
+
+.btn {
+  @include theme.button;
+
+  &--danger {
+    border-color: #dea296;
+    color: theme.$danger;
+  }
+}
+
+.reply {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f2f4fb;
+}
+.empty {
+  @include theme.state;
+}

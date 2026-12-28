@@ -1,0 +1,136 @@
+@use '../../../../shared/styles/portal-page' as theme;
+
+@include theme.base;
+
+.month {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  h2 {
+    min-width: 130px;
+    text-align: center;
+  }
+
+  button {
+    width: 36px;
+    height: 36px;
+    border: 1px solid #c3cbe2;
+    border-radius: 10px;
+    background: #fff;
+    color: theme.$navy;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.4;
+    }
+    @include theme.focus-ring;
+  }
+}
+
+.calendar {
+  // The spacing also runs around the table; this takes it out again.
+  width: calc(100% + 12px);
+  margin: -6px;
+  border-collapse: separate;
+  border-spacing: 6px;
+  table-layout: fixed;
+  text-align: left;
+
+  th {
+    padding: 0 4px;
+    color: theme.$ink-soft;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  td {
+    height: 62px;
+    box-sizing: border-box;
+    padding: 6px 8px;
+    border: 2px solid transparent;
+    border-radius: 10px;
+    background: #f6f8fd;
+    color: theme.$ink-soft;
+    vertical-align: top;
+
+    &.is-blank {
+      background: none;
+    }
+    &.is-today {
+      border-color: theme.$navy;
+    }
+    &[data-status='present'] {
+      background: #e3f3ea;
+      color: theme.$success;
+    }
+    &[data-status='absent'] {
+      background: #fbe8e4;
+      color: theme.$danger;
+    }
+    &[data-status='leave'] {
+      background: #fdedb8;
+      color: theme.$navy-deep;
+    }
+  }
+
+  strong,
+  span {
+    display: block;
+    font-size: 14px;
+  }
+  span {
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  @media (max-width: 480px) {
+    border-spacing: 4px;
+
+    td {
+      padding: 6px 4px;
+    }
+    span {
+      font-size: 10.5px;
+    }
+  }
+}
+
+.table-wrap {
+  @include theme.scroll-table(400px);
+}
+
+.requests {
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+
+  li {
+    padding: 14px 0;
+    border-top: 1px solid theme.$line;
+  }
+  div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+
+    span {
+      color: theme.$ink-soft;
+      font-size: 13px;
+    }
+  }
+  p {
+    margin: 4px 0 0;
+    overflow-wrap: anywhere;
+  }
+  .reply {
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #f2f4fb;
+  }
+}

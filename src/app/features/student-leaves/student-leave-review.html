@@ -1,0 +1,95 @@
+<div class="toolbar">
+  <app-segmented-control
+    label="Status"
+    [options]="filters"
+    [value]="filter()"
+    (valueChange)="setFilter($event)"
+  />
+  <input
+    #searchInput
+    type="search"
+    maxlength="100"
+    aria-label="Search students"
+    placeholder="Student name or roll number"
+    (input)="onSearch(searchInput.value)"
+  />
+</div>
+
+@if (requests.data(); as data) {
+  @if (data.items.length) {
+    <ul [attr.aria-busy]="requests.isLoading()">
+      @for (request of data.items; track request.id) {
+        <li>
+          <div class="request__head">
+            <div>
+              <strong>{{ request.studentName }}</strong>
+              <small
+                >{{ request.className ? classTitle(request.className) : 'No class' }}, roll number
+                {{ request.rollNo }}</small
+              >
+            </div>
+            <app-badge [tone]="statusTones[request.status]">{{
+              statusLabels[request.status]
+            }}</app-badge>
+          </div>
+          <p>
+            <strong>{{ formatLeaveDates(request) }}</strong>, {{ formatLeaveDays(request.days) }}
+            <small>Asked on {{ request.createdAt | date: 'd MMM' }}</small>
+          </p>
+          <p>{{ request.reason }}</p>
+          @if (request.status === 'pending') {
+            <div class="decision">
+              <input
+                #remark
+                [attr.aria-label]="'Reply to ' + request.studentName"
+                placeholder="Reply, needed when you reject"
+                [maxLength]="remarkMaxLength"
+              />
+              <button
+                type="button"
+                class="btn btn--primary"
+                [disabled]="savingId() !== null"
+                [attr.aria-label]="'Approve leave of ' + request.studentName"
+                (click)="decide(request, 'approve', remark.value)"
+              >
+                Approve
+              </button>
+              <button
+                type="button"
+                class="btn btn--danger"
+                [disabled]="savingId() !== null"
+                [attr.aria-label]="'Reject leave of ' + request.studentName"
+                (click)="decide(request, 'reject', remark.value)"
+              >
+                Reject
+              </button>
+            </div>
+          } @else {
+            <p class="reply">
+              {{ statusLabels[request.status] }}
+              {{ request.decidedAt | date: "'on' d MMM"
+              }}{{ request.remark ? ': ' + request.remark : '' }}
+            </p>
+          }
+        </li>
+      }
+    </ul>
+    <app-pagination
+      [page]="data.page"
+      [limit]="data.limit"
+      [total]="data.total"
+      [isDisabled]="requests.isLoading()"
+      (pageChange)="page.set($event)"
+    />
+  } @else {
+    <p class="empty">
+      {{
+        filter() === 'pending' && !searchText()
+          ? 'No leave request is waiting for a decision.'
+          : 'No leave requests found.'
+      }}
+    </p>
+  }
+} @else {
+  <app-load-state [source]="requests" what="the leave requests" />
+}

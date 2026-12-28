@@ -129,32 +129,13 @@
     <p class="state" role="status">Loading your profile…</p>
   }
 
-  @if (pendingEmail(); as email) {
-    <app-confirm-dialog
-      heading="Confirm your new email"
-      confirmLabel="Confirm"
-      busyLabel="Checking…"
+  @if (pendingEmail(); as newEmail) {
+    <app-email-code-dialog
+      [newEmail]="newEmail"
+      [currentEmail]="profile()?.email ?? ''"
       [isBusy]="isSaving()"
-      (confirmed)="verifyEmail()"
+      (confirmed)="verifyEmail($event)"
       (cancelled)="pendingEmail.set(null)"
-    >
-      Enter the 6-digit code we sent to <strong>{{ email }}</strong>. Until then your login email
-      stays {{ profile()?.email }}.
-      <div class="field code">
-        <label for="email-code">Code</label>
-        <input
-          id="email-code"
-          inputmode="numeric"
-          autocomplete="one-time-code"
-          maxlength="6"
-          [formControl]="code"
-          [attr.aria-invalid]="code.touched && code.invalid"
-          (keydown.enter)="verifyEmail()"
-        />
-        @if (code.touched && code.invalid) {
-          <p class="field__error" role="alert">Enter the 6 digits from the email.</p>
-        }
-      </div>
-    </app-confirm-dialog>
+    />
   }
 </main>

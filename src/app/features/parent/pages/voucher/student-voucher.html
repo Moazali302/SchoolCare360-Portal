@@ -1,0 +1,88 @@
+<main class="page">
+  @if (voucher.data(); as data) {
+    <header class="head no-print">
+      <div>
+        <h1>{{ monthName(data.bill.month) }} fee voucher</h1>
+        <p>
+          {{ data.bill.voucherNo }}, {{ data.bill.isPastDue ? 'was due' : 'due' }}
+          {{ data.bill.dueDate | date: 'MMMM d' }}
+        </p>
+      </div>
+      <div class="actions">
+        <a class="back" routerLink="/parent/fees"><span aria-hidden="true">‹</span> All fees</a>
+        <button type="button" class="btn btn--primary" (click)="print()">Download PDF</button>
+      </div>
+    </header>
+
+    <p class="text one-copy no-print">This is your copy. The PDF has the other copies too.</p>
+    <div class="card copies">
+      @for (copy of copies(); track copy) {
+        <section class="copy">
+          <div class="copy__head">
+            <h2>{{ copy }} copy</h2>
+            <app-fee-status [status]="data.bill.status" />
+          </div>
+          <div class="school">
+            <strong>{{ data.schoolName }}</strong>
+            @if (data.account; as account) {
+              <p>{{ account.bankName }} · {{ account.accountNumber }}</p>
+              <p>{{ account.accountTitle }}</p>
+            } @else {
+              <p>Pay at the school office</p>
+            }
+          </div>
+          <dl>
+            <div>
+              <dt>Voucher</dt>
+              <dd>{{ data.bill.voucherNo }}</dd>
+            </div>
+            <div>
+              <dt>Student</dt>
+              <dd>{{ data.studentName }}</dd>
+            </div>
+            <div>
+              <dt>Class</dt>
+              <dd>{{ data.className ?? '—' }}, roll number {{ data.rollNo }}</dd>
+            </div>
+            <div>
+              <dt>Month</dt>
+              <dd>{{ data.bill.month + '-01' | date: 'MMMM y' }}</dd>
+            </div>
+            <div>
+              <dt>Due date</dt>
+              <dd>{{ data.bill.dueDate | date: 'MMM d, y' }}</dd>
+            </div>
+          </dl>
+          <dl class="lines">
+            @for (line of lines(); track $index) {
+              <div>
+                <dt>{{ line.title }}</dt>
+                <dd>{{ formatAmount(line.amount) }}</dd>
+              </div>
+            }
+          </dl>
+          <div class="total">
+            <span>Total</span><span>{{ formatPkr(data.bill.total) }}</span>
+          </div>
+          @if (data.bill.paid) {
+            <dl>
+              <div>
+                <dt>Already paid</dt>
+                <dd>{{ formatPkr(data.bill.paid) }}</dd>
+              </div>
+            </dl>
+          }
+          <p class="stamp">
+            {{ data.account ? 'Bank stamp and signature' : 'School stamp and signature' }}
+          </p>
+        </section>
+      }
+    </div>
+  } @else {
+    <header class="head">
+      <h1>Fee voucher</h1>
+      <a class="back" routerLink="/parent/fees"><span aria-hidden="true">‹</span> All fees</a>
+    </header>
+    <app-load-state [source]="voucher" what="your voucher" />
+  }
+</main>

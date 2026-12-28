@@ -1,0 +1,175 @@
+<main class="page">
+  <header class="head">
+    <div>
+      <h1>Attendance</h1>
+      <p>{{ subtitle() }}</p>
+    </div>
+  </header>
+
+  @if (record.data(); as data) {
+    <section class="stats" aria-label="Attendance summary">
+      @let overall = attendanceStat(data);
+      <app-stat-tile
+        label="Overall"
+        [value]="overall.value"
+        [note]="overall.note"
+        [tone]="overall.tone"
+      />
+      <app-stat-tile
+        label="Days present"
+        [value]="presentDays()"
+        [note]="'Out of ' + days().length + ' school days'"
+      />
+      <app-stat-tile
+        label="Days absent"
+        [value]="daysOff().length"
+        [note]="absenceNote()"
+        [tone]="withoutNote() ? 'danger' : 'neutral'"
+      />
+      <app-stat-tile
+        label="Classes missed"
+        [value]="missedClasses()"
+        note="On days you were at school"
+      />
+    </section>
+
+    <div class="columns">
+      <section class="card">
+        <div class="card__head">
+          <div class="month">
+            <button
+              type="button"
+              aria-label="Previous month"
+              [disabled]="month() <= firstMonth()"
+              (click)="changeMonth(-1)"
+            >
+              ‹
+            </button>
+            <h2 aria-live="polite">{{ month() + '-01' | date: 'MMMM y' }}</h2>
+            <button
+              type="button"
+              aria-label="Next month"
+              [disabled]="month() >= lastMonth"
+              (click)="changeMonth(1)"
+            >
+              ›
+            </button>
+          </div>
+          @if (monthDays().length) {
+            <app-badge tone="success"
+              >{{ monthPresent() }} of {{ monthDays().length }} days present</app-badge
+            >
+          }
+        </div>
+        <table class="calendar">
+          <thead>
+            <tr>
+              @for (day of weeks()[0]; track $index) {
+                <th scope="col">{{ weekdays[$index] }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (week of weeks(); track $index) {
+              <tr>
+                @for (day of week; track $index) {
+                  @if (day) {
+                    <td
+                      [attr.data-status]="day.record?.status"
+                      [class.is-today]="day.date === data.today"
+                    >
+                      <strong>{{ +day.date.slice(8) }}</strong>
+                      @if (day.record) {
+                        <span>{{ dayLabels[day.record.status] }}</span>
+                      }
+                    </td>
+                  } @else {
+                    <td class="is-blank"></td>
+                  }
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </section>
+
+      <app-leave-form (sent)="onLeaveSent()" />
+    </div>
+
+    <section class="card">
+      <div class="card__head"><h2>Absences and leave</h2></div>
+      @if (daysOff().length) {
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Date</th>
+                <th scope="col">Day</th>
+                <th scope="col">Reason</th>
+                <th scope="col">Leave note</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (day of daysOff(); track day.date) {
+                <tr>
+                  <th scope="row">{{ day.date | date: 'MMM d' }}</th>
+                  <td>{{ day.date | date: 'EEEE' }}</td>
+                  <td>{{ day.leave?.reason || day.remark || 'No reason given' }}</td>
+                  <td>
+                    @if (day.leave; as leave) {
+                      <app-badge [tone]="leaveTones[leave.status]">{{
+                        leaveLabels[leave.status]
+                      }}</app-badge>
+                    } @else if (hasNote(day)) {
+                      <app-badge tone="success">On leave</app-badge>
+                    } @else {
+                      <app-badge tone="danger">Missing</app-badge>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p class="text">You have not missed a school day.</p>
+      }
+    </section>
+  } @else {
+    <app-load-state [source]="record" what="your attendance" />
+  }
+
+  @if (requests.data(); as page) {
+    @if (page.total) {
+      <section class="card">
+        <div class="card__head"><h2>Your leave requests</h2></div>
+        <ul class="requests">
+          @for (request of page.items; track request.id) {
+            <li>
+              <div>
+                <strong>{{ formatLeaveDates(request) }}</strong>
+                <span>{{ formatLeaveDays(request.days) }}</span>
+                <app-badge [tone]="leaveTones[request.status]">{{
+                  leaveLabels[request.status]
+                }}</app-badge>
+              </div>
+              <p>{{ request.reason }}</p>
+              @if (request.remark) {
+                <p class="reply"><strong>School's reply:</strong> {{ request.remark }}</p>
+              }
+            </li>
+          }
+        </ul>
+        <app-pagination
+          [page]="page.page"
+          [limit]="page.limit"
+          [total]="page.total"
+          [isDisabled]="requests.isLoading()"
+          (pageChange)="requestPage.set($event)"
+        />
+      </section>
+    }
+  } @else if (requests.error()) {
+    <app-load-state [source]="requests" what="your leave requests" />
+  }
+</main>

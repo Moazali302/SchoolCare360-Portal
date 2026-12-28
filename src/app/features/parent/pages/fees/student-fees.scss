@@ -1,0 +1,110 @@
+@use '../../../../shared/styles/portal-page' as theme;
+
+@include theme.base;
+
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 18px 22px;
+  border-radius: 14px;
+
+  strong {
+    font-size: 17px;
+  }
+  p {
+    margin: 2px 0 0;
+    font-size: 14px;
+  }
+
+  app-fee-status {
+    background: #fff;
+  }
+
+  &[data-tone='success'] {
+    background: #e3f3ea;
+    color: theme.$success;
+  }
+  &[data-tone='warning'] {
+    background: #fdf3cf;
+    color: theme.$navy-deep;
+  }
+  &[data-tone='danger'] {
+    background: #fbe8e4;
+    color: theme.$danger;
+  }
+}
+
+.bill h3 {
+  margin: 18px 0 8px;
+  color: theme.$ink-soft;
+  font-size: 13px;
+  font-weight: 700;
+}
+.line {
+  @include theme.bill-line;
+}
+
+.total,
+.sum {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.total {
+  padding: 16px 0;
+  border-top: 2px solid theme.$ink;
+  font-size: 18px;
+  font-weight: 700;
+}
+.sum {
+  padding-bottom: 10px;
+  font-size: 14px;
+}
+
+.voucher {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  dl {
+    margin: 4px 0;
+    padding: 18px;
+    border-radius: 12px;
+    background: theme.$navy;
+    color: #fff;
+    font-size: 14px;
+
+    div {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 4px 12px;
+      padding: 6px 0;
+    }
+    dt {
+      color: #cfd8f3;
+    }
+    dd {
+      margin: 0;
+      font-weight: 700;
+    }
+  }
+}
+
+.btn {
+  @include theme.button;
+}
+.table-wrap {
+  @include theme.scroll-table(760px);
+}
+.copy {
+  white-space: nowrap;
+}
+.link {
+  @include theme.link;
+
+  margin-right: 12px;
+}

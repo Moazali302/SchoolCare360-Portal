@@ -142,11 +142,6 @@ header p,
   }
 }
 
-.code input {
-  font-size: 18px;
-  letter-spacing: 6px;
-}
-
 @container (max-width: 760px) {
   .settings__columns {
     grid-template-columns: minmax(0, 1fr);

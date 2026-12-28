@@ -1,0 +1,49 @@
+<h2>New complaint</h2>
+@if (isSent()) {
+  <div class="done" role="status">
+    <strong>Complaint sent</strong>
+    <p>You will see replies on this page.</p>
+    <button type="button" class="btn" (click)="isSent.set(false)">New complaint</button>
+  </div>
+} @else {
+  <form [formGroup]="form" (ngSubmit)="submit()">
+    <label class="field">
+      About
+      <select formControlName="category">
+        <option value="" disabled>Choose what it is about</option>
+        @for (category of categories; track category[0]) {
+          <option [value]="category[0]">{{ category[1] }}</option>
+        }
+      </select>
+    </label>
+    @if (isInvalid('category')) {
+      <p class="error" role="alert">Choose what it is about.</p>
+    }
+    <label class="field">
+      Subject
+      <input
+        formControlName="subject"
+        maxlength="255"
+        placeholder="For example, broken chair in Room 12"
+      />
+    </label>
+    @if (isInvalid('subject')) {
+      <p class="error" role="alert">Write a short subject.</p>
+    }
+    <label class="field">
+      What happened?
+      <textarea
+        rows="4"
+        formControlName="description"
+        placeholder="Say where and when it happened"
+        [maxLength]="textMaxLength"
+      ></textarea>
+    </label>
+    @if (isInvalid('description')) {
+      <p class="error" role="alert">Tell the school what happened.</p>
+    }
+    <button type="submit" class="btn btn--primary" [disabled]="isSaving()">
+      {{ isSaving() ? 'Sending…' : 'Send complaint' }}
+    </button>
+  </form>
+}

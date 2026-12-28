@@ -1,0 +1,91 @@
+<main class="page">
+  <header class="head">
+    <div>
+      <h1>Schedule</h1>
+      <p>{{ subtitle() }}</p>
+    </div>
+  </header>
+
+  @if (week.data(); as data) {
+    @if (rows().length) {
+      <section class="card" aria-label="Timetable of the week">
+        <div class="days" role="group" aria-label="Day">
+          @for (day of days(); track day.date; let index = $index) {
+            <button
+              type="button"
+              [attr.aria-label]="day.date | date: 'EEEE d'"
+              [attr.aria-pressed]="index === selectedDay()"
+              (click)="selectedDay.set(index)"
+            >
+              {{ day.date | date: 'EEE' }}
+            </button>
+          }
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <td></td>
+              @for (day of days(); track day.date; let index = $index) {
+                <th
+                  scope="col"
+                  [class.is-today]="day.date === data.today"
+                  [class.is-other]="index !== selectedDay()"
+                >
+                  {{ day.date | date: 'EEE d' }}{{ day.date === data.today ? ' · Today' : '' }}
+                </th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows(); track row.startTime + row.endTime) {
+              <tr
+                [class.is-free]="
+                  row.cells && !row.cells[selectedDay()].period && !row.cells[selectedDay()].note
+                "
+              >
+                <th scope="row">{{ row.startTime }} – {{ row.endTime }}</th>
+                @if (row.cells) {
+                  @for (cell of row.cells; track $index) {
+                    <td
+                      [class.is-class]="cell.period"
+                      [class.is-note]="cell.note"
+                      [class.is-today]="days()[$index].date === data.today"
+                      [class.is-other]="$index !== selectedDay()"
+                    >
+                      @if (cell.period; as period) {
+                        <strong>{{ period.subject }}</strong>
+                        <small>{{ period.teacherName ?? 'No teacher yet' }}</small>
+                      } @else {
+                        {{ cell.note }}
+                      }
+                    </td>
+                  }
+                } @else {
+                  <td class="is-break" [attr.colspan]="days().length">Break</td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </section>
+
+      <section class="card">
+        <div class="card__head"><h2>Subjects this week</h2></div>
+        <dl class="subjects">
+          @for (item of subjects(); track item.subject) {
+            <div>
+              <dt>{{ item.subject }}</dt>
+              <dd>{{ item.classes }} {{ item.classes === 1 ? 'class' : 'classes' }}</dd>
+            </div>
+          }
+        </dl>
+      </section>
+    } @else {
+      <section class="card">
+        <p class="text">Your school has not published a timetable for your class yet.</p>
+      </section>
+    }
+  } @else {
+    <app-load-state [source]="week" what="your schedule" />
+  }
+</main>

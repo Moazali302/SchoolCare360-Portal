@@ -6,11 +6,9 @@
     </section>
   } @else if (student(); as current) {
     <header class="student__header">
-      @if (viewer !== 'student') {
-        <p class="student__breadcrumb">
-          <a [routerLink]="viewer === 'admin' ? '/admin/students' : '/teacher/students'">Students</a> › Detail
-        </p>
-      }
+      <p class="student__breadcrumb">
+        <a [routerLink]="viewer === 'admin' ? '/admin/students' : '/teacher/students'">Students</a> › Detail
+      </p>
       <h1>
         {{ current.name }}
         <span class="badge" [attr.data-status]="current.status">{{ statusLabels[current.status] }}</span>

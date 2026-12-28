@@ -1,0 +1,155 @@
+@use '../../../../shared/styles/portal-page' as theme;
+
+@include theme.base;
+
+table {
+  // The spacing also runs around the table; this takes it out again.
+  width: calc(100% + 16px);
+  border-collapse: separate;
+  border-spacing: 8px;
+  margin: -8px;
+  table-layout: fixed;
+  font-size: 13px;
+  text-align: left;
+}
+
+thead {
+  th {
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: #eef1fa;
+    font-weight: 700;
+
+    &.is-today {
+      background: theme.$navy;
+      color: #fff;
+    }
+  }
+  td {
+    width: 96px;
+  }
+}
+
+tbody th {
+  color: theme.$ink-soft;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.is-class {
+  padding: 12px;
+  border: 1px solid theme.$line;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+
+  &.is-today {
+    border-color: #a9b9e8;
+    background: #eaeffc;
+  }
+
+  strong {
+    display: block;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  small {
+    color: theme.$ink-soft;
+    font-size: 12px;
+  }
+}
+
+.is-note {
+  padding: 12px;
+  border: 1px dashed #b4bdd6;
+  border-radius: 12px;
+  color: theme.$ink-soft;
+  text-align: center;
+}
+
+.is-break {
+  padding: 8px;
+  border-radius: 10px;
+  background: #fdf3cf;
+  color: theme.$navy-deep;
+  font-weight: 600;
+  text-align: center;
+}
+
+.subjects {
+  @include theme.facts;
+
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 0 24px;
+
+  div,
+  div:last-child {
+    border-top: 1px solid theme.$line;
+    border-bottom: 0;
+  }
+  dt {
+    color: theme.$ink;
+    font-weight: 600;
+  }
+  dd {
+    color: theme.$ink-soft;
+    font-weight: 400;
+    white-space: nowrap;
+  }
+}
+
+.days {
+  display: none;
+}
+
+@media screen and (max-width: 860px) {
+  .days {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 14px;
+
+    button {
+      min-height: 44px;
+      flex: 1;
+      padding: 0;
+      border: 1px solid #c3cbe2;
+      border-radius: 10px;
+      background: #fff;
+      color: theme.$ink;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+
+      &[aria-pressed='true'] {
+        border-color: theme.$navy;
+        background: theme.$navy;
+        color: #fff;
+      }
+      @include theme.focus-ring;
+    }
+  }
+
+  table,
+  thead,
+  tbody {
+    display: block;
+  }
+  table {
+    width: auto;
+    margin: 0;
+  }
+  tr {
+    display: grid;
+    align-items: center;
+    gap: 8px;
+    grid-template-columns: 88px minmax(0, 1fr);
+    margin-bottom: 8px;
+  }
+
+  .is-other,
+  .is-free {
+    display: none;
+  }
+}

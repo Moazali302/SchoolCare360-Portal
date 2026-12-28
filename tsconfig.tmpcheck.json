@@ -1,0 +1,1 @@
+{"extends":"./tsconfig.spec.json","include":["src/**/*.d.ts","src/**/*.spec.ts"],"exclude":["src/app/features/super-admin/activity-feed/activity-feed.spec.ts","src/app/shared/components/ag-Grid/grid-icons/grid-icons.spec.ts","src/app/shared/components/analytics-card/analytics-card.spec.ts","src/app/shared/components/profit-overview-card/profit-overview-card.spec.ts"]}

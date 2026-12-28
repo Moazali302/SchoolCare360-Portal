@@ -15,12 +15,11 @@ import { classLabel } from '@app/features/admin/schedules/schedule.utils';
 import { formatRollNo } from '@app/features/teacher/pages/attendance/teacher-attendance.utils';
 import { getHttpErrorMessage } from '@app/shared/utlis/http-error.util';
 
-type Viewer = 'teacher' | 'admin' | 'student';
+type Viewer = 'teacher' | 'admin';
 
 /**
  * One student's attendance, results and teacher remarks. Route data `viewer`
- * picks the side: teachers also edit their own remark, admins and the student
- * only read.
+ * picks the side: teachers also edit their own remark, admins only read.
  */
 @Component({
   selector: 'app-student-performance',
@@ -67,11 +66,7 @@ export class StudentPerformanceComponent {
 
   load(): void {
     this.loadError.set('');
-    const request$ =
-      this.viewer === 'student'
-        ? this.performanceService.getOwn()
-        : this.performanceService.getStudent(this.studentId);
-    request$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.performanceService.getStudent(this.studentId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: ({ data }) => {
         this.student.set(data);
         if (this.viewer === 'teacher' && this.route.queryParamMap.get('edit') === 'remark') this.editRemark();
