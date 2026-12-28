@@ -1,8 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
-import { AdminFeesService, FeeAnalytics } from '@app/core/services/admin-fees.service';
+import { FeeAnalytics } from '@app/core/models/fee.model';
+import { AdminFeesService } from '@app/core/services/admin-fees.service';
 import { ToastService } from '@app/core/services/toast.service';
+import { feeRecord } from '../fees/fees.testing';
 import { AdminAnalyticsComponent } from './admin-analytics';
 
 const empty = { collected: 0, pending: 0, overdue: 0, overdueCount: 0 };
@@ -90,10 +92,7 @@ describe('AdminAnalyticsComponent', () => {
     service.submitPayment.mockReturnValue(throwError(() => new Error('invalid response')));
     create();
     const component = fixture.componentInstance;
-    component.feeToCollect.set({
-      id: 'f1', studentName: 'Umar', className: '5-A', amountDue: 6801, amountPaid: 0,
-      dueDate: '2026-12-01', voucherSent: false, status: 'Overdue',
-    });
+    component.feeToCollect.set(feeRecord({ id: 'f1' }));
     component.confirmCollect();
     expect(component.feeToCollect()).toBeNull();
     expect(service.getAnalytics).toHaveBeenCalledTimes(2);

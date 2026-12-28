@@ -1,0 +1,155 @@
+<main class="vouchers">
+  <header class="head">
+    <div>
+      <h1>Generate vouchers</h1>
+      <p>One click makes a voucher for every student</p>
+    </div>
+    <a class="back" routerLink="/admin/fees" [queryParams]="{ month: month() }">
+      <span aria-hidden="true">‹</span> All students
+    </a>
+  </header>
+
+  <form class="columns" (ngSubmit)="generate()" novalidate>
+    <section class="card form">
+      <h2>{{ monthName(month()) }} voucher</h2>
+      <label class="field">
+        Month
+        <select name="month" [(ngModel)]="month">
+          @for (option of months; track option) {
+            <option [value]="option">{{ monthName(option) }}</option>
+          }
+        </select>
+      </label>
+      <div class="pair">
+        <label class="field">
+          Comes out
+          <input type="date" name="issueDate" [(ngModel)]="issueDate" />
+        </label>
+        <label class="field">
+          Pay by
+          <input type="date" name="dueDate" [min]="issueDate()" [(ngModel)]="dueDate" />
+        </label>
+      </div>
+      <label class="field">
+        Classes
+        <select name="class" [(ngModel)]="classId">
+          <option value="">All classes</option>
+          @for (option of classes(); track option.id) {
+            <option [value]="option.id">{{ option.label }}</option>
+          }
+        </select>
+      </label>
+      <label class="field">
+        Extra charge for everyone
+        <input
+          type="text"
+          name="extraTitle"
+          placeholder="Optional, like Sports day"
+          [maxlength]="titleMaxLength"
+          [(ngModel)]="extraTitle"
+        />
+      </label>
+      <label class="field">
+        Amount per student (PKR)
+        <input
+          type="number"
+          name="extraAmount"
+          min="0.01"
+          step="0.01"
+          inputmode="decimal"
+          [(ngModel)]="extraAmount"
+        />
+      </label>
+      <label class="dues">
+        <input type="checkbox" name="includeDues" [(ngModel)]="includeDues" />
+        <span>
+          <strong>Add remaining amounts of earlier months</strong>
+          <small>Unpaid and part paid students</small>
+        </span>
+      </label>
+    </section>
+
+    <section class="card list">
+      <div class="list__head">
+        <h2>{{ preview()?.total ?? 0 }} voucher{{ preview()?.total === 1 ? '' : 's' }}</h2>
+        <strong>{{ formatPkr(grandTotal()) }}</strong>
+      </div>
+
+      @if (errorMessage()) {
+        <div class="state" role="alert">
+          <p>{{ errorMessage() }}</p>
+          <button type="button" class="btn" (click)="reload()">Try again</button>
+        </div>
+      } @else if (!rows().length) {
+        <div class="state" role="status">
+          <p>{{ isLoading() ? 'Loading students…' : 'There are no students to bill here.' }}</p>
+        </div>
+      } @else {
+        <div class="table-wrap" [attr.aria-busy]="isLoading()">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Student</th>
+                <th scope="col" class="amount">{{ monthName(month()) }} fee</th>
+                <th scope="col" class="amount">Remaining from before</th>
+                <th scope="col" class="amount">Extra charges</th>
+                <th scope="col" class="amount">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of rows(); track row.id) {
+                <tr>
+                  <th scope="row">
+                    {{ row.name }}<span>, {{ row.className }}</span>
+                  </th>
+                  <td class="amount">{{ row.fee }}</td>
+                  <td class="amount" [class.is-alert]="row.hasDues">{{ row.dues }}</td>
+                  <td class="amount">{{ row.charges }}</td>
+                  <td class="amount is-strong">{{ row.total }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <app-pagination
+          [page]="page()"
+          [limit]="pageSize"
+          [total]="preview()!.total"
+          [isDisabled]="isLoading()"
+          (pageChange)="page.set($event)"
+        />
+
+        @if (generated(); as count) {
+          <div class="done" role="status">
+            <strong>{{ count }} voucher{{ count === 1 ? '' : 's' }} generated</strong>
+            <p>They are ready for the student portal and show from the day they come out.</p>
+            <button type="button" class="btn" (click)="generated.set(null)">Change vouchers</button>
+          </div>
+        } @else {
+          @if (preview()!.generated; as count) {
+            <p class="hint">
+              {{ count }} of these {{ count === 1 ? 'has' : 'have' }} been generated before.
+              Generating again updates the same vouchers.
+            </p>
+          }
+          @if (problem()) {
+            <p class="hint is-alert" role="alert">{{ problem() }}</p>
+          }
+          <button
+            type="submit"
+            class="btn btn--gold submit"
+            [disabled]="!!problem() || isSaving() || isLoading()"
+          >
+            {{
+              isSaving()
+                ? 'Generating…'
+                : 'Generate vouchers for ' +
+                  preview()!.total +
+                  (preview()!.total === 1 ? ' student' : ' students')
+            }}
+          </button>
+        }
+      }
+    </section>
+  </form>
+</main>

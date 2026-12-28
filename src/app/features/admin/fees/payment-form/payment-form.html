@@ -1,0 +1,52 @@
+<form (ngSubmit)="save()" novalidate>
+  @if (!partOnly()) {
+    <app-segmented-control label="New status" [options]="ways" [(value)]="way" />
+  }
+  <div class="fields">
+    @if (isPart()) {
+      <label class="field">
+        Amount received (PKR)
+        <input
+          type="number"
+          name="amount"
+          min="0.01"
+          step="0.01"
+          inputmode="decimal"
+          [(ngModel)]="amount"
+        />
+      </label>
+    }
+    <label class="field">
+      Paid by
+      <select name="method" [(ngModel)]="method">
+        @for (option of methods; track option[0]) {
+          <option [value]="option[0]">{{ option[1] }}</option>
+        }
+      </select>
+    </label>
+    <label class="field">
+      Date received
+      <input type="date" name="receivedOn" [max]="today" [(ngModel)]="receivedOn" />
+    </label>
+  </div>
+
+  @if (partOnly()) {
+    <p class="note" aria-live="polite">{{ note() }}</p>
+  } @else {
+    <div class="result" aria-live="polite">
+      <div>
+        <span>Remaining after this</span>
+        <strong>{{ remaining() === null ? '—' : formatPkr(remaining()!) }}</strong>
+      </div>
+      <p class="note">{{ note() }}</p>
+    </div>
+  }
+
+  <button type="submit" class="btn btn--gold" [disabled]="!canSave()">
+    @if (isSaving()) {
+      Saving…
+    } @else {
+      {{ isPart() ? 'Save part payment' : 'Mark as paid' }}
+    }
+  </button>
+</form>

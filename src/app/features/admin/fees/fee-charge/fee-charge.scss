@@ -1,0 +1,84 @@
+@use '../fees-theme' as theme;
+
+.charge {
+  @include theme.page;
+  @include theme.head;
+}
+
+.card {
+  @include theme.card;
+}
+.btn {
+  @include theme.button;
+}
+.field {
+  @include theme.field;
+}
+.done {
+  @include theme.done;
+}
+.hint {
+  margin: 0;
+  color: theme.$ink-soft;
+  font-size: 13px;
+}
+.label {
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.form {
+  display: flex;
+  flex: 3 1 420px;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+}
+
+.side {
+  display: flex;
+  min-width: 0;
+  flex: 2 1 300px;
+  flex-direction: column;
+  gap: 16px;
+
+  h2 {
+    margin-bottom: 16px;
+  }
+}
+
+.line {
+  @include theme.bill-line;
+  border-bottom: 1px solid theme.$line;
+}
+
+.check {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 0;
+  font-size: 14px;
+
+  span {
+    color: theme.$ink-soft;
+  }
+}
+
+.submit {
+  width: 100%;
+  margin: 10px 0 8px;
+}
+.done {
+  margin-top: 10px;
+}
