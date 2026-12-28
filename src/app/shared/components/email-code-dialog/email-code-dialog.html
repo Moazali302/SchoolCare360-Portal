@@ -1,0 +1,26 @@
+<app-confirm-dialog
+  heading="Confirm your new email"
+  confirmLabel="Confirm"
+  busyLabel="Checking…"
+  [isBusy]="isBusy()"
+  (confirmed)="confirm()"
+  (cancelled)="cancelled.emit()"
+>
+  Enter the 6-digit code we sent to <strong>{{ newEmail() }}</strong>. Until then your login email
+  stays {{ currentEmail() }}.
+  <label class="code">
+    Code
+    <input
+      id="email-code"
+      inputmode="numeric"
+      autocomplete="one-time-code"
+      maxlength="6"
+      [formControl]="code"
+      [attr.aria-invalid]="code.touched && code.invalid"
+      (keydown.enter)="confirm()"
+    />
+  </label>
+  @if (code.touched && code.invalid) {
+    <p class="error" role="alert">Enter the 6 digits from the email.</p>
+  }
+</app-confirm-dialog>

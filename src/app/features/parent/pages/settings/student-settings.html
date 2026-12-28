@@ -1,0 +1,87 @@
+<main class="page">
+  <header class="head">
+    <div>
+      <h1>Settings</h1>
+      <p>Your profile, contact details and password</p>
+    </div>
+  </header>
+
+  @if (profile.data(); as data) {
+    <div class="grid">
+      <section class="card">
+        <h2>Profile</h2>
+        <div class="person">
+          <span class="person__initials" aria-hidden="true">{{ initials(data.name) }}</span>
+          <div>
+            <strong>{{ data.name }}</strong>
+            <p>Ask the school office to correct these details</p>
+          </div>
+        </div>
+        <dl class="facts">
+          <div>
+            <dt>Roll number</dt>
+            <dd>{{ data.rollNo }}</dd>
+          </div>
+          <div>
+            <dt>Student number</dt>
+            <dd>{{ data.studentNo }}</dd>
+          </div>
+          <div>
+            <dt>Class</dt>
+            <dd>{{ data.className ?? '—' }}</dd>
+          </div>
+          <div>
+            <dt>Father's name</dt>
+            <dd>{{ data.fatherName }}</dd>
+          </div>
+          <div>
+            <dt>Admission date</dt>
+            <dd>{{ data.admissionDate | date: 'MMM d, y' }}</dd>
+          </div>
+          <div>
+            <dt>Login email</dt>
+            <dd>{{ data.loginEmail }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="card">
+        <h2>Contact details</h2>
+        <p class="text">The school uses these to reach your family. Your login does not change.</p>
+        <form [formGroup]="form" (ngSubmit)="save()">
+          <label class="field">
+            Phone
+            <input
+              type="tel"
+              formControlName="phone"
+              autocomplete="tel"
+              placeholder="0300-1234567"
+            />
+          </label>
+          @if (fieldError(form.controls.phone); as message) {
+            <p class="error" role="alert">{{ message }}</p>
+          }
+          <label class="field">
+            Email
+            <input
+              type="email"
+              formControlName="email"
+              autocomplete="email"
+              placeholder="name@example.com"
+            />
+          </label>
+          @if (fieldError(form.controls.email); as message) {
+            <p class="error" role="alert">{{ message }}</p>
+          }
+          <button type="submit" class="btn btn--primary" [disabled]="form.pristine || isSaving()">
+            {{ isSaving() ? 'Saving…' : 'Save changes' }}
+          </button>
+        </form>
+      </section>
+    </div>
+  } @else {
+    <app-load-state [source]="profile" what="your profile" />
+  }
+
+  <app-change-password />
+</main>

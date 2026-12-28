@@ -1,0 +1,27 @@
+:host {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #eceff7;
+  color: #3d4870;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+:host([data-tone='info']) {
+  background: #e3eafb;
+  color: #1e3c8c;
+}
+:host([data-tone='success']) {
+  background: #e3f3ea;
+  color: #146c43;
+}
+:host([data-tone='warning']) {
+  background: #fdedb8;
+  color: #0a1746;
+}
+:host([data-tone='danger']) {
+  background: #fbe8e4;
+  color: #a92a14;
+}

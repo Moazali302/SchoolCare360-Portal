@@ -1,0 +1,10 @@
+@use '../../styles/portal-theme' as theme;
+
+:host {
+  @include theme.card;
+  @include theme.state;
+}
+
+button {
+  @include theme.button;
+}

@@ -1,0 +1,34 @@
+@use '../../../../shared/styles/portal-page' as theme;
+
+@include theme.base;
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr));
+  align-items: start;
+  gap: 16px;
+}
+
+app-change-password {
+  max-width: none;
+}
+
+.person {
+  @include theme.person;
+}
+
+form {
+  @include theme.form;
+}
+
+.hint {
+  margin: -8px 0 0;
+  color: theme.$ink-soft;
+  font-size: 13px;
+}
+
+.btn {
+  @include theme.button;
+
+  align-self: flex-start;
+}

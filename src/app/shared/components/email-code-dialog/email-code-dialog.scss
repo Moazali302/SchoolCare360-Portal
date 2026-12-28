@@ -1,0 +1,20 @@
+@use '../../styles/portal-theme' as theme;
+
+.code {
+  @include theme.field;
+
+  margin-top: 18px;
+  color: theme.$ink;
+
+  input {
+    font-size: 18px;
+    letter-spacing: 6px;
+  }
+}
+
+.error {
+  margin: 6px 0 0;
+  color: theme.$danger;
+  font-size: 13px;
+  font-weight: 600;
+}
