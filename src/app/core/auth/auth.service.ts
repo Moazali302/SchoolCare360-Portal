@@ -1,4 +1,5 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
+import { CurrentUserService } from '../services/current-user.service';
 import { ApiService } from '../services/api.service';
 import { TokenService } from './token.service';
 import { API } from '../constants/api.constants';
@@ -8,10 +9,23 @@ import { ApiResponse } from '../models/api-response.model';
 import { Role, ROLE_REDIRECTS } from '@core/constants/roles.constants';
 
 
+/** The server's own times, for the countdowns of the OTP page. */
+export interface OtpTiming {
+  expiresInSeconds: number;
+  resendInSeconds: number;
+}
+
+export interface OtpSentResult {
+  success: boolean;
+  message?: string;
+  otpTiming?: OtpTiming;
+}
+
 export interface LoginResult {
   success: boolean;
   message?: string;
   requiresOtp?: true;
+  otpTiming?: OtpTiming;
   token?: string;
   role?: Role;
   redirectTo?: string;
@@ -34,6 +48,8 @@ export interface SimpleResult {
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
+  private readonly currentUser = inject(CurrentUserService);
+
   constructor(
     private api: ApiService,
     private tokenService: TokenService,
@@ -80,16 +96,16 @@ export class AuthService {
     );
   }
 
-  resendOtp(data: { email: string; mode: string }): Observable<ApiResponse<any>> {
-    return this.api.post(API.AUTH.RESEND_OTP, data);
+  resendOtp(data: { email: string; mode: string }): Observable<OtpSentResult> {
+    return this.authPost<OtpSentResult>(API.AUTH.RESEND_OTP, data);
   }
 
   verifyResetOtp(data: { email: string; otp: string }): Observable<SimpleResult> {
     return this.authPost<SimpleResult>(API.AUTH.VERIFY_RESET_OTP, data);
   }
 
-  forgotPassword(email: string): Observable<ApiResponse<any>> {
-    return this.api.post(API.AUTH.FORGOT_PASSWORD, { email });
+  forgotPassword(email: string): Observable<OtpSentResult> {
+    return this.authPost<OtpSentResult>(API.AUTH.FORGOT_PASSWORD, { email });
   }
 
   resetPassword(data: any): Observable<ApiResponse<any>> {
@@ -101,10 +117,11 @@ export class AuthService {
     return this.authPost<SimpleResult>(API.AUTH.CHANGE_PASSWORD, payload);
   }
 
-  /** Keeps the stored display name in step after the user has changed it. */
-  updateStoredName(name: string): void {
+  /** Keeps the stored user and the header in step after the user has changed their details. */
+  updateStoredUser(changes: { name?: string; email?: string }): void {
     const user = this.tokenService.getUser();
-    if (user) this.tokenService.saveUser({ ...user, name });
+    if (user) this.tokenService.saveUser({ ...user, ...changes });
+    this.currentUser.changes.update((previous) => ({ ...previous, ...changes }));
   }
 
   logout(): void {

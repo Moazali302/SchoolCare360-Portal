@@ -3,9 +3,12 @@ import { HttpParams } from '@angular/common/http';
 import { Observable, forkJoin, map, of, switchMap } from 'rxjs';
 import { API } from '../constants/api.constants';
 import {
+  AnnouncementClass,
   AnnouncementOption,
   AnnouncementPublishOption,
+  CreateClassAnnouncementPayload,
   CreateSchoolAnnouncementPayload,
+  ReceivedAnnouncementPage,
   SchoolAnnouncement,
   SchoolAnnouncementOptions,
   SchoolAnnouncementPage,
@@ -93,6 +96,32 @@ export class SchoolAnnouncementsService {
     payload: CreateSchoolAnnouncementPayload,
   ): Observable<ApiResponse<unknown>> {
     return this.api.post<unknown>(API.SCHOOL.CREATE_ANNOUNCEMENT, payload);
+  }
+
+  /** What the signed-in teacher or student was addressed in. */
+  getReceived(page: number, limit: number): Observable<ApiResponse<ReceivedAnnouncementPage>> {
+    return this.api.get(
+      API.SCHOOL.RECEIVED_ANNOUNCEMENTS,
+      new HttpParams({ fromObject: { page, limit } }),
+    );
+  }
+
+  /** What the signed-in teacher sent to their classes. */
+  getSentToClasses(page: number, limit: number): Observable<ApiResponse<ReceivedAnnouncementPage>> {
+    return this.api.get(
+      API.SCHOOL.MY_CLASS_ANNOUNCEMENTS,
+      new HttpParams({ fromObject: { page, limit } }),
+    );
+  }
+
+  getMyClasses(): Observable<ApiResponse<AnnouncementClass[]>> {
+    return this.api.get(API.SCHOOL.MY_ANNOUNCEMENT_CLASSES);
+  }
+
+  createForClass(
+    payload: CreateClassAnnouncementPayload,
+  ): Observable<ApiResponse<{ id: string; classLabel: string }>> {
+    return this.api.post(API.SCHOOL.CREATE_CLASS_ANNOUNCEMENT, payload);
   }
 
   private getPage(

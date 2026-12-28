@@ -1,0 +1,176 @@
+@use '../../admin/settings/settings-form';
+@use '../../exams/exams-theme' as theme;
+
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
+h1 {
+  @include theme.title;
+
+  font-size: 28px;
+}
+
+header p,
+.hint {
+  margin: 4px 0 0;
+  color: theme.$muted;
+  font-size: 13px;
+}
+
+.settings {
+  color: theme.$navy-dark;
+  font-family: 'Inter', sans-serif;
+
+  > * + * {
+    margin-top: 20px;
+  }
+
+  &__columns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 22px;
+  }
+}
+
+.field {
+  margin-top: 18px;
+
+  input[readonly] {
+    cursor: default;
+  }
+}
+
+.actions {
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+
+  .actions {
+    margin: 0 0 0 auto;
+  }
+
+  &__photo {
+    position: relative;
+    flex: none;
+  }
+
+  &__image {
+    display: grid;
+    width: 84px;
+    height: 84px;
+    box-sizing: border-box;
+    overflow: hidden;
+    place-items: center;
+    border: 3px solid #f5b400;
+    border-radius: 50%;
+    background: theme.$navy;
+    color: #fff;
+    font-size: 26px;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+  }
+
+  &__camera {
+    @include theme.focus-ring;
+
+    position: absolute;
+    right: -4px;
+    bottom: -2px;
+    display: grid;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    place-items: center;
+    border: 3px solid #fff;
+    border-radius: 50%;
+    background: #f5b400;
+    color: theme.$navy-dark;
+    cursor: pointer;
+
+    svg {
+      width: 16px;
+      height: 16px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linejoin: round;
+    }
+  }
+
+  &__text {
+    min-width: 0;
+
+    h2 {
+      font-size: 21px;
+      overflow-wrap: anywhere;
+    }
+
+    p {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 10px;
+      margin: 8px 0 0;
+    }
+  }
+
+  &__role {
+    padding: 4px 11px;
+    border-radius: 999px;
+    background: #fef1c9;
+    color: #7a5600;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  &__email {
+    color: theme.$muted;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+}
+
+.code input {
+  font-size: 18px;
+  letter-spacing: 6px;
+}
+
+@container (max-width: 760px) {
+  .settings__columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container (max-width: 640px) {
+  .card {
+    padding: 20px;
+  }
+
+  .account {
+    flex-wrap: wrap;
+
+    &__text {
+      flex: 1;
+    }
+
+    .actions {
+      width: 100%;
+
+      .btn {
+        flex: 1;
+      }
+    }
+  }
+}

@@ -5,7 +5,6 @@ import { TeacherExamsComponent } from './pages/exams/teacher-exams.component';
 import { TeacherStudentsComponent } from './pages/students/teacher-students.component';
 import { PaperMarksComponent } from '../exams/paper-marks/paper-marks';
 import { StudentPerformanceComponent } from '../students/student-performance/student-performance';
-import { RecipientAnnouncementsComponent } from '../announcements/recipient-announcements';
 
 export const teacherRoutes: Routes = [
   { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
@@ -29,8 +28,11 @@ export const teacherRoutes: Routes = [
   { path: 'exams/:paperId', component: PaperMarksComponent },
   {
     path: 'announcements',
-    component: RecipientAnnouncementsComponent,
-    data: { announcementTargets: ['teachers'] },
+    loadComponent: () =>
+      import('../announcements/recipient-announcements').then(
+        (m) => m.RecipientAnnouncementsComponent,
+      ),
+    data: { viewer: 'teacher' },
   },
   {
     path: 'complaints',

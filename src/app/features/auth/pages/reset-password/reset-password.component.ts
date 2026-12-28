@@ -27,8 +27,6 @@ export class ResetPasswordComponent {
 
   private email: string = '';
   private otp: string = '';
-  private newPassword: string = '';
-  private confirmPassword: string = '';
 
   constructor(
     private fb: FormBuilder,
@@ -37,9 +35,6 @@ export class ResetPasswordComponent {
     private toaster: ToastrService,
   ) {
     const state = this.router.getCurrentNavigation()?.extras.state;
-    console.log('OTP from state:', state?.['otp']);
-    this.email = state?.['email'] || '';
-    this.otp = state?.['otp'] || '';
     if (!state?.['email'] || !state?.['otp']) {
       this.router.navigate(['/auth/forgot-password']);
     }
@@ -81,7 +76,6 @@ export class ResetPasswordComponent {
   onSubmit(): void {
     if (this.resetPasswordForm.valid) {
       this.isSubmitting.set(true);
-      console.log('Resetting Password:', this.resetPasswordForm.value);
 
       this.authService
         .resetPassword({
@@ -97,19 +91,8 @@ export class ResetPasswordComponent {
               this.router.navigate(['/auth/login']);
             }
           },
-          error: (err) => {
-            this.isSubmitting.set(false);
-            const message = err?.error?.message;
-            if (message) {
-              this.toaster.error(message);
-            } else {
-              this.toaster.error('Something went wrong! Please try again');
-            }
-            console.log('Full error:', err);
-            console.log('Error body:', err?.error);
-            console.log('Message:', err?.error?.message);
-            console.log('Submitting with OTP:', this.otp);
-          },
+          // The error interceptor shows the reason.
+          error: () => this.isSubmitting.set(false),
         });
     } else {
       this.resetPasswordForm.markAllAsTouched();

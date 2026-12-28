@@ -20,7 +20,7 @@
         [disabled]="isBusy() || !canConfirm()"
         (click)="confirmed.emit()"
       >
-        {{ isBusy() ? 'Saving…' : confirmLabel() }}
+        {{ isBusy() ? busyLabel() : confirmLabel() }}
       </button>
     </div>
   </section>

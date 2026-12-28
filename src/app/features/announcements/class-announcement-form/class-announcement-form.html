@@ -1,0 +1,85 @@
+@if (loadError()) {
+  <div class="card card--state" role="alert">
+    <p>{{ loadError() }}</p>
+    <div class="actions">
+      <button type="button" class="button" (click)="cancelled.emit()">Back</button>
+      <button type="button" class="button" (click)="loadClasses()">Try again</button>
+    </div>
+  </div>
+} @else if (!classes()) {
+  <div class="card card--state" role="status">Loading your classes…</div>
+} @else if (!classes()!.length) {
+  <div class="card card--state">
+    <p>You have no class on the timetable yet. Please ask your school admin to assign one.</p>
+    <button type="button" class="button" (click)="cancelled.emit()">Back</button>
+  </div>
+} @else {
+  <form class="card" [formGroup]="form" (ngSubmit)="send()" novalidate>
+    <h2>New announcement</h2>
+    <p class="hint">Only the students of the class you choose will see it.</p>
+
+    <div class="row">
+      <div class="field">
+        <label for="announcement-class">Class</label>
+        <select
+          id="announcement-class"
+          formControlName="classId"
+          [attr.aria-invalid]="!!fieldError(form.controls.classId)"
+        >
+          <option value="" disabled>Select a class</option>
+          @for (item of classes(); track item.id) {
+            <option [value]="item.id">{{ item.label }}</option>
+          }
+        </select>
+        <p class="error" role="alert">{{ fieldError(form.controls.classId) }}</p>
+      </div>
+
+      <div class="field">
+        <label for="announcement-priority">Priority</label>
+        <select id="announcement-priority" formControlName="priority">
+          @for (priority of priorities; track priority.value) {
+            <option [value]="priority.value">{{ priority.label }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="announcement-title">Title</label>
+      <input
+        id="announcement-title"
+        type="text"
+        formControlName="title"
+        maxlength="255"
+        placeholder="Write an announcement title"
+        [attr.aria-invalid]="!!fieldError(form.controls.title)"
+      />
+      <p class="error" role="alert">{{ fieldError(form.controls.title) }}</p>
+    </div>
+
+    <div class="field">
+      <label for="announcement-message">Message</label>
+      <textarea
+        id="announcement-message"
+        rows="4"
+        formControlName="message"
+        maxlength="500"
+        placeholder="Write your message here"
+        [attr.aria-invalid]="!!fieldError(form.controls.message)"
+      ></textarea>
+      <div class="below">
+        <p class="error" role="alert">{{ fieldError(form.controls.message) }}</p>
+        <span>{{ form.controls.message.value.length }}/500</span>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="button" [disabled]="isSending()" (click)="cancelled.emit()">
+        Cancel
+      </button>
+      <button type="submit" class="button button--primary" [disabled]="isSending()">
+        {{ isSending() ? 'Sending…' : 'Send Announcement' }}
+      </button>
+    </div>
+  </form>
+}

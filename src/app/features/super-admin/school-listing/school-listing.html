@@ -60,11 +60,18 @@
     />
   </section>
 
-  <app-sidenav [isOpen]="isAddSchoolOpen" (close)="closeAddSchool()">
-    <app-add-admin-school
-      *ngIf="isAddSchoolOpen"
-      (closeClicked)="closeAddSchool()"
-      (schoolAdded)="onSchoolAdded($event)"
-    />
-  </app-sidenav>
+  @if (schoolToDelete; as school) {
+    <app-confirm-dialog
+      heading="Delete this school?"
+      confirmLabel="Yes, delete"
+      busyLabel="Deleting…"
+      [isDanger]="true"
+      [isBusy]="isDeleting"
+      (confirmed)="deleteSchool(school)"
+      (cancelled)="cancelDelete()"
+    >
+      <strong>{{ school.school_name }}</strong> ({{ school.school_id }}) will be permanently
+      deleted with all of its users, students, fees and other records. This cannot be undone.
+    </app-confirm-dialog>
+  }
 </main>

@@ -8,17 +8,10 @@ import { ToastService } from '@app/core/services/toast.service';
 import { GridIconsComponent } from '@app/shared/components/ag-Grid/grid-icons/grid-icons';
 import { AgGridTableComponent } from '@app/shared/components/ag-grid-table/ag-grid-table';
 import { LeadDetailComponent } from '@app/shared/components/lead-detail/lead-detail';
+import { LEAD_STATUS_COLORS } from '@app/shared/components/lead-detail/lead-status';
 import { StatCardComponent } from '@app/shared/components/stat-card/stat-card';
 import { StatCardData } from '@app/shared/components/stat-card/stat-card-model';
-import {
-  StatusBadgeCellRendererComponent,
-  StatusBadgeColor,
-} from '@shared/components/data-grid/status-badge-cell-renderer.component';
-
-const STATUS_COLORS: Record<string, StatusBadgeColor> = {
-  new: { bg: '#e0e7fb', text: '#17306f', dot: '#17306f' },
-  replied: { bg: '#dcfce7', text: '#15803d', dot: '#22c55e' },
-};
+import { StatusBadgeCellRendererComponent } from '@shared/components/data-grid/status-badge-cell-renderer.component';
 
 /** Failed requests are reported by the global ErrorInterceptor. */
 @Component({
@@ -61,7 +54,7 @@ export class ContactMessagesComponent implements OnInit {
       flex: 1,
       minWidth: 120,
       cellRenderer: StatusBadgeCellRendererComponent,
-      cellRendererParams: { colorMap: STATUS_COLORS },
+      cellRendererParams: { colorMap: LEAD_STATUS_COLORS },
     },
     {
       field: 'created_at',

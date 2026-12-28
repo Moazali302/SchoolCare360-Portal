@@ -43,7 +43,7 @@ describe('ContactMessagesComponent', () => {
     expect(dialog.textContent).toContain('Do you support two campuses?');
 
     const buttons = [...dialog.querySelectorAll<HTMLButtonElement>('footer button')];
-    expect(buttons.map((button) => button.textContent)).toEqual([
+    expect(buttons.map((button) => button.textContent?.trim())).toEqual([
       'Mark as replied',
       'Mark as closed',
     ]);

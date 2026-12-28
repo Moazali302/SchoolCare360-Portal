@@ -1,48 +1,58 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute } from '@angular/router';
 import { of } from 'rxjs';
+import { ReceivedAnnouncement } from '@app/core/models/school-announcement.model';
 import { SchoolAnnouncementsService } from '@app/core/services/school-announcements.service';
 import { RecipientAnnouncementsComponent } from './recipient-announcements';
 
-describe('RecipientAnnouncementsComponent', () => {
-  let getAnnouncements: ReturnType<typeof vi.fn>;
+const ANNOUNCEMENT: ReceivedAnnouncement = {
+  id: 'a',
+  title: 'Staff meeting',
+  message: 'At 2 PM',
+  priority: 'URGENT',
+  audienceLabel: 'Teachers',
+  createdByName: 'Sana Admin',
+  publishedAt: '2026-12-10T10:30:00.000Z',
+};
 
-  beforeEach(() => {
-    getAnnouncements = vi.fn(() => of({
-      data: { items: [], total: 0, page: 1, limit: 20, totalPages: 0 },
-    }));
+describe('RecipientAnnouncementsComponent', () => {
+  const page = (items: ReceivedAnnouncement[]) =>
+    of({ data: { items, total: items.length, page: 1, limit: 20, totalPages: 1 } });
+  const getReceived = vi.fn(() => page([ANNOUNCEMENT]));
+  const getSentToClasses = vi.fn(() => page([]));
+
+  const setup = (viewer: string) => {
+    getReceived.mockClear();
+    getSentToClasses.mockClear();
     TestBed.configureTestingModule({
       imports: [RecipientAnnouncementsComponent],
       providers: [
-        {
-          provide: ActivatedRoute,
-          useValue: { snapshot: { data: { announcementTargets: ['students', 'parents'] } } },
-        },
-        { provide: SchoolAnnouncementsService, useValue: { getAnnouncements } },
+        { provide: ActivatedRoute, useValue: { snapshot: { data: { viewer } } } },
+        { provide: SchoolAnnouncementsService, useValue: { getReceived, getSentToClasses } },
       ],
     });
+    const fixture = TestBed.createComponent(RecipientAnnouncementsComponent);
+    fixture.detectChanges();
+    return { fixture, element: fixture.nativeElement as HTMLElement };
+  };
+
+  it('shows a student what they received, with nothing to send', () => {
+    const { element } = setup('student');
+
+    expect(getReceived).toHaveBeenCalledWith(1, 20);
+    expect(element.querySelector('article')?.textContent).toContain('Staff meeting');
+    expect(element.querySelector('article')?.textContent).toContain('By Sana Admin');
+    expect(element.querySelectorAll('button')).toHaveLength(0);
   });
 
-  it('loads the selected audience and allows switching between student and parent notices', () => {
-    const component = TestBed.createComponent(RecipientAnnouncementsComponent).componentInstance;
+  it('gives a teacher the sent list and opens it after sending', () => {
+    const { fixture, element } = setup('teacher');
+    expect(element.textContent).toContain('+ New Announcement');
 
-    expect(getAnnouncements).toHaveBeenLastCalledWith(1, 20, 'students');
+    fixture.componentInstance.onSent();
+    fixture.detectChanges();
 
-    component.selectTarget('parents');
-    expect(getAnnouncements).toHaveBeenLastCalledWith(1, 20, 'parents');
-  });
-
-  it('shows delivery status and the announcement date and time', () => {
-    const component = TestBed.createComponent(RecipientAnnouncementsComponent).componentInstance;
-
-    expect(component.statusLabel('PUBLISHED')).toBe('Delivered');
-    expect(component.statusLabel('PENDING')).toBe('Not delivered · Pending');
-    expect(component.statusLabel('SCHEDULED')).toBe('Scheduled · Not delivered');
-    expect(component.dateTime({
-      id: 1,
-      title: 'Update',
-      message: '',
-      publishedAt: '2026-12-10T10:30:00.000Z',
-    })).not.toBe('Date unavailable');
+    expect(getSentToClasses).toHaveBeenCalledWith(1, 20);
+    expect(element.textContent).toContain('You have not sent any announcement yet.');
   });
 });

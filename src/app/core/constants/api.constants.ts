@@ -61,6 +61,7 @@ export const API = {
     SUBMIT: '/student-attendance/SubmitAttendanceRegister',
     UPDATE: '/student-attendance/UpdateAttendanceRegister'
   },
+  TEACHER_DASHBOARD: '/teacher/GetTeacherDashboard',
   TEACHER_ATTENDANCE: {
     MINE: '/teacher-attendance/GetMyAttendance',
     MARK: '/teacher-attendance/MarkMyAttendance',
@@ -76,6 +77,14 @@ export const API = {
     REMOVE_LOGO: '/school-settings/RemoveSchoolLogo',
     CAMPUS: '/school-settings/GetCampusLocation',
     UPDATE_CAMPUS: '/school-settings/UpdateCampusLocation'
+  },
+  SUPER_ADMIN_SETTINGS: {
+    PROFILE: '/super-admin/settings/GetSuperAdminProfile',
+    UPDATE_PROFILE: '/super-admin/settings/UpdateSuperAdminProfile',
+    VERIFY_EMAIL: '/super-admin/settings/VerifySuperAdminEmail',
+    PHOTO: '/super-admin/settings/GetSuperAdminPhoto',
+    UPLOAD_PHOTO: '/super-admin/settings/UploadSuperAdminPhoto',
+    REMOVE_PHOTO: '/super-admin/settings/RemoveSuperAdminPhoto'
   },
   STUDENT_PERFORMANCE: {
     MY_STUDENTS: '/student-performance/GetMyStudents',
@@ -143,6 +152,10 @@ export const API = {
     ANNOUNCEMENTS: '/school/announcements/GetAllSchoolAnnouncements',
     CREATE_ANNOUNCEMENT: '/school/announcements/CreateSchoolAnnouncement',
     ANNOUNCEMENT_OPTIONS: '/school/announcements/GetSchoolAnnouncementOptions',
+    RECEIVED_ANNOUNCEMENTS: '/school/announcements/GetReceivedAnnouncements',
+    MY_CLASS_ANNOUNCEMENTS: '/school/announcements/GetMyClassAnnouncements',
+    MY_ANNOUNCEMENT_CLASSES: '/school/announcements/GetMyAnnouncementClasses',
+    CREATE_CLASS_ANNOUNCEMENT: '/school/announcements/CreateClassAnnouncement',
   },
   ADMIN: {
     DASHBOARD: '/admin/GetAdminDashboard',
@@ -158,6 +171,7 @@ export const API = {
     SCHOOL_DETAIL: (id: string) => `/schools/GetSuperAdminSchoolDetail?id=${encodeURIComponent(id)}`,
     SCHOOL_FOR_EDIT: (id: string) => `/schools/GetSuperAdminSchoolForEdit?id=${encodeURIComponent(id)}`,
     SCHOOL: (id: string) => `/schools/UpdateSuperAdminSchool/${encodeURIComponent(id)}`,
+    DELETE_SCHOOL: (id: string) => `/schools/DeleteSuperAdminSchool/${encodeURIComponent(id)}`,
     BLOCK: (id: string) => `/SuperAdmin/BlockSuperAdminSchool/${encodeURIComponent(id)}`,
     UNBLOCK: (id: string) => `/SuperAdmin/UnblockSuperAdminSchool/${encodeURIComponent(id)}`,
     REVENUE: '/SuperAdmin/finance/summary',

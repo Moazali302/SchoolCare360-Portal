@@ -39,6 +39,8 @@ describe('SuperAdminDashboardService', () => {
         totalTeachers: { total: 0 },
         expiringSubscriptions: { total: 0, urgent: 0, expiringWithinDays: 30, urgentWithinDays: 7 },
         openComplaints: { total: 0, critical: 0 },
+        totalAnnouncements: { total: 4 },
+        newDemoRequests: { total: 2 },
       },
       revenueAnalytics: { available: false, currentMonthRevenue: null, currency: 'PKR', trend: [], reason: null },
       feeCollection: {

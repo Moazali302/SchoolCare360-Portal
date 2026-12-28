@@ -1,74 +1,69 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { DatePipe, TitleCasePipe } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { finalize } from 'rxjs';
-import {
-  SchoolAnnouncement,
-  SchoolAnnouncementRecipient,
-} from '@app/core/models/school-announcement.model';
+import { Subscription, finalize } from 'rxjs';
+import { ReceivedAnnouncement } from '@app/core/models/school-announcement.model';
 import { SchoolAnnouncementsService } from '@app/core/services/school-announcements.service';
 import { getHttpErrorMessage } from '@app/shared/utlis/http-error.util';
+import { ClassAnnouncementFormComponent } from './class-announcement-form/class-announcement-form';
 
-interface RecipientTab {
-  target: SchoolAnnouncementRecipient;
-  label: string;
-}
+type AnnouncementFeed = 'received' | 'sent';
 
-const RECIPIENT_LABELS: Record<SchoolAnnouncementRecipient, string> = {
-  all: 'Everyone',
-  students: 'Students',
-  teachers: 'Teachers',
-  staff: 'Staff',
-  parents: 'Parents',
-};
+const PAGE_SIZE = 20;
 
+/** Announcements of a teacher or student; teachers can also write to their classes. */
 @Component({
   selector: 'app-recipient-announcements',
-  standalone: true,
+  imports: [DatePipe, TitleCasePipe, ClassAnnouncementFormComponent],
   templateUrl: './recipient-announcements.html',
   styleUrl: './recipient-announcements.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RecipientAnnouncementsComponent {
-  private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
   private readonly announcementsService = inject(SchoolAnnouncementsService);
 
-  readonly pageSize = 20;
-  readonly tabs = this.getTabs(this.route.snapshot.data['announcementTargets']);
-  readonly selectedTarget = signal(this.tabs[0].target);
-  readonly announcements = signal<SchoolAnnouncement[]>([]);
+  readonly isTeacher = inject(ActivatedRoute).snapshot.data['viewer'] === 'teacher';
+  readonly tabs: { feed: AnnouncementFeed; label: string }[] = [
+    { feed: 'received', label: 'From school' },
+    { feed: 'sent', label: 'Sent to my classes' },
+  ];
+
+  readonly feed = signal<AnnouncementFeed>('received');
+  readonly announcements = signal<ReceivedAnnouncement[]>([]);
   readonly currentPage = signal(1);
   readonly totalPages = signal(1);
   readonly isLoading = signal(false);
   readonly error = signal('');
+  readonly isFormOpen = signal(false);
+
+  private request?: Subscription;
 
   constructor() {
-    this.loadAnnouncements();
-  }
-
-  selectTarget(target: SchoolAnnouncementRecipient): void {
-    if (target === this.selectedTarget()) {
-      return;
-    }
-
-    this.selectedTarget.set(target);
     this.loadAnnouncements(1);
   }
 
-  changePage(page: number): void {
-    if (page < 1 || page > this.totalPages() || page === this.currentPage()) {
-      return;
-    }
+  selectFeed(feed: AnnouncementFeed): void {
+    if (feed === this.feed()) return;
+    this.feed.set(feed);
+    this.loadAnnouncements(1);
+  }
 
-    this.loadAnnouncements(page);
+  onSent(): void {
+    this.isFormOpen.set(false);
+    this.feed.set('sent');
+    this.loadAnnouncements(1);
   }
 
   loadAnnouncements(page = this.currentPage()): void {
+    // A slow answer for the previous tab must not replace the current one.
+    this.request?.unsubscribe();
     this.isLoading.set(true);
     this.error.set('');
-    this.announcementsService
-      .getAnnouncements(page, this.pageSize, this.selectedTarget())
+    this.request = this.announcementsService[
+      this.feed() === 'sent' ? 'getSentToClasses' : 'getReceived'
+    ](page, PAGE_SIZE)
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.isLoading.set(false)),
@@ -81,67 +76,5 @@ export class RecipientAnnouncementsComponent {
         },
         error: (error: unknown) => this.error.set(getHttpErrorMessage(error)),
       });
-  }
-
-  dateTime(announcement: SchoolAnnouncement): string {
-    const timestamp = announcement.publishedAt
-      ?? announcement.scheduledAt
-      ?? announcement.createdAt;
-    if (!timestamp) {
-      return 'Date unavailable';
-    }
-
-    const date = new Date(timestamp);
-    return Number.isNaN(date.getTime())
-      ? 'Date unavailable'
-      : new Intl.DateTimeFormat('en-US', {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-        hour: 'numeric',
-        minute: '2-digit',
-      }).format(date);
-  }
-
-  statusLabel(status: string | undefined): string {
-    switch (status?.toLowerCase()) {
-      case 'published':
-      case 'delivered':
-      case 'sent':
-        return 'Delivered';
-      case 'scheduled':
-        return 'Scheduled · Not delivered';
-      case 'draft':
-        return 'Not delivered';
-      case 'pending':
-        return 'Not delivered · Pending';
-      case 'failed':
-        return 'Not delivered · Failed';
-      case 'cancelled':
-      case 'canceled':
-        return 'Not delivered · Cancelled';
-      default:
-        return status
-          ? status.charAt(0).toUpperCase() + status.slice(1).toLowerCase()
-          : 'Status unavailable';
-    }
-  }
-
-  private getTabs(value: unknown): RecipientTab[] {
-    if (!Array.isArray(value) || value.length === 0) {
-      throw new Error('Announcement recipient tabs were not configured for this route.');
-    }
-
-    return value.map((target: unknown) => {
-      if (typeof target !== 'string' || !this.isRecipient(target)) {
-        throw new Error('Announcement recipient route contains an unsupported audience.');
-      }
-
-      return { target, label: RECIPIENT_LABELS[target] };
-    });
-  }
-
-  private isRecipient(value: string): value is SchoolAnnouncementRecipient {
-    return Object.prototype.hasOwnProperty.call(RECIPIENT_LABELS, value);
   }
 }

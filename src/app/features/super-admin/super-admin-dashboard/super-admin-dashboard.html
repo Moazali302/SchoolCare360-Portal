@@ -1,329 +1,333 @@
-<main class="dashboard" [attr.aria-busy]="isLoading || isRefreshing">
-  <app-page-header title="Dashboard" subtitle="Platform health at a glance.">
-    <div class="dashboard__header-actions">
+<main class="dashboard" [attr.aria-busy]="isLoading()">
+  <header class="hero">
+    <div class="hero__text">
+      <h1 class="hero__title">Dashboard</h1>
+      <p class="hero__subtitle">
+        Platform health at a glance
+        @if (trackingStartedAt(); as startedAt) {
+          · <span class="hero__updated">Tracking since {{ startedAt | date: 'd MMM y' }}</span>
+        }
+      </p>
+    </div>
+    <div class="hero__actions">
       <button
         type="button"
-        class="dashboard__refresh"
-        [disabled]="isLoading || isRefreshing"
-        (click)="load()"
+        class="btn btn--glass refresh"
+        [class.refresh--busy]="isLoading()"
+        [disabled]="isLoading()"
         aria-label="Refresh dashboard"
+        (click)="load()"
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M20 7v5h-5M4 17v-5h5M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2" />
+          <path d="M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7" />
         </svg>
       </button>
-      <a routerLink="/super-admin/analytics" class="page-header__action">View Full Report</a>
+      <a class="btn btn--accent" routerLink="/super-admin/analytics">View Full Report</a>
     </div>
-  </app-page-header>
+  </header>
 
-  @if (isLoading && !dashboard) {
-    <div class="dashboard__state" role="status">
-      <span class="dashboard__spinner" aria-hidden="true"></span>
-      <p>Loading platform dashboard…</p>
-      <div class="dashboard__loading-skeleton" aria-hidden="true">
-        <span></span><span></span><span></span>
-      </div>
-    </div>
-  } @else if (hasError && !dashboard) {
-    <div class="dashboard__state dashboard__state--error" role="alert">
-      <h2>Dashboard couldn’t be loaded</h2>
-      <p>{{ errorMessage }}</p>
-      <button type="button" class="dashboard__retry" (click)="load()">Try again</button>
-    </div>
-  } @else if (dashboard; as data) {
-    @if (hasError) {
-      <div class="dashboard__notice dashboard__notice--error" role="alert">
-        <span>{{ errorMessage }} Showing the last successfully loaded dashboard.</span>
-        <button type="button" (click)="load()">Retry</button>
-      </div>
-    }
-
-    <section class="dashboard__stats" aria-label="Platform summary">
-      @for (stat of summaryCards; track stat.label) {
-        <app-summary-card [data]="stat" />
+  @if (dashboard(); as data) {
+    <section class="stats" aria-label="Platform summary">
+      @for (stat of stats(); track stat.label) {
+        <a [class]="'stat-card tone--' + stat.tone" [routerLink]="stat.route">
+          <div class="stat-card__top">
+            <span class="icon" aria-hidden="true">
+              <span class="th-icon" [style.--icon-url]="'url(/svg/' + stat.icon + '.svg)'"></span>
+            </span>
+            <span [class]="'badge tone--' + stat.badgeTone">{{ stat.badge }}</span>
+          </div>
+          <p class="stat-card__label">{{ stat.label }}</p>
+          <p class="stat-card__value">{{ stat.value.toLocaleString('en') }}</p>
+          <p class="stat-card__caption">{{ stat.caption }}</p>
+        </a>
       }
     </section>
 
-    <section class="dashboard__row dashboard__row--insights" aria-label="Platform revenue insights">
-      <app-card title="Revenue Analytics">
-        <div class="revenue-chart__toolbar">
+    <section class="dashboard__row dashboard__row--revenue" aria-label="Package revenue">
+      <div class="card">
+        <div class="card__head">
           <div>
-            <p class="revenue-chart__subtitle">Collected vs expected package revenue</p>
-            @if (revenueAnalytics) {
-              <span class="revenue-chart__tracking">{{ formatTrackingDate(revenueAnalytics.trackingStartedAt) }}</span>
-            }
-          </div>
-          <label class="revenue-chart__range">
-            <span class="visually-hidden">Revenue history range</span>
-            <select [value]="selectedMonths" (change)="onMonthsChange($event)">
-              @for (months of monthOptions; track months) {
-                <option [value]="months">{{ months }} months</option>
-              }
-            </select>
-          </label>
-        </div>
-
-        @if (revenueError && !revenueAnalytics) {
-          <div class="revenue-chart__state revenue-chart__state--error" role="alert">
-            <p>{{ revenueError }}</p>
-            <button type="button" class="dashboard__retry"
-              (click)="loadRevenueAnalytics()">Try again</button>
-          </div>
-        } @else if (isRevenueLoading && !revenueAnalytics) {
-          <div class="revenue-chart__state" role="status">
-            <span class="dashboard__spinner" aria-hidden="true"></span>
-            <p>Loading revenue analytics…</p>
-          </div>
-        } @else if (revenueAnalytics; as revenue) {
-          @if (revenueError) {
-            <div class="revenue-chart__notice" role="alert">
-              Couldn’t refresh revenue data. Showing the last loaded values.
-              <button type="button" (click)="loadRevenueAnalytics()">Retry</button>
-            </div>
-          }
-
-          @if (revenue.trend.length === 0) {
-            <div class="revenue-chart__state">
-              @if (isRevenueLoading) {
-                <span class="dashboard__spinner" aria-hidden="true"></span>
-                <p>Updating revenue analytics…</p>
-              } @else {
-                <p>No revenue trend is available for this period.</p>
-              }
-            </div>
-          } @else {
-            @if (!hasAvailableRevenuePoints) {
-              <div class="revenue-chart__timeline" role="status">
-                <p>Revenue tracking is not available for these months yet.</p>
-                <div>
-                  @for (point of chartPoints; track point.period) {
-                    <span class="revenue-chart__period-chip">
-                      {{ point.label }} <small>Not tracked</small>
-                    </span>
-                  }
-                </div>
-              </div>
-            } @else {
-              <div class="revenue-chart__plot-wrap" [attr.aria-busy]="isRevenueLoading">
-                <svg
-                  class="revenue-chart__plot"
-                  viewBox="0 0 720 270"
-                  role="img"
-                  aria-label="Monthly package revenue: collected bars and expected revenue line"
-                  preserveAspectRatio="xMidYMid meet"
-                >
-                  @for (grid of chartGridLines; track grid.y) {
-                    <line x1="62" [attr.y1]="grid.y" x2="704" [attr.y2]="grid.y"
-                      class="revenue-chart__grid-line" />
-                    <text x="54" [attr.y]="grid.y + 4" text-anchor="end"
-                      class="revenue-chart__axis-label">{{ grid.label }}</text>
-                  }
-                  <path [attr.d]="expectedLinePath" class="revenue-chart__expected-line" />
-                  @for (point of chartPoints; track point.period) {
-                    @if (point.available) {
-                      <rect
-                        [attr.x]="point.barX"
-                        [attr.y]="point.collectedY"
-                        [attr.width]="point.barWidth"
-                        [attr.height]="point.collectedHeight"
-                        rx="4"
-                        class="revenue-chart__collected-bar"
-                      >
-                        <title>{{ point.label }}: Collected {{ formatCurrency(point.collected, revenue.currency) }}, expected {{ formatCurrency(point.expected, revenue.currency) }}</title>
-                      </rect>
-                      <circle [attr.cx]="point.x" [attr.cy]="point.expectedY" r="4"
-                        class="revenue-chart__expected-dot">
-                        <title>{{ point.label }} expected: {{ formatCurrency(point.expected, revenue.currency) }}</title>
-                      </circle>
-                    } @else {
-                      <text [attr.x]="point.x" y="215" text-anchor="middle"
-                        class="revenue-chart__unavailable-label">Not tracked</text>
-                    }
-                    <text [attr.x]="point.x" y="245" text-anchor="middle"
-                      class="revenue-chart__month-label">{{ point.label }}</text>
-                    @if (point.partial) {
-                      <text [attr.x]="point.x" y="260" text-anchor="middle"
-                        class="revenue-chart__partial-label">Partial month</text>
-                    }
-                  }
-                </svg>
-              </div>
-
-              <div class="revenue-chart__legend" aria-label="Chart legend">
-                <span><i class="revenue-chart__legend-bar" aria-hidden="true"></i>Collected</span>
-                <span><i class="revenue-chart__legend-line" aria-hidden="true"></i>Expected</span>
-                @if (hasUnavailableRevenuePoints) {
-                  <span><i class="revenue-chart__legend-unavailable" aria-hidden="true"></i>Not tracked</span>
-                }
-                @if (hasPartialRevenuePoints) {
-                  <span class="revenue-chart__partial-key">Partial month</span>
-                }
-              </div>
-            }
-          }
-        } @else {
-          <div class="revenue-chart__state" role="status">
-            <span class="dashboard__spinner" aria-hidden="true"></span>
-            <p>Loading revenue analytics…</p>
-          </div>
-        }
-      </app-card>
-
-      <app-card title="Package Collection Rate">
-        @if (revenueAnalytics; as revenue) {
-          <div class="package-rate">
-            <div class="package-rate__gauge" [style]="collectionRateStyle">
-              <div class="package-rate__gauge-inner">
-                @if (revenue.summary.collectionRate === null) {
-                  <span class="package-rate__not-enough">Not enough<br />data yet</span>
-                } @else {
-                  <strong>{{ formatPercentage(revenue.summary.collectionRate) }}</strong>
-                }
-              </div>
-            </div>
-            <p class="package-rate__caption">
-              @if (revenue.summary.collectionRate === null) {
-                Not enough data yet
-              } @else {
-                of assigned package value collected
+            <h2 class="card__title">Revenue Analytics</h2>
+            <p class="card__subtitle">
+              Collected vs expected package revenue
+              @if (trackingStartedAt(); as startedAt) {
+                · tracking since {{ startedAt | date: 'd MMM y' }}
               }
             </p>
-            <dl class="package-rate__totals">
-              <div>
-                <dt>Collected</dt>
-                <dd>{{ formatCurrency(revenue.summary.collected, revenue.currency) }}</dd>
-              </div>
-              <div>
-                <dt>Expected</dt>
-                <dd>{{ formatCurrency(revenue.summary.expected, revenue.currency) }}</dd>
-              </div>
-            </dl>
-            <div class="package-rate__footer">
-              <span>{{ formatNumber(revenue.summary.assignmentCount) }} package assignments</span>
-              <span>{{ formatTrackingDate(revenue.trackingStartedAt) }}</span>
+          </div>
+          <div class="range" role="group" aria-label="Revenue history range">
+            @for (option of monthOptions; track option) {
+              <button
+                type="button"
+                [class.is-active]="months() === option"
+                [attr.aria-pressed]="months() === option"
+                (click)="loadRevenue(option)"
+              >
+                {{ option }} months
+              </button>
+            }
+          </div>
+        </div>
+
+        @if (revenue(); as revenue) {
+          <div class="summary">
+            <div class="summary__item">
+              <p class="summary__label">Collected</p>
+              <p class="summary__value">{{ formatRupees(revenue.summary.collected) }}</p>
+            </div>
+            <div class="summary__item">
+              <p class="summary__label">Expected</p>
+              <p class="summary__value">{{ formatRupees(revenue.summary.expected) }}</p>
+            </div>
+            <div class="summary__item">
+              <p class="summary__label">Collection rate</p>
+              <p class="summary__value" [class.summary__value--green]="rate()?.isComplete">
+                {{ rate()?.text }}
+              </p>
+            </div>
+            <div class="summary__item">
+              <p class="summary__label">Package assignments</p>
+              <p class="summary__value">{{ revenue.summary.assignmentCount }}</p>
             </div>
           </div>
-        } @else if (revenueError) {
-          <div class="revenue-chart__state revenue-chart__state--error" role="alert">
-            <p>{{ revenueError }}</p>
-            <button type="button" class="dashboard__retry"
-              (click)="loadRevenueAnalytics()">Try again</button>
-          </div>
-        } @else {
-          <div class="revenue-chart__state" role="status">
-            <span class="dashboard__spinner" aria-hidden="true"></span>
-            <p>Loading collection rate…</p>
-          </div>
-        }
-      </app-card>
-    </section>
 
-    <section class="dashboard__row dashboard__row--lists" aria-label="Recently added schools and demo requests">
-      <app-card title="Recently Added Schools">
-        <a routerLink="/super-admin/schools" class="dashboard__view-all">View all <span aria-hidden="true">→</span></a>
-        @if (recentlyAddedSchools.length > 0) {
-          <div class="schools-table-wrap">
-            <table class="schools-table">
-              <thead>
-                <tr>
-                  <th scope="col">School</th>
-                  <th scope="col">City</th>
-                  <th scope="col">Plan</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">Added</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (school of recentlyAddedSchools; track school.schoolId) {
-                  <tr>
-                    <td class="schools-table__name" [title]="school.schoolName">{{ school.schoolName }}</td>
-                    <td>{{ school.city || '—' }}</td>
-                    <td><span [ngClass]="['dashboard-badge', planClass(school.plan)]">{{ planLabel(school.plan) }}</span></td>
-                    <td><span [ngClass]="['dashboard-badge', schoolStatusClass(school.status)]">{{ school.status | titlecase }}</span></td>
-                    <td>{{ formatDateOnly(school.addedAt) }}</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        } @else {
-          <p class="dashboard__empty">No recently added schools</p>
-        }
-      </app-card>
+          <div
+            class="chart"
+            [class.chart--busy]="isRevenueLoading()"
+            [class.chart--dense]="chart().bars.length > 6"
+          >
+            <div class="chart__grid" aria-hidden="true">
+              @for (tick of chart().ticks; track tick.position) {
+                <div class="chart__tick" [style.bottom.%]="tick.position">
+                  <span class="chart__tick-label">{{ tick.label }}</span>
+                </div>
+              }
+            </div>
 
-      <app-card title="Demo Requests">
-        <div class="dashboard__card-heading">
-          @if (demoRequests.length > 0) {
-            <span class="dashboard__pending-count">{{ demoRequests.length }} shown</span>
-          }
-          <a routerLink="/super-admin/demo-requests" class="dashboard__view-all">View all <span aria-hidden="true">→</span></a>
-        </div>
-        @if (demoRequests.length > 0) {
-          <ul class="demo-preview">
-            @for (request of demoRequests; track request.id) {
-              <li class="demo-preview__item">
-                <span class="demo-preview__avatar">{{ initials(request.name) }}</span>
-                <span class="demo-preview__details">
-                  <strong>{{ request.name }}</strong>
-                  <small>{{ request.instituteName }} · {{ formatDateOnly(request.createdAt) }}</small>
-                  <span [ngClass]="['dashboard-badge', demoStatusClass(request.status)]">
-                    {{ demoStatusLabel(request.status) }}
+            <div class="chart__columns" (mouseleave)="hoveredBar.set(null)">
+              @for (bar of chart().bars; track bar.period) {
+                <div
+                  class="chart__col"
+                  tabindex="0"
+                  role="img"
+                  [class.chart__col--active]="$index === activeBar()"
+                  [attr.aria-label]="
+                    bar.title +
+                    (bar.isTracked
+                      ? ': collected ' +
+                        formatRupees(bar.collected) +
+                        ', expected ' +
+                        formatRupees(bar.expected)
+                      : ': not tracked')
+                  "
+                  (mouseenter)="hoveredBar.set($index)"
+                  (focus)="hoveredBar.set($index)"
+                  (blur)="hoveredBar.set(null)"
+                >
+                  @if (bar.isTracked && hoveredBar() === $index) {
+                    <span
+                      class="chart__tooltip"
+                      [class.chart__tooltip--start]="$first"
+                      [class.chart__tooltip--end]="$last"
+                    >
+                      <span class="chart__tooltip-title">{{ bar.title }}</span>
+                      <span class="chart__tooltip-row">
+                        <span class="chart__key chart__key--collected"></span>Collected<strong>{{
+                          formatRupees(bar.collected)
+                        }}</strong>
+                      </span>
+                      <span class="chart__tooltip-row">
+                        <span class="chart__key chart__key--expected"></span>Expected<strong>{{
+                          formatRupees(bar.expected)
+                        }}</strong>
+                      </span>
+                      <span class="chart__tooltip-row">
+                        <span class="chart__key"></span>Collection rate<strong>{{
+                          formatRate(bar.rate)
+                        }}</strong>
+                      </span>
+                      <span class="chart__tooltip-row">
+                        <span class="chart__key"></span>Package assignments<strong>{{
+                          bar.assignments
+                        }}</strong>
+                      </span>
+                    </span>
+                  }
+                  <span class="chart__bars">
+                    @if (bar.isTracked) {
+                      @if ($index === activeBar()) {
+                        <span class="chart__pill" [style.bottom.%]="bar.collectedPct">{{
+                          formatCompactRupees(bar.collected)
+                        }}</span>
+                      }
+                      <span
+                        class="chart__bar chart__bar--collected"
+                        [style.height.%]="bar.collectedPct"
+                      ></span>
+                      <span class="chart__expected" [style.bottom.%]="bar.expectedPct"></span>
+                    } @else {
+                      <span class="chart__untracked"><span>Not tracked</span></span>
+                    }
                   </span>
-                </span>
-                <button type="button" class="demo-preview__view"
-                  (click)="openDemoRequest(request)">View</button>
-              </li>
+                  <span class="chart__month">{{ bar.label }}</span>
+                  @if (bar.isPartial) {
+                    <span class="chart__partial">Partial<span> month</span></span>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+
+          <ul class="legend">
+            <li class="legend__item">
+              <span class="legend__dot legend__dot--collected"></span>Collected
+            </li>
+            <li class="legend__item">
+              <span class="legend__line legend__line--expected"></span>Expected
+            </li>
+            @if (hasUntrackedMonths()) {
+              <li class="legend__item"><span class="legend__line"></span>Not tracked</li>
             }
           </ul>
         } @else {
-          <p class="dashboard__empty">No demo requests found</p>
+          <ng-container [ngTemplateOutlet]="revenueState" />
         }
-      </app-card>
+      </div>
+
+      <div class="card">
+        <h2 class="card__title">Package Collection Rate</h2>
+        @if (revenue(); as revenue) {
+          @if (rate(); as rate) {
+            <div class="donut">
+              <svg class="donut__svg" viewBox="0 0 120 120" aria-hidden="true">
+                <circle class="donut__track" cx="60" cy="60" [attr.r]="donutRadius" />
+                <circle
+                  class="donut__segment donut__segment--paid"
+                  cx="60"
+                  cy="60"
+                  [attr.r]="donutRadius"
+                  [attr.stroke-dasharray]="rate.dashArray"
+                />
+              </svg>
+              <div class="donut__center">
+                <p class="donut__percent">{{ rate.text }}</p>
+                <p class="donut__caption">collected</p>
+              </div>
+            </div>
+            <p [class]="'rate-note tone--' + rate.noteTone">{{ rate.note }}</p>
+          }
+          <dl class="totals">
+            <div>
+              <dt><span class="legend__dot totals__dot--collected"></span>Collected</dt>
+              <dd>{{ formatRupees(revenue.summary.collected) }}</dd>
+            </div>
+            <div>
+              <dt><span class="legend__dot totals__dot--expected"></span>Expected</dt>
+              <dd>{{ formatRupees(revenue.summary.expected) }}</dd>
+            </div>
+            <div>
+              <dt><span class="legend__dot totals__dot--assignments"></span>Package assignments</dt>
+              <dd>{{ revenue.summary.assignmentCount }}</dd>
+            </div>
+          </dl>
+          @if (trackingStartedAt(); as startedAt) {
+            <p class="card__subtitle">Tracking since {{ startedAt | date: 'd MMM y' }}</p>
+          }
+        } @else {
+          <ng-container [ngTemplateOutlet]="revenueState" />
+        }
+      </div>
     </section>
 
-    <footer class="dashboard__footer">
-      @if (lastUpdated) {
-        <span>Updated {{ formatDate(lastUpdated.toISOString()) }}</span>
-      }
-      @if (isRefreshing) {
-        <span class="dashboard__refreshing" role="status">
-          <span class="dashboard__spinner dashboard__spinner--small" aria-hidden="true"></span>
-          Refreshing dashboard…
-        </span>
-      }
-    </footer>
-  }
-
-  @if (selectedDemoRequest; as request) {
-    <div class="demo-detail-backdrop" (click)="closeDemoRequest()">
-      <section
-        class="demo-detail"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="demo-detail-title"
-        (click)="$event.stopPropagation()"
-      >
-        <header class="demo-detail__header">
-          <div>
-            <span class="demo-detail__eyebrow">Demo inquiry</span>
-            <h2 id="demo-detail-title">{{ request.name }}</h2>
+    <section class="dashboard__row dashboard__row--bottom">
+      <div class="card">
+        <div class="card__head card__head--center">
+          <h2 class="card__title">Demo Requests</h2>
+          <div class="requests__links">
+            @if (data.summary.newDemoRequests.total; as count) {
+              <span class="badge tone--amber">{{ count }} new</span>
+            }
+            <a class="link" routerLink="/super-admin/demo-requests">View all →</a>
           </div>
-          <button type="button" class="demo-detail__close" aria-label="Close request details"
-            (click)="closeDemoRequest()">×</button>
-        </header>
-        <dl class="demo-detail__fields">
-          <div><dt>Name</dt><dd>{{ request.name }}</dd></div>
-          <div><dt>Email</dt><dd><a [href]="'mailto:' + request.email">{{ request.email }}</a></dd></div>
-          <div><dt>Phone Number</dt><dd><a [href]="'tel:' + request.phone">{{ request.phone }}</a></dd></div>
-          <div><dt>Institute Name</dt><dd>{{ request.instituteName }}</dd></div>
-          <div><dt>Request Status</dt><dd><span [ngClass]="['dashboard-badge', demoStatusClass(request.status)]">{{ demoStatusLabel(request.status) }}</span></dd></div>
-          <div><dt>Submitted Date</dt><dd>{{ formatDate(request.createdAt) }}</dd></div>
-          <div class="demo-detail__comment"><dt>Comment</dt><dd>{{ request.comment || 'No comment provided.' }}</dd></div>
-        </dl>
-        <footer class="demo-detail__footer">
-          <button type="button" (click)="closeDemoRequest()">Close</button>
-        </footer>
-      </section>
+        </div>
+        <ul class="requests">
+          @for (request of data.demoRequests; track request.id) {
+            <li>
+              <span class="requests__avatar" aria-hidden="true">{{ initials(request.name) }}</span>
+              <div class="requests__info">
+                <p>{{ request.name }}</p>
+                <small
+                  >{{ request.instituteName }} · {{ request.createdAt | date: 'd MMM y' }}</small
+                >
+              </div>
+              <span [class]="'badge tone--' + demoStatus[request.status].tone">{{
+                demoStatus[request.status].label
+              }}</span>
+              <button
+                type="button"
+                [attr.aria-label]="'View request of ' + request.name"
+                (click)="openRequest(request)"
+              >
+                View
+              </button>
+            </li>
+          } @empty {
+            <li class="requests__empty">No demo requests yet.</li>
+          }
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2 class="card__title">Quick actions</h2>
+        <div class="quick-actions">
+          @for (action of quickActions; track action.label) {
+            <a class="quick-actions__item tone--navy" [routerLink]="action.route">
+              <span class="icon icon--sm" aria-hidden="true">
+                <span
+                  class="th-icon"
+                  [style.--icon-url]="'url(/svg/' + action.icon + '.svg)'"
+                ></span>
+              </span>
+              <span class="quick-actions__label">{{ action.label }}</span>
+              <span class="quick-actions__text">{{ action.description }}</span>
+            </a>
+          }
+        </div>
+      </div>
+    </section>
+  } @else if (errorMessage()) {
+    <div class="card dashboard__error" role="alert">
+      <p>{{ errorMessage() }}</p>
+      <button type="button" class="btn btn--primary" (click)="load()">Try again</button>
+    </div>
+  } @else {
+    <div class="stats" role="status" aria-label="Loading dashboard">
+      @for (stat of [1, 2, 3, 4, 5, 6]; track stat) {
+        <div class="stat-card stat-card--loading"></div>
+      }
     </div>
   }
 </main>
+
+<ng-template #revenueState>
+  <div class="revenue-state" [attr.role]="revenueError() ? 'alert' : 'status'">
+    @if (revenueError()) {
+      <p>{{ revenueError() }}</p>
+      <button type="button" class="btn btn--primary" (click)="loadRevenue(months())">
+        Try again
+      </button>
+    } @else {
+      <p>Loading revenue…</p>
+    }
+  </div>
+</ng-template>
+
+<!-- Outside of the dashboard: a container can become the reference of fixed elements. -->
+@if (openedRequest(); as request) {
+  <app-lead-detail
+    heading="Demo request"
+    [lead]="request"
+    [statuses]="[]"
+    (closed)="openedRequest.set(null)"
+  />
+}

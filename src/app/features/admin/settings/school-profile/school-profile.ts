@@ -91,7 +91,7 @@ export class SchoolProfileComponent {
       .subscribe({
         next: ({ data }) => {
           this.showProfile(data);
-          this.authService.updateStoredName(data.principalName);
+          this.authService.updateStoredUser({ name: data.principalName });
           this.currentSchool.name.set(data.schoolName);
           this.toaster.success('School profile saved.');
         },

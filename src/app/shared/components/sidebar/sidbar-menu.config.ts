@@ -27,7 +27,7 @@ export const SIDEBAR_MENUS: Record<Role, SidebarConfig> = {
       },
       { label: 'Setting', icon: '/svg/setting.svg', route: 'settings' },
     ],
-    footerAction: { label: 'Add New School', icon: '/svg/add.svg', route: 'schools/new' },
+    footerAction: { label: 'Add New School', icon: '/svg/add.svg', route: 'schools/add' },
   },
 
   [Role.ADMIN]: {

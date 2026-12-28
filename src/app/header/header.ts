@@ -20,6 +20,7 @@ import { finalize, Subscription } from 'rxjs';
 import { AuthService } from '../core/auth/auth.service';
 import { Role } from '../core/constants/roles.constants';
 import { CurrentSchoolService } from '../core/services/current-school.service';
+import { CurrentUserService } from '../core/services/current-user.service';
 import { SidebarService } from '../core/services/sidebar.service';
 import { User, LanguageOption, UserProfile } from '../core/models/user.model';
 import { getHttpErrorMessage } from '../shared/utlis/http-error.util';
@@ -37,12 +38,15 @@ type ProfileState = 'idle' | 'loading' | 'error' | 'ready';
 export class HeaderComponent implements OnInit, OnDestroy {
   private readonly authService = inject(AuthService);
   private readonly currentSchool = inject(CurrentSchoolService);
+  private readonly userChanges = inject(CurrentUserService).changes;
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   readonly isSidebarOpen = inject(SidebarService).isOpen;
   @Input({ required: true }) currentUser!: User;
   /** Shown in place of the initials when set. */
   @Input() logoUrl: string | null = null;
+  /** The image is a photo of the user, which fills the circle, and not a school logo. */
+  @Input() isPhoto = false;
   @Input() languages: LanguageOption[] = [{ code: 'en', label: 'English' }];
   @Input() activeLanguage = 'en';
   @Input() searchPlaceholder = 'Search...';
@@ -64,7 +68,9 @@ export class HeaderComponent implements OnInit, OnDestroy {
     day: 'numeric',
     month: 'long',
   }).format(new Date());
-  readonly displayedName = computed(() => this.profile()?.name || this.currentUser?.name || 'User');
+  readonly displayedName = computed(
+    () => this.userChanges().name || this.profile()?.name || this.currentUser?.name || 'User',
+  );
   /** The school of the portal; the user's name only where there is none. */
   readonly heading = computed(() => {
     const schoolName = this.currentSchool.name();
@@ -73,10 +79,10 @@ export class HeaderComponent implements OnInit, OnDestroy {
     return isLoadingSchool ? '' : this.displayedName();
   });
   readonly displayedRole = computed(() => this.profile()?.role || this.currentUser?.role || '');
-  readonly displayedEmail = computed(() => this.profile()?.email || this.currentUser?.email || '');
-  readonly displayedInitials = computed(() =>
-    this.getInitials(this.profile()?.name || this.currentUser?.name || ''),
+  readonly displayedEmail = computed(
+    () => this.userChanges().email || this.profile()?.email || this.currentUser?.email || '',
   );
+  readonly displayedInitials = computed(() => this.getInitials(this.displayedName()));
   readonly lastLogin = computed(() => this.formatLastLogin(this.profile()?.lastLogin));
   private profileRequest?: Subscription;
 
@@ -89,6 +95,7 @@ export class HeaderComponent implements OnInit, OnDestroy {
   /** After logout the next user may belong to another school. */
   ngOnDestroy(): void {
     this.currentSchool.name.set(null);
+    this.userChanges.set({});
   }
 
   onSearchInput(value: string): void {

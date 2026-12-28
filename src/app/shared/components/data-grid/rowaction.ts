@@ -76,7 +76,7 @@ export interface RowActionsParams<T = unknown> extends ICellRendererParams<T> {
         </button>
       }
       @if (params.onDelete) {
-        <button mat-menu-item class="row-actions__danger" (click)="params.onDelete!(params.data!)">
+        <button mat-menu-item class="row-actions__danger" (click)="chosenAction = deleteAction">
           <svg class="row-actions__icon row-actions__icon--danger" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M4 7h16" />
             <path d="M10 11v6" />
@@ -127,6 +127,10 @@ export interface RowActionsParams<T = unknown> extends ICellRendererParams<T> {
 export class RowActionsCellRendererComponent<T = unknown> implements ICellRendererAngularComp {
   params!: RowActionsParams<T>;
   chosenAction?: RowAction;
+  readonly deleteAction: RowAction = {
+    label: 'Delete',
+    run: () => this.params.onDelete?.(this.params.data!),
+  };
 
   /** Runs after the menu gave the focus back, so a panel or dialog it opens can take it. */
   runChosenAction(): void {

@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { SuperAdminDashboard } from '@app/core/models/super-admin-dashboard.model';
 import { SuperAdminRevenueAnalytics } from '@app/core/models/super-admin-revenue.model';
 import { SuperAdminDashboardService } from '@app/core/services/super-admin-dashboard.service';
@@ -14,6 +14,7 @@ const DASHBOARD: SuperAdminDashboard = {
     expiringSubscriptions: { total: 3, urgent: 1, expiringWithinDays: 30, urgentWithinDays: 7 },
     openComplaints: { total: 5, critical: 2 },
     totalAnnouncements: { total: 10 },
+    newDemoRequests: { total: 2 },
   },
   revenueAnalytics: {
     available: false,
@@ -31,35 +32,57 @@ const DASHBOARD: SuperAdminDashboard = {
     period: { from: '2026-10-01', toExclusive: '2026-11-01' },
     definition: 'Fee records due this month.',
   },
-  recentActivity: [{
-    id: 'activity-1',
-    type: 'PLATFORM_ACTIVITY',
-    message: 'A platform record was updated',
-    createdAt: '2026-10-31T12:00:00.000Z',
-    metadata: { privateValue: 'must not render' },
-  }],
-  expiringSubscriptions: [
-    { schoolId: 2, schoolName: 'Later School', plan: 'basic', planName: 'Basic', expiresAt: '2026-11-10T00:00:00.000Z', daysRemaining: 10, isUrgent: false },
-    { schoolId: 1, schoolName: 'Soon School', plan: 'premium', planName: 'Premium', expiresAt: '2026-11-02T00:00:00.000Z', daysRemaining: 2, isUrgent: true },
+  recentActivity: [
+    {
+      id: 'activity-1',
+      type: 'PLATFORM_ACTIVITY',
+      message: 'A platform record was updated',
+      createdAt: '2026-10-31T12:00:00.000Z',
+      metadata: { privateValue: 'must not render' },
+    },
   ],
-  recentlyAddedSchools: [{
-    schoolId: 12,
-    schoolName: 'Green Valley School',
-    city: 'Lahore',
-    plan: 'premium',
-    status: 'approved',
-    addedAt: '2026-12-10T10:30:00.000Z',
-  }],
-  demoRequests: [{
-    id: 'demo-1',
-    name: 'Ahmed Khan',
-    email: 'ahmed@example.com',
-    phone: '+923001234567',
-    instituteName: 'Green Valley School',
-    comment: 'Interested in the Premium plan',
-    status: 'new',
-    createdAt: '2026-12-10T11:00:00.000Z',
-  }],
+  expiringSubscriptions: [
+    {
+      schoolId: 2,
+      schoolName: 'Later School',
+      plan: 'basic',
+      planName: 'Basic',
+      expiresAt: '2026-11-10T00:00:00.000Z',
+      daysRemaining: 10,
+      isUrgent: false,
+    },
+    {
+      schoolId: 1,
+      schoolName: 'Soon School',
+      plan: 'premium',
+      planName: 'Premium',
+      expiresAt: '2026-11-02T00:00:00.000Z',
+      daysRemaining: 2,
+      isUrgent: true,
+    },
+  ],
+  recentlyAddedSchools: [
+    {
+      schoolId: 12,
+      schoolName: 'Green Valley School',
+      city: 'Lahore',
+      plan: 'premium',
+      status: 'approved',
+      addedAt: '2026-12-10T10:30:00.000Z',
+    },
+  ],
+  demoRequests: [
+    {
+      id: 'demo-1',
+      name: 'Ahmed Khan',
+      email: 'ahmed@example.com',
+      phone: '+923001234567',
+      instituteName: 'Green Valley School',
+      comment: 'Interested in the Premium plan',
+      status: 'new',
+      createdAt: '2026-12-10T11:00:00.000Z',
+    },
+  ],
   definitions: { revenue: 'No payment ledger.' },
 };
 
@@ -71,10 +94,10 @@ const REVENUE: SuperAdminRevenueAnalytics = {
       label: 'Jul',
       available: false,
       partial: false,
-      expected: 0,
-      collected: 0,
+      expected: null,
+      collected: null,
       collectionRate: null,
-      assignmentCount: 0,
+      assignmentCount: null,
     },
     {
       period: '2026-08',
@@ -102,101 +125,160 @@ const REVENUE: SuperAdminRevenueAnalytics = {
 };
 
 describe('SuperAdminDashboardComponent', () => {
+  let getDashboard: ReturnType<typeof vi.fn>;
   let getRevenueAnalytics: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
+    getDashboard = vi.fn(() => of({ data: DASHBOARD }));
     getRevenueAnalytics = vi.fn(() => of({ data: REVENUE }));
     TestBed.configureTestingModule({
       imports: [SuperAdminDashboardComponent],
-      providers: [provideRouter([]), {
-        provide: SuperAdminDashboardService,
-        useValue: {
-          getDashboard: () => of({ data: DASHBOARD }),
-          getRevenueAnalytics,
-        },
-      }],
+      providers: [
+        provideRouter([]),
+        { provide: SuperAdminDashboardService, useValue: { getDashboard, getRevenueAnalytics } },
+      ],
     });
   });
 
-  it('renders real summary data without treating null comparisons as zero', () => {
+  function render() {
     const fixture = TestBed.createComponent(SuperAdminDashboardComponent);
     fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    const text = (selector: string) =>
+      Array.from(element.querySelectorAll(selector), (node) =>
+        node.innerHTML
+          .replace(/<[^>]*>/g, ' ')
+          .replace(/&nbsp;/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim(),
+      );
+    return { fixture, element, text, component: fixture.componentInstance };
+  }
 
-    const text = fixture.nativeElement.textContent as string;
-    expect(text).toContain('14');
-    expect(text).toContain('120');
-    expect(text).toContain('Comparison unavailable');
-    expect(text).toContain('Package Collection Rate');
-    expect(text).toContain('66.67%');
-    expect(text).toContain('Total Announcements');
-    expect(text).toContain('10');
-    expect(text).not.toContain('NaN');
+  it('shows the real platform totals, announcements included', () => {
+    const { text } = render();
+
+    expect(text('.stat-card')).toEqual([
+      '▲ 40% Total Schools 14 vs previous period',
+      'No comparison Active Students 120 Comparison unavailable',
+      'No comparison Total Teachers 18 Comparison unavailable',
+      'Within 30 days Expiring Subscriptions 3 1 urgent · within 7 days',
+      '5 open Open Complaints 5 2 critical',
+      'Platform Total Announcements 10 Platform announcements',
+    ]);
   });
 
-  it('does not render unavailable months as zero-value revenue bars', () => {
-    const fixture = TestBed.createComponent(SuperAdminDashboardComponent);
+  it('links only the cards that have a page', () => {
+    const { element } = render();
+
+    expect(
+      Array.from(element.querySelectorAll('.stat-card'), (card) => card.getAttribute('href')),
+    ).toEqual([
+      '/super-admin/schools',
+      null,
+      null,
+      '/super-admin/subscriptions',
+      '/super-admin/complaints',
+      '/super-admin/announcements',
+    ]);
+  });
+
+  it('draws no bar for untracked months and marks the partial month', () => {
+    const { element, text } = render();
+
+    expect(element.querySelectorAll('.chart__bar--collected').length).toBe(2);
+    expect(text('.chart__untracked')).toEqual(['Not tracked']);
+    expect(text('.chart__partial')).toEqual(['Partial month']);
+    expect(text('.chart__tick')).toEqual(['Rs 0', 'Rs 100', 'Rs 200', 'Rs 300']);
+  });
+
+  it('shows the details of a month on hover', () => {
+    const { fixture, element, text } = render();
+    expect(text('.chart__tooltip')).toEqual([]);
+
+    element.querySelectorAll('.chart__col')[1].dispatchEvent(new Event('mouseenter'));
     fixture.detectChanges();
 
-    const bars = fixture.nativeElement.querySelectorAll('.revenue-chart__collected-bar');
-    expect(bars.length).toBe(2);
-    expect(fixture.nativeElement.textContent).toContain('Not tracked');
-    expect(fixture.nativeElement.textContent).toContain('Partial month');
+    expect(text('.chart__tooltip')).toEqual([
+      'August 2026 Collected Rs 200 Expected Rs 300 Collection rate 66.67% Package assignments 1',
+    ]);
   });
 
-  it('explains null package collection rates as insufficient data', () => {
-    getRevenueAnalytics.mockReturnValue(of({
-      data: { ...REVENUE, summary: { ...REVENUE.summary, collectionRate: null } },
-    }));
-    const fixture = TestBed.createComponent(SuperAdminDashboardComponent);
+  it('shows the package collection rate and what is left to collect', () => {
+    const { text } = render();
+
+    expect(text('.donut__percent')).toEqual(['66.67%']);
+    expect(text('.rate-note')).toEqual(['Rs 200 still to collect']);
+  });
+
+  it('explains a missing collection rate', () => {
+    getRevenueAnalytics.mockReturnValue(
+      of({ data: { ...REVENUE, summary: { ...REVENUE.summary, collectionRate: null } } }),
+    );
+
+    expect(render().text('.rate-note')).toEqual(['Not enough data yet']);
+  });
+
+  it('loads the chosen range and ignores the answer of an earlier one', () => {
+    const { component } = render();
+    const slow = new Subject<{ data: SuperAdminRevenueAnalytics }>();
+    getRevenueAnalytics.mockReturnValueOnce(slow);
+
+    component.loadRevenue(12);
+    component.loadRevenue(3);
+    slow.next({ data: { ...REVENUE, trend: [] } });
+
+    expect(getRevenueAnalytics).toHaveBeenLastCalledWith(3);
+    expect(component.months()).toBe(3);
+    expect(component.revenue()).toBe(REVENUE);
+  });
+
+  it('goes back to the shown range when another one fails to load', () => {
+    const { component } = render();
+    getRevenueAnalytics.mockReturnValueOnce(throwError(() => new Error('offline')));
+
+    component.loadRevenue(12);
+
+    expect(component.months()).toBe(REVENUE.trend.length);
+    expect(component.revenue()).toBe(REVENUE);
+  });
+
+  it('lists demo requests and opens one with its contact links', () => {
+    const { fixture, element, text } = render();
+    expect(getDashboard).toHaveBeenCalledWith({ demoRequestsLimit: 4 });
+    expect(text('.requests__links .badge')).toEqual(['2 new']);
+    expect(text('.requests li')).toEqual([
+      'AK Ahmed Khan Green Valley School · 10 Dec 2026 New View',
+    ]);
+
+    element.querySelector<HTMLButtonElement>('.requests button')!.click();
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.textContent).toContain('Not enough data yet');
+    expect(element.querySelector('a[href="mailto:ahmed@example.com"]')).toBeTruthy();
+    expect(element.querySelector('a[href="tel:+923001234567"]')).toBeTruthy();
+    expect(element.textContent).toContain('Interested in the Premium plan');
   });
 
-  it('reloads revenue data with the selected month range', () => {
-    const component = TestBed.createComponent(SuperAdminDashboardComponent).componentInstance;
+  it('opens the add school form from the quick actions', () => {
+    const { element } = render();
 
-    component.loadRevenueAnalytics(12);
-
-    expect(getRevenueAnalytics).toHaveBeenLastCalledWith(12);
-    expect(component.selectedMonths).toBe(12);
+    expect(element.querySelector('.quick-actions__item')?.getAttribute('href')).toBe(
+      '/super-admin/schools/add',
+    );
   });
 
-  it('renders recent school and demo request records from the dashboard response', () => {
-    const fixture = TestBed.createComponent(SuperAdminDashboardComponent);
+  it('offers a retry when the dashboard cannot be loaded', () => {
+    getDashboard.mockReturnValueOnce(throwError(() => new Error('offline')));
+    const { fixture, element, text } = render();
+    expect(text('.stat-card')).toEqual([]);
+
+    element.querySelector<HTMLButtonElement>('[role="alert"] button')!.click();
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.textContent).toContain('Green Valley School');
-    expect(fixture.nativeElement.textContent).toContain('Lahore');
-    expect(fixture.nativeElement.textContent).toContain('Premium');
-    expect(fixture.nativeElement.textContent).toContain('Ahmed Khan');
-    expect(fixture.nativeElement.textContent).toContain('New');
+    expect(text('.stat-card').length).toBe(6);
   });
 
-  it('opens the demo request detail with email and phone links', () => {
-    const fixture = TestBed.createComponent(SuperAdminDashboardComponent);
-    fixture.detectChanges();
-    const viewButton = fixture.nativeElement.querySelector('.demo-preview__view') as HTMLButtonElement;
-    viewButton.click();
-    fixture.detectChanges();
-
-    expect(fixture.nativeElement.querySelector('a[href="mailto:ahmed@example.com"]')).toBeTruthy();
-    expect(fixture.nativeElement.querySelector('a[href="tel:+923001234567"]')).toBeTruthy();
-    expect(fixture.nativeElement.textContent).toContain('Interested in the Premium plan');
-  });
-
-  it('orders subscriptions by nearest expiry', () => {
-    const component = TestBed.createComponent(SuperAdminDashboardComponent).componentInstance;
-    component.dashboard = DASHBOARD;
-
-    expect(component.expiringSubscriptions.map((item) => item.schoolName))
-      .toEqual(['Soon School', 'Later School']);
-  });
-
-  it('does not expose private activity metadata in the dashboard', () => {
-    const fixture = TestBed.createComponent(SuperAdminDashboardComponent);
-    fixture.detectChanges();
-
-    expect(fixture.nativeElement.textContent).not.toContain('must not render');
+  it('does not expose private activity metadata', () => {
+    expect(render().element.textContent).not.toContain('must not render');
   });
 });

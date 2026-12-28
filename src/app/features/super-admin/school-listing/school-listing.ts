@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, ViewChil
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { finalize } from 'rxjs';
 import { ColDef } from 'ag-grid-community';
 import { StatCardComponent } from '@app/shared/components/stat-card/stat-card';
 import { StatCardData } from '@app/shared/components/stat-card/stat-card-model';
@@ -10,11 +11,9 @@ import { DataGridComponent } from '@app/shared/components/ag-Grid/data-grid.comp
 import { StatusBadgeCellRendererComponent, StatusBadgeParams } from '@shared/components/data-grid/status-badge-cell-renderer.component';
 import { RowActionsCellRendererComponent, RowActionsParams } from '@app/shared/components/data-grid/rowaction';
 import { School, SchoolStatus } from '../../../core/models/school.model';
-import { AddAdminSchoolComponent } from '../add-school/add-admin-school';
-import { SidenavComponent } from '@app/shared/components/sidenav.component/sidenav';
-import { SuperAdminService, SchoolListItem, CreateSchoolData } from '../../../core/services/super-admin.service';
+import { ConfirmDialogComponent } from '@app/shared/components/confirm-dialog/confirm-dialog';
+import { SuperAdminService, SchoolListItem } from '../../../core/services/super-admin.service';
 import { ToastService } from '@app/core/services/toast.service';
-import { ApiResponse } from '@app/core/models/api-response.model';
 import { PlanBadgeCellRendererComponent } from '@app/shared/components/data-grid/plan-badge-cell-renderer.component';
 import { AvatarNameCellRendererComponent } from '@app/shared/components/data-grid/avatar-name-cell-renderer.component';
 import { schoolRouteSlug } from '@app/core/utils/school-route.util';
@@ -27,8 +26,7 @@ import { schoolRouteSlug } from '@app/core/utils/school-route.util';
     StatCardComponent,
     ButtonComponent,
     DataGridComponent,
-    AddAdminSchoolComponent,
-    SidenavComponent,
+    ConfirmDialogComponent,
   ],
   templateUrl: './school-listing.html',
   styleUrl: './school-listing.scss',
@@ -45,6 +43,9 @@ export class SchoolsListingComponent implements OnInit {
 
   schools: School[] = [];
   isLoading = false;
+  /** The school whose deletion has to be confirmed. */
+  schoolToDelete: School | null = null;
+  isDeleting = false;
 
 columnDefs: ColDef<School>[] = [
   {
@@ -99,7 +100,10 @@ columnDefs: ColDef<School>[] = [
             state: { schoolId: row.id, schoolSlug: slug },
           });
         },
-        onDelete: (row: School) => console.log('delete', row),
+        onDelete: (row: School) => {
+          this.schoolToDelete = row;
+          this.cdr.markForCheck();
+        },
       } as Partial<RowActionsParams<School>>,
     },
   ];
@@ -113,7 +117,6 @@ columnDefs: ColDef<School>[] = [
     'inactive',
     'closed',
   ];
-  isAddSchoolOpen = false;
 
   constructor(
     private readonly superAdminService: SuperAdminService,
@@ -149,6 +152,37 @@ columnDefs: ColDef<School>[] = [
     return this.schools.filter((school) => school.status === this.statusFilter);
   }
 
+  cancelDelete(): void {
+    this.schoolToDelete = null;
+  }
+
+  deleteSchool(school: School): void {
+    if (this.isDeleting) return;
+    this.isDeleting = true;
+    this.superAdminService
+      .deleteSchool(school.id)
+      .pipe(
+        finalize(() => {
+          this.isDeleting = false;
+          this.cdr.markForCheck();
+        }),
+      )
+      .subscribe({
+        next: () => {
+          this.schoolToDelete = null;
+          this.schools = this.schools.filter(({ id }) => id !== school.id);
+          this.refreshStatCards();
+          this.toaster.success(`${school.school_name} was deleted.`);
+        },
+        // The error interceptor shows the message; the dialog stays open for another try.
+        error: () => undefined,
+      });
+  }
+
+  openAddSchool(): void {
+    void this.router.navigate(['/super-admin/schools/add']);
+  }
+
   onSearchChange(value: string): void {
     this.searchTerm = value;
   }
@@ -171,20 +205,6 @@ columnDefs: ColDef<School>[] = [
     } catch {
       this.toaster.error('Unable to export schools. Please try again.');
     }
-  }
-
-  openAddSchool(): void {
-    this.isAddSchoolOpen = true;
-  }
-
-  closeAddSchool(): void {
-    this.isAddSchoolOpen = false;
-  }
-
-  onSchoolAdded(_res: ApiResponse<CreateSchoolData>): void {
-    this.closeAddSchool();
-    this.toaster.success('School added successfully.');
-    this.loadSchools();
   }
 
  private toSchoolRow(item: SchoolListItem): School {

@@ -36,6 +36,17 @@ describe('SchoolAnnouncementsService', () => {
     });
   });
 
+  it('reads the own feed without naming an audience', () => {
+    service.getReceived(2, 20).subscribe();
+
+    const request = http.expectOne((req) =>
+      req.url.endsWith('/school/announcements/GetReceivedAnnouncements'),
+    );
+    expect(request.request.params.keys().sort()).toEqual(['limit', 'page']);
+    expect(request.request.params.get('page')).toBe('2');
+    request.flush({ data: null });
+  });
+
   it('combines school and Super Admin announcements for All', () => {
     let result: ApiResponse<SchoolAnnouncementPage> | undefined;
     service.getAnnouncements(1, 20).subscribe((response) => (result = response));

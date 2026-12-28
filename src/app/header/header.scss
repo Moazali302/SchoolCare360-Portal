@@ -225,6 +225,11 @@
     border-radius: 50%;
     background: #fff;
     object-fit: contain;
+
+    &.is-photo {
+      padding: 0;
+      object-fit: cover;
+    }
   }
 
   &__profile-menu {

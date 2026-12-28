@@ -1,454 +1,298 @@
 import {
   ChangeDetectionStrategy,
-  ChangeDetectorRef,
   Component,
-  HostListener,
-  OnDestroy,
-  OnInit,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { Subject, Subscription, finalize, takeUntil } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription, finalize } from 'rxjs';
+import { DemoRequestStatus } from '@app/core/models/demo-request.model';
 import {
   SuperAdminDashboard,
   SuperAdminDashboardDemoRequest,
-  SuperAdminDashboardSchool,
+  SuperAdminDashboardSummary,
 } from '@app/core/models/super-admin-dashboard.model';
 import { SuperAdminRevenueAnalytics } from '@app/core/models/super-admin-revenue.model';
-import { SummaryCardData } from '@app/core/models/summary-card.model';
 import { SuperAdminDashboardService } from '@app/core/services/super-admin-dashboard.service';
-import { CardComponent } from '@app/shared/components/Card/card';
-import { PageHeaderComponent } from '@app/shared/components/page-header/page-header';
-import { SummaryCardComponent } from '@app/shared/components/summary-card/summary-card';
+import {
+  DONUT_RADIUS,
+  formatCompactRupees,
+  formatRupees,
+} from '@app/features/admin/admin-dashboard/dashboard-charts.util';
+import { initials } from '@app/features/teacher/pages/attendance/teacher-attendance.utils';
+import { LeadDetailComponent, WebsiteLead } from '@app/shared/components/lead-detail/lead-detail';
 import { getHttpErrorMessage } from '@app/shared/utlis/http-error.util';
+import { buildRevenueChart } from './revenue-chart.util';
+
+type Tone = 'blue' | 'teal' | 'purple' | 'amber' | 'red' | 'green' | 'grey';
+
+interface StatCard {
+  label: string;
+  value: number;
+  /** Null where the super admin has no page for it. */
+  route: string | null;
+  tone: Tone;
+  /** File name in /svg. */
+  icon: string;
+  badge: string;
+  badgeTone: Tone;
+  caption: string;
+}
+
+const DEMO_REQUESTS_SHOWN = 4;
+
+const DEMO_STATUS: Record<DemoRequestStatus, { label: string; tone: Tone }> = {
+  new: { label: 'New', tone: 'amber' },
+  contacted: { label: 'Contacted', tone: 'purple' },
+  converted: { label: 'Converted', tone: 'green' },
+  rejected: { label: 'Rejected', tone: 'red' },
+};
+
+const QUICK_ACTIONS: {
+  label: string;
+  description: string;
+  icon: string;
+  route: string;
+}[] = [
+  {
+    label: 'Add New School',
+    description: 'Register a school',
+    icon: 'school',
+    route: '/super-admin/schools/add',
+  },
+  {
+    label: 'Subscriptions',
+    description: 'Plans and renewals',
+    icon: 'subscription',
+    route: '/super-admin/subscriptions',
+  },
+  {
+    label: 'New Announcement',
+    description: 'Post to all schools',
+    icon: 'announcement',
+    route: '/super-admin/announcements',
+  },
+  {
+    label: 'Demo Requests',
+    description: 'Follow up with leads',
+    icon: 'demo',
+    route: '/super-admin/demo-requests',
+  },
+];
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [
-    CommonModule,
-    RouterLink,
-    SummaryCardComponent,
-    PageHeaderComponent,
-    CardComponent,
-  ],
+  imports: [DatePipe, NgTemplateOutlet, RouterLink, LeadDetailComponent],
   templateUrl: './super-admin-dashboard.html',
   styleUrl: './super-admin-dashboard.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class SuperAdminDashboardComponent implements OnInit, OnDestroy {
-  private readonly chartWidth = 720;
-  private readonly chartHeight = 270;
-  private readonly chartPadding = { top: 18, right: 16, bottom: 42, left: 62 };
-  dashboard: SuperAdminDashboard | null = null;
-  revenueAnalytics: SuperAdminRevenueAnalytics | null = null;
-  isLoading = false;
-  isRefreshing = false;
-  hasError = false;
-  errorMessage = '';
-  isRevenueLoading = false;
-  revenueError = '';
-  selectedMonths = 6;
-  readonly monthOptions = [3, 6, 12];
-  lastUpdated: Date | null = null;
+export class SuperAdminDashboardComponent {
+  private readonly dashboardService = inject(SuperAdminDashboardService);
+  private readonly destroyRef = inject(DestroyRef);
 
-  private readonly destroy$ = new Subject<void>();
-  private request?: Subscription;
+  readonly monthOptions = [3, 6, 12];
+  readonly quickActions = QUICK_ACTIONS;
+  readonly demoStatus = DEMO_STATUS;
+  readonly donutRadius = DONUT_RADIUS;
+  readonly initials = initials;
+  readonly formatRupees = formatRupees;
+  readonly formatCompactRupees = formatCompactRupees;
+
+  readonly dashboard = signal<SuperAdminDashboard | null>(null);
+  readonly isLoading = signal(false);
+  readonly errorMessage = signal('');
+
+  readonly revenue = signal<SuperAdminRevenueAnalytics | null>(null);
+  readonly isRevenueLoading = signal(false);
+  readonly revenueError = signal('');
+  readonly months = signal(6);
+  /** Index of the bar under the pointer or focus. */
+  readonly hoveredBar = signal<number | null>(null);
+
+  readonly openedRequest = signal<WebsiteLead | null>(null);
+
+  readonly stats = computed(() => {
+    const dashboard = this.dashboard();
+    return dashboard ? buildStats(dashboard.summary) : [];
+  });
+  readonly chart = computed(() => buildRevenueChart(this.revenue()?.trend ?? []));
+  /** The hovered bar, else the current month. */
+  readonly activeBar = computed(() => this.hoveredBar() ?? this.chart().bars.length - 1);
+  readonly hasUntrackedMonths = computed(() =>
+    this.chart().bars.some(({ isTracked }) => !isTracked),
+  );
+  readonly trackingStartedAt = computed(() => this.revenue()?.trackingStartedAt ?? null);
+  readonly rate = computed(() => {
+    const summary = this.revenue()?.summary;
+    if (!summary) return null;
+    const { collected, expected, collectionRate } = summary;
+    const circumference = 2 * Math.PI * DONUT_RADIUS;
+    const share = Math.min(collectionRate ?? 0, 100) / 100;
+    return {
+      text: formatRate(collectionRate),
+      isComplete: collectionRate !== null && collectionRate >= 100,
+      dashArray: `${share * circumference} ${circumference}`,
+      note:
+        collectionRate === null
+          ? 'Not enough data yet'
+          : collectionRate >= 100
+            ? 'All assigned package value collected'
+            : `${formatRupees(expected - collected)} still to collect`,
+      noteTone: (collectionRate === null
+        ? 'grey'
+        : collectionRate >= 100
+          ? 'green'
+          : 'amber') as Tone,
+    };
+  });
+
+  private dashboardRequest?: Subscription;
   private revenueRequest?: Subscription;
 
-  constructor(
-    private readonly dashboardService: SuperAdminDashboardService,
-    private readonly cdr: ChangeDetectorRef,
-  ) {}
-
-  ngOnInit(): void {
+  constructor() {
     this.load();
   }
 
-  ngOnDestroy(): void {
-    this.destroy$.next();
-    this.destroy$.complete();
-    this.request?.unsubscribe();
-    this.revenueRequest?.unsubscribe();
-  }
-
-  get summaryCards(): SummaryCardData[] {
-    const summary = this.dashboard?.summary;
-    if (!summary) return [];
-
-    const schoolChange = summary.totalSchools.percentageChange;
-    return [
-      {
-        label: 'Total Schools',
-        value: this.formatNumber(summary.totalSchools.total),
-        caption: schoolChange === null
-          ? 'Comparison unavailable'
-          : `${this.formatSigned(schoolChange)} vs previous period`,
-        captionTone: schoolChange === null ? 'neutral' : schoolChange >= 0 ? 'positive' : 'negative',
-      },
-      {
-        label: 'Active Students',
-        value: this.formatNumber(summary.activeStudents.total),
-        caption: this.comparisonCaption(summary.activeStudents),
-        captionTone: this.comparisonTone(summary.activeStudents.percentageChange),
-      },
-      {
-        label: 'Total Teachers',
-        value: this.formatNumber(summary.totalTeachers.total),
-        caption: this.comparisonCaption(summary.totalTeachers),
-        captionTone: this.comparisonTone(summary.totalTeachers.percentageChange),
-      },
-      {
-        label: 'Expiring Subscriptions',
-        value: this.formatNumber(summary.expiringSubscriptions.total),
-        caption: `${this.formatNumber(summary.expiringSubscriptions.urgent)} urgent · within ${summary.expiringSubscriptions.urgentWithinDays} days`,
-        accent: summary.expiringSubscriptions.urgent > 0 ? 'warning' : undefined,
-      },
-      {
-        label: 'Open Complaints',
-        value: this.formatNumber(summary.openComplaints.total),
-        caption: `${this.formatNumber(summary.openComplaints.critical)} critical`,
-        accent: summary.openComplaints.critical > 0 ? 'danger' : undefined,
-      },
-      {
-        label: 'Total Announcements',
-        value: this.formatNumber(this.announcementCount),
-        caption: 'Platform announcements',
-      },
-    ];
-  }
-
-  get announcementCount(): number | null {
-    const value = this.dashboard?.summary.totalAnnouncements;
-    return typeof value === 'number' ? value : value?.total ?? null;
-  }
-
-  get recentlyAddedSchools(): SuperAdminDashboardSchool[] {
-    return this.dashboard?.recentlyAddedSchools ?? [];
-  }
-
-  get demoRequests(): SuperAdminDashboardDemoRequest[] {
-    return this.dashboard?.demoRequests ?? [];
-  }
-
-  selectedDemoRequest: SuperAdminDashboardDemoRequest | null = null;
-
-  get expiringSubscriptions(): SuperAdminDashboard['expiringSubscriptions'] {
-    return [...(this.dashboard?.expiringSubscriptions ?? [])].sort((a, b) => {
-      const byDaysRemaining = a.daysRemaining - b.daysRemaining;
-      return byDaysRemaining || a.schoolId - b.schoolId;
-    });
-  }
-
   load(): void {
-    this.request?.unsubscribe();
-    this.isLoading = !this.dashboard;
-    this.isRefreshing = !!this.dashboard;
-    this.hasError = false;
-    this.errorMessage = '';
-    this.loadRevenueAnalytics();
-
-    this.request = this.dashboardService.getDashboard()
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (response) => {
-          this.dashboard = response.data;
-          this.isLoading = false;
-          this.isRefreshing = false;
-          this.lastUpdated = new Date();
-          this.cdr.markForCheck();
-        },
-        error: (error: unknown) => {
-          this.isLoading = false;
-          this.isRefreshing = false;
-          this.hasError = true;
-          this.errorMessage = getHttpErrorMessage(error);
-          this.cdr.markForCheck();
-        },
-      });
+    this.loadDashboard();
+    this.loadRevenue(this.months());
   }
 
-  loadRevenueAnalytics(months = this.selectedMonths): void {
-    this.revenueRequest?.unsubscribe();
-    this.selectedMonths = months;
-    this.isRevenueLoading = true;
-    this.revenueError = '';
-    this.cdr.markForCheck();
-
-    this.revenueRequest = this.dashboardService.getRevenueAnalytics(months)
+  loadDashboard(): void {
+    this.dashboardRequest?.unsubscribe();
+    this.isLoading.set(true);
+    this.errorMessage.set('');
+    this.dashboardRequest = this.dashboardService
+      .getDashboard({ demoRequestsLimit: DEMO_REQUESTS_SHOWN })
       .pipe(
-        takeUntil(this.destroy$),
-        finalize(() => {
-          this.isRevenueLoading = false;
-          this.cdr.markForCheck();
-        }),
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.isLoading.set(false)),
       )
       .subscribe({
-        next: ({ data }) => {
-          this.revenueAnalytics = data;
-          this.revenueError = '';
-          this.cdr.markForCheck();
-        },
+        next: ({ data }) => this.dashboard.set(data),
+        error: (error: unknown) =>
+          this.errorMessage.set(getHttpErrorMessage(error, 'Unable to load the dashboard.')),
+      });
+  }
+
+  loadRevenue(months: number): void {
+    this.revenueRequest?.unsubscribe();
+    this.months.set(months);
+    this.hoveredBar.set(null);
+    this.isRevenueLoading.set(true);
+    this.revenueError.set('');
+    this.revenueRequest = this.dashboardService
+      .getRevenueAnalytics(months)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.isRevenueLoading.set(false)),
+      )
+      .subscribe({
+        next: ({ data }) => this.revenue.set(data),
         error: (error: unknown) => {
-          this.revenueError = getHttpErrorMessage(error);
-          this.cdr.markForCheck();
+          this.revenueError.set(getHttpErrorMessage(error, 'Unable to load the revenue.'));
+          // The chart keeps the last loaded range, so the selected button goes back to it.
+          this.months.set(this.revenue()?.trend.length ?? months);
         },
       });
   }
 
-  onMonthsChange(event: Event): void {
-    const months = Number((event.target as HTMLSelectElement).value);
-    if (this.monthOptions.includes(months) && months !== this.selectedMonths) {
-      this.loadRevenueAnalytics(months);
-    }
+  formatRate(rate: number | null): string {
+    return formatRate(rate);
   }
 
-  get chartPoints(): {
-    x: number;
-    barX: number;
-    barWidth: number;
-    collectedY: number;
-    collectedHeight: number;
-    expectedY: number;
-    available: boolean;
-    partial: boolean;
-    label: string;
-    period: string;
-    collected: number;
-    expected: number;
-  }[] {
-    const points = this.revenueAnalytics?.trend ?? [];
-    const availablePoints = points.filter((point) => point.available);
-    const maximum = Math.max(
-      0,
-      ...availablePoints.flatMap((point) => [point.expected, point.collected]),
-    ) || 1;
-    const plotHeight = this.chartHeight - this.chartPadding.top - this.chartPadding.bottom;
-    const plotWidth = this.chartWidth - this.chartPadding.left - this.chartPadding.right;
-    const slotWidth = points.length ? plotWidth / points.length : 0;
-    const barWidth = Math.min(28, slotWidth * 0.36);
-    const baseline = this.chartHeight - this.chartPadding.bottom;
-
-    return points.map((point, index) => {
-      const x = this.chartPadding.left + slotWidth * (index + 0.5);
-      const collectedHeight = point.available ? (point.collected / maximum) * plotHeight : 0;
-      return {
-        x,
-        barX: x - barWidth / 2,
-        barWidth,
-        collectedY: baseline - collectedHeight,
-        collectedHeight,
-        expectedY: baseline - (point.expected / maximum) * plotHeight,
-        available: point.available,
-        partial: point.partial,
-        label: point.label,
-        period: point.period,
-        collected: point.collected,
-        expected: point.expected,
-      };
+  openRequest(request: SuperAdminDashboardDemoRequest): void {
+    this.openedRequest.set({
+      full_name: request.name,
+      school_name: request.instituteName,
+      email: request.email,
+      phone: request.phone,
+      message: request.comment,
+      status: request.status,
+      created_at: request.createdAt,
     });
   }
+}
 
-  get expectedLinePath(): string {
-    let path = '';
-    let needsMove = true;
-    for (const point of this.chartPoints) {
-      if (!point.available) {
-        needsMove = true;
-        continue;
-      }
-      path += `${needsMove ? 'M' : 'L'}${point.x},${point.expectedY} `;
-      needsMove = false;
-    }
-    return path.trim();
+function formatRate(rate: number | null): string {
+  return rate === null ? '—' : `${rate}%`;
+}
+
+function buildStats(summary: SuperAdminDashboardSummary): StatCard[] {
+  const { expiringSubscriptions: expiring, openComplaints: complaints } = summary;
+  return [
+    {
+      label: 'Total Schools',
+      value: summary.totalSchools.total,
+      route: '/super-admin/schools',
+      tone: 'blue',
+      icon: 'school',
+      ...comparison(summary.totalSchools.percentageChange),
+    },
+    {
+      label: 'Active Students',
+      value: summary.activeStudents.total,
+      route: null,
+      tone: 'teal',
+      icon: 'school',
+      ...comparison(summary.activeStudents.percentageChange),
+    },
+    {
+      label: 'Total Teachers',
+      value: summary.totalTeachers.total,
+      route: null,
+      tone: 'purple',
+      icon: 'school',
+      ...comparison(summary.totalTeachers.percentageChange),
+    },
+    {
+      label: 'Expiring Subscriptions',
+      value: expiring.total,
+      route: '/super-admin/subscriptions',
+      tone: 'amber',
+      icon: 'subscription',
+      badge: expiring.total ? `Within ${expiring.expiringWithinDays} days` : 'All safe',
+      badgeTone: expiring.urgent ? 'red' : expiring.total ? 'amber' : 'green',
+      caption: `${expiring.urgent} urgent · within ${expiring.urgentWithinDays} days`,
+    },
+    {
+      label: 'Open Complaints',
+      value: complaints.total,
+      route: '/super-admin/complaints',
+      tone: 'red',
+      icon: 'complaint',
+      badge: complaints.total ? `${complaints.total} open` : 'None open',
+      badgeTone: complaints.total ? 'red' : 'green',
+      caption: `${complaints.critical} critical`,
+    },
+    {
+      label: 'Total Announcements',
+      value: summary.totalAnnouncements.total,
+      route: '/super-admin/announcements',
+      tone: 'green',
+      icon: 'announcement',
+      badge: 'Platform',
+      badgeTone: 'blue',
+      caption: 'Platform announcements',
+    },
+  ];
+}
+
+function comparison(
+  change: number | null | undefined,
+): Pick<StatCard, 'badge' | 'badgeTone' | 'caption'> {
+  if (change == null) {
+    return { badge: 'No comparison', badgeTone: 'grey', caption: 'Comparison unavailable' };
   }
-
-  get chartGridLines(): { y: number; label: string }[] {
-    const points = this.revenueAnalytics?.trend.filter((point) => point.available) ?? [];
-    const maximum = Math.max(0, ...points.flatMap((point) => [point.expected, point.collected]));
-    const plotHeight = this.chartHeight - this.chartPadding.top - this.chartPadding.bottom;
-    const baseline = this.chartHeight - this.chartPadding.bottom;
-
-    return [0, 1, 2, 3].map((step) => {
-      const ratio = step / 3;
-      const value = maximum * ratio;
-      return {
-        y: baseline - plotHeight * ratio,
-        label: this.formatCompactCurrency(value),
-      };
-    });
-  }
-
-  get hasAvailableRevenuePoints(): boolean {
-    return this.revenueAnalytics?.trend.some((point) => point.available) ?? false;
-  }
-
-  get hasUnavailableRevenuePoints(): boolean {
-    return this.revenueAnalytics?.trend.some((point) => !point.available) ?? false;
-  }
-
-  get hasPartialRevenuePoints(): boolean {
-    return this.revenueAnalytics?.trend.some((point) => point.partial) ?? false;
-  }
-
-  get collectionRateStyle(): string {
-    const rate = this.revenueAnalytics?.summary.collectionRate;
-    const degrees = rate === null || rate === undefined ? 0 : Math.max(0, Math.min(rate, 100)) * 3.6;
-    return `--rate-angle: ${degrees}deg`;
-  }
-
-  formatNumber(value: number | null | undefined): string {
-    if (value === null || value === undefined || !Number.isFinite(value)) return '—';
-    return new Intl.NumberFormat('en-PK', { maximumFractionDigits: 0 }).format(value);
-  }
-
-  formatCurrency(value: number | null, currency: string): string {
-    if (value === null || !Number.isFinite(value)) return 'Not available';
-    return new Intl.NumberFormat('en-PK', {
-      style: 'currency',
-      currency,
-      maximumFractionDigits: 0,
-    }).format(value);
-  }
-
-  formatCompactCurrency(value: number): string {
-    const currency = this.revenueAnalytics?.currency;
-    if (!currency) return '—';
-    return new Intl.NumberFormat('en-PK', {
-      style: 'currency',
-      currency,
-      notation: 'compact',
-      maximumFractionDigits: 1,
-    }).format(value);
-  }
-
-  formatTrackingDate(value: string | null): string {
-    if (!value) return 'Tracking start unavailable';
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return 'Tracking start unavailable';
-    return `Tracking since ${new Intl.DateTimeFormat('en-PK', { dateStyle: 'medium' }).format(date)}`;
-  }
-
-  formatDateOnly(value: string): string {
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return 'Date unavailable';
-    return new Intl.DateTimeFormat('en-GB', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-    }).format(date);
-  }
-
-  initials(name: string): string {
-    return name.trim().split(/\s+/).slice(0, 2).map((part) => part.charAt(0)).join('').toUpperCase();
-  }
-
-  planClass(plan: string): string {
-    const normalized = plan.toLowerCase().replace(/[\s_-]/g, '');
-    if (normalized.includes('premium')) return 'dashboard-badge--premium';
-    if (normalized.includes('standard') || normalized.includes('advance')) {
-      return 'dashboard-badge--standard';
-    }
-    if (normalized.includes('trial')) return 'dashboard-badge--trial';
-    if (normalized.includes('basic')) return 'dashboard-badge--basic';
-    return 'dashboard-badge--basic';
-  }
-
-  planLabel(plan: string): string {
-    const normalized = plan.toLowerCase().replace(/[\s_-]/g, '');
-    if (normalized.includes('trial')) return 'Free Trial';
-    if (normalized === 'advance') return 'Advance';
-    return plan.replace(/[_-]/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
-  }
-
-  schoolStatusClass(status: string): string {
-    switch (status.toLowerCase()) {
-      case 'active':
-      case 'approved':
-        return 'dashboard-badge--success';
-      case 'trial':
-      case 'pending':
-        return 'dashboard-badge--trial';
-      case 'blocked':
-      case 'inactive':
-      case 'rejected':
-        return 'dashboard-badge--danger';
-      default:
-        return 'dashboard-badge--neutral';
-    }
-  }
-
-  demoStatusLabel(status: string): string {
-    switch (status.toLowerCase()) {
-      case 'new':
-        return 'New';
-      case 'contacted':
-        return 'Contacted';
-      case 'converted':
-        return 'Converted';
-      case 'rejected':
-        return 'Rejected';
-      default:
-        return status.charAt(0).toUpperCase() + status.slice(1).toLowerCase();
-    }
-  }
-
-  demoStatusClass(status: string): string {
-    switch (status.toLowerCase()) {
-      case 'new':
-        return 'dashboard-badge--trial';
-      case 'contacted':
-        return 'dashboard-badge--standard';
-      case 'converted':
-        return 'dashboard-badge--success';
-      case 'rejected':
-        return 'dashboard-badge--danger';
-      default:
-        return 'dashboard-badge--neutral';
-    }
-  }
-
-  openDemoRequest(request: SuperAdminDashboardDemoRequest): void {
-    this.selectedDemoRequest = request;
-  }
-
-  closeDemoRequest(): void {
-    this.selectedDemoRequest = null;
-  }
-
-  @HostListener('document:keydown.escape')
-  onEscape(): void {
-    this.closeDemoRequest();
-  }
-
-  formatPercentage(value: number | null): string {
-    if (value === null || !Number.isFinite(value)) return 'Not available';
-    return `${new Intl.NumberFormat('en-PK', { maximumFractionDigits: 2 }).format(value)}%`;
-  }
-
-  formatSigned(value: number): string {
-    const sign = value > 0 ? '+' : '';
-    return `${sign}${new Intl.NumberFormat('en-PK', { maximumFractionDigits: 2 }).format(value)}%`;
-  }
-
-  formatDate(value: string): string {
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return 'Date unavailable';
-    return new Intl.DateTimeFormat('en-PK', {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-    }).format(date);
-  }
-
-  private comparisonCaption(metric: { percentageChange?: number | null }): string {
-    if (metric.percentageChange === null || metric.percentageChange === undefined) {
-      return 'Comparison unavailable';
-    }
-    return `${this.formatSigned(metric.percentageChange)} vs previous period`;
-  }
-
-  private comparisonTone(value: number | null | undefined): SummaryCardData['captionTone'] {
-    if (value === null || value === undefined) return 'neutral';
-    return value >= 0 ? 'positive' : 'negative';
-  }
+  const caption = 'vs previous period';
+  if (!change) return { badge: 'No change', badgeTone: 'grey', caption };
+  return change > 0
+    ? { badge: `▲ ${change}%`, badgeTone: 'green', caption }
+    : { badge: `▼ ${Math.abs(change)}%`, badgeTone: 'red', caption };
 }
