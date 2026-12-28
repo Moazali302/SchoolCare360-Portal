@@ -12,10 +12,21 @@
         @if (mine.checkIn; as checkIn) {
           <p class="attendance__time">{{ formatTime(checkIn.markedAt) }}</p>
           <p class="attendance__status">
-            <span class="attendance__dot" [class.attendance__dot--outside]="locationOf(checkIn) === 'outside'" aria-hidden="true"></span>
-            Checked in · {{ locationOf(checkIn) === 'inside' ? 'location verified on campus' : 'outside campus' }}
+            <span
+              class="attendance__dot"
+              [class.attendance__dot--outside]="locationOf(checkIn) === 'outside'"
+              aria-hidden="true"
+            ></span>
+            Checked in ·
+            {{
+              locationOf(checkIn) === 'inside' ? 'location verified on campus' : 'outside campus'
+            }}
           </p>
-          <a class="attendance__button" routerLink="/teacher/attendance" [queryParams]="{ tab: 'mine' }">
+          <a
+            class="attendance__button"
+            routerLink="/teacher/attendance"
+            [queryParams]="{ tab: 'mine' }"
+          >
             {{ dayStatusLabel(mine.status, checkIn) }} · View details
           </a>
         } @else {
@@ -23,14 +34,21 @@
           <p class="attendance__status">
             {{ mine.status === 'on_leave' ? 'On approved leave today' : 'Not checked in yet' }}
           </p>
-          <a class="attendance__button" routerLink="/teacher/attendance" [queryParams]="{ tab: 'mine' }">Mark My Attendance</a>
+          <a
+            class="attendance__button"
+            routerLink="/teacher/attendance"
+            [queryParams]="{ tab: 'mine' }"
+            >Mark My Attendance</a
+          >
         }
 
         <div class="attendance__month">
           <div class="attendance__month-head">
             <span>This month</span>
             <span>{{
-              mine.month.attendancePercent === null ? 'No school days yet' : mine.month.attendancePercent + '% attendance'
+              mine.month.attendancePercent === null
+                ? 'No school days yet'
+                : mine.month.attendancePercent + '% attendance'
             }}</span>
           </div>
           <div
@@ -62,7 +80,9 @@
       } @else if (hasAttendanceError()) {
         <p class="attendance__time attendance__time--pending">--:--</p>
         <p class="attendance__status" role="alert">Your attendance could not be loaded.</p>
-        <button type="button" class="attendance__button" (click)="loadAttendance()">Try again</button>
+        <button type="button" class="attendance__button" (click)="loadAttendance()">
+          Try again
+        </button>
       } @else {
         <p class="attendance__time attendance__time--pending">--:--</p>
         <p class="attendance__status" role="status">Loading your attendance…</p>
@@ -73,7 +93,9 @@
       <div class="card__head card__head--padded">
         <div>
           <h2 id="today-timetable-title" class="card__title">Today Timetable</h2>
-          <p class="card__subtitle">{{ timetableSummary() }}</p>
+          @if (dashboard()) {
+            <p class="card__subtitle">{{ timetableSummary() }}</p>
+          }
         </div>
         <a class="link" routerLink="/teacher/classes">Full week →</a>
       </div>
@@ -85,46 +107,48 @@
               <th scope="col">Time</th>
               <th scope="col">Class</th>
               <th scope="col">Subject</th>
-              <th scope="col">Room</th>
               <th scope="col">Students</th>
               <th scope="col">Status</th>
-              <th scope="col"><span class="sr-only">Action</span></th>
+              <th scope="col">Register</th>
             </tr>
           </thead>
           <tbody>
-            @for (period of periods(); track period.id) {
+            @for (period of periods(); track period.classId + period.startTime) {
               <tr [class.timetable__row--now]="period.status === 'now'">
                 <td class="timetable__time">{{ period.startTime }} – {{ period.endTime }}</td>
-                <td><span class="pill">{{ period.className }}</span></td>
-                <td>{{ period.subject }}</td>
-                <td>{{ period.room }}</td>
-                <td>{{ period.students }}</td>
                 <td>
-                  <span class="badge" [class]="'badge badge--' + period.status">{{ period.statusLabel }}</span>
+                  <span class="pill">{{ period.className }}</span>
                 </td>
-                <td class="timetable__action">
-                  @if (period.status === 'now') {
-                    <a class="timetable__register" routerLink="/teacher/attendance">Open register</a>
+                <td>{{ period.subject }}</td>
+                <td>{{ period.students ?? '—' }}</td>
+                <td>
+                  <span class="badge" [class]="'badge badge--' + period.status">{{
+                    period.statusLabel
+                  }}</span>
+                </td>
+                <td>
+                  @if (period.isRegisterSubmitted) {
+                    <span class="badge badge--success">Submitted</span>
+                  } @else if (period.status === 'upcoming') {
+                    —
                   } @else {
-                    <button
-                      type="button"
-                      class="timetable__menu"
-                      [matMenuTriggerFor]="periodMenu"
-                      [attr.aria-label]="'Actions for ' + period.className + ' at ' + period.startTime"
+                    <a
+                      class="timetable__register"
+                      routerLink="/teacher/attendance"
+                      [queryParams]="{ classId: period.classId }"
                     >
-                      <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <circle cx="12" cy="5" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="12" cy="19" r="1" />
-                      </svg>
-                    </button>
-                    <mat-menu #periodMenu="matMenu" xPosition="before" class="app-action-menu-panel">
-                      <a mat-menu-item routerLink="/teacher/attendance">Open register</a>
-                    </mat-menu>
+                      Open register
+                    </a>
                   }
                 </td>
               </tr>
             } @empty {
               <tr>
-                <td class="timetable__empty" colspan="7">No periods scheduled for today.</td>
+                <td class="timetable__empty" colspan="6">
+                  {{
+                    dashboard() ? 'No periods scheduled for today.' : errorMessage() || 'Loading…'
+                  }}
+                </td>
               </tr>
             }
           </tbody>
@@ -133,97 +157,168 @@
     </article>
   </section>
 
-  <section class="stats" aria-label="Summary">
-    @for (stat of stats; track stat.id) {
-      <article class="stat-card" [class.stat-card--highlighted]="stat.highlighted">
-        <span class="stat-card__icon" [class]="'stat-card__icon stat-card__icon--' + stat.tone" aria-hidden="true">
-          @switch (stat.icon) {
-            @case ('classes') {
-              <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4" /></svg>
+  @if (dashboard(); as data) {
+    <section class="stats" aria-label="Summary">
+      @for (stat of stats(); track stat.id) {
+        <a
+          class="stat-card"
+          [class.stat-card--highlighted]="stat.id === 'results' && stat.value > 0"
+          [routerLink]="stat.route"
+        >
+          <span
+            class="stat-card__icon"
+            [class]="'stat-card__icon stat-card__icon--' + stat.tone"
+            aria-hidden="true"
+          >
+            @switch (stat.id) {
+              @case ('classes') {
+                <svg viewBox="0 0 24 24">
+                  <rect x="3" y="4" width="18" height="12" rx="2" />
+                  <path d="M8 20h8M12 16v4" />
+                </svg>
+              }
+              @case ('students') {
+                <svg viewBox="0 0 24 24">
+                  <path d="M22 9 12 5 2 9l10 4 10-4z" />
+                  <path d="M6 10.6V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-5.4" />
+                </svg>
+              }
+              @case ('results') {
+                <svg viewBox="0 0 24 24">
+                  <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5z" />
+                  <path d="M14 3v5h5M9 13h6M9 17h6" />
+                </svg>
+              }
+              @case ('leaves') {
+                <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+              }
             }
-            @case ('students') {
-              <svg viewBox="0 0 24 24"><path d="M22 9 12 5 2 9l10 4 10-4z" /><path d="M6 10.6V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-5.4" /></svg>
-            }
-            @case ('results') {
-              <svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5z" /><path d="M14 3v5h5M9 13h6M9 17h6" /></svg>
-            }
-            @case ('leaves') {
-              <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-            }
-          }
-        </span>
-        <p class="stat-card__label">{{ stat.label }}</p>
-        <p class="stat-card__value">{{ stat.value }}</p>
-        <p class="stat-card__caption" [class]="'stat-card__caption stat-card__caption--' + (stat.captionTone ?? 'muted')">
-          {{ stat.caption }}
-        </p>
-      </article>
-    }
-  </section>
+          </span>
+          <p class="stat-card__label">{{ stat.label }}</p>
+          <p class="stat-card__value">{{ stat.value }}</p>
+          <p
+            class="stat-card__caption"
+            [class]="'stat-card__caption stat-card__caption--' + stat.captionTone"
+          >
+            {{ stat.caption }}
+          </p>
+        </a>
+      }
+    </section>
 
-  <section class="dashboard__row dashboard__row--bottom">
-    <article class="card" aria-labelledby="pending-tasks-title">
-      <h2 id="pending-tasks-title" class="card__title">Pending tasks</h2>
-      <ul class="list">
-        @for (task of pendingTasks; track task.id) {
-          <li class="list__item">
-            <label class="task" [class.task--done]="completedTasks().has(task.id)">
-              <input type="checkbox" [checked]="completedTasks().has(task.id)" (change)="toggleTask(task.id)" />
-              <span class="list__text">
-                <span class="list__title">{{ task.title }}</span>
-                <span class="list__meta">{{ task.meta }}</span>
-              </span>
-            </label>
-            <span class="badge" [class]="'badge badge--' + task.badgeTone">{{ task.badge }}</span>
-          </li>
-        }
-      </ul>
-    </article>
-
-    <article class="card" aria-labelledby="class-attendance-title">
-      <div class="card__head">
-        <h2 id="class-attendance-title" class="card__title">Class attendance</h2>
-        <span class="card__hint">This month</span>
-      </div>
-      <ul class="class-attendance">
-        @for (item of classAttendance; track item.className) {
-          <li [class.class-attendance__item--low]="item.percent < lowAttendancePercent">
-            <div class="class-attendance__head">
-              <span><strong>{{ item.className }}</strong> · {{ item.students }} students</span>
-              <span class="class-attendance__percent">{{ item.percent }}%</span>
-            </div>
-            <div
-              class="class-attendance__bar"
-              role="progressbar"
-              [attr.aria-label]="item.className + ' attendance'"
-              [attr.aria-valuenow]="item.percent"
-              aria-valuemin="0"
-              aria-valuemax="100"
+    <section class="dashboard__row dashboard__row--bottom">
+      <article class="card" aria-labelledby="pending-tasks-title">
+        <div class="card__head">
+          <h2 id="pending-tasks-title" class="card__title">Pending tasks</h2>
+          @if (data.results.total > data.results.items.length) {
+            <a class="link link--sm" routerLink="/teacher/exams"
+              >All {{ data.results.total }} results</a
             >
-              <span [style.width.%]="item.percent"></span>
-            </div>
-          </li>
-        }
-      </ul>
-      <p class="card__footnote">Red = below {{ lowAttendancePercent }}%, needs follow-up</p>
-    </article>
+          }
+        </div>
+        <ul class="list">
+          @for (task of tasks(); track task.id) {
+            <li>
+              <a class="list__item" [routerLink]="task.route" [queryParams]="task.queryParams">
+                <span class="list__text">
+                  <span class="list__title">{{ task.title }}</span>
+                  <span class="list__meta">{{ task.meta }}</span>
+                </span>
+                <span class="badge" [class]="'badge badge--' + task.badgeTone">{{
+                  task.badge
+                }}</span>
+              </a>
+            </li>
+          } @empty {
+            <li class="list__empty">You are all caught up.</li>
+          }
+        </ul>
+      </article>
 
-    <article class="card" aria-labelledby="teacher-announcements-title">
-      <div class="card__head">
-        <h2 id="teacher-announcements-title" class="card__title">Announcements</h2>
-        <a class="link link--sm" routerLink="/teacher/announcements">View all</a>
-      </div>
-      <ul class="list">
-        @for (announcement of announcements; track announcement.id) {
-          <li class="list__item">
-            <span class="list__text">
-              <span class="list__title">{{ announcement.title }}</span>
-              <span class="list__meta">{{ announcement.meta }}</span>
-            </span>
-            <span class="badge" [class]="'badge badge--' + announcement.badgeTone">{{ announcement.badge }}</span>
-          </li>
+      <article class="card" aria-labelledby="class-attendance-title">
+        <div class="card__head">
+          <h2 id="class-attendance-title" class="card__title">Class attendance</h2>
+          <span class="card__hint">This month</span>
+        </div>
+        <ul class="class-attendance">
+          @for (item of data.classes; track item.id) {
+            <li
+              [class.class-attendance__item--low]="
+                (item.attendancePercent ?? 100) < lowAttendancePercent
+              "
+            >
+              <div class="class-attendance__head">
+                <span
+                  ><strong>{{ item.name }}</strong> · {{ item.students }} student{{
+                    item.students === 1 ? '' : 's'
+                  }}</span
+                >
+                <span class="class-attendance__percent">
+                  {{
+                    item.attendancePercent === null
+                      ? 'No register yet'
+                      : item.attendancePercent + '%'
+                  }}
+                </span>
+              </div>
+              <div
+                class="class-attendance__bar"
+                role="progressbar"
+                [attr.aria-label]="item.name + ' attendance'"
+                [attr.aria-valuenow]="item.attendancePercent"
+                aria-valuemin="0"
+                aria-valuemax="100"
+              >
+                <span [style.width.%]="item.attendancePercent ?? 0"></span>
+              </div>
+            </li>
+          } @empty {
+            <li class="list__empty">No class on your timetable yet.</li>
+          }
+        </ul>
+        @if (data.classes.length) {
+          <p class="card__footnote">Red = below {{ lowAttendancePercent }}%, needs follow-up</p>
         }
-      </ul>
-    </article>
-  </section>
+      </article>
+
+      <article class="card" aria-labelledby="teacher-announcements-title">
+        <div class="card__head">
+          <h2 id="teacher-announcements-title" class="card__title">Announcements</h2>
+          <a class="link link--sm" routerLink="/teacher/announcements">View all</a>
+        </div>
+        <ul class="list">
+          @for (announcement of data.announcements; track announcement.id) {
+            <li class="list__item">
+              <span class="list__text">
+                <span class="list__title">{{ announcement.title }}</span>
+                <span class="list__meta"
+                  >{{ announcement.publishedAt | date: 'd MMM, h:mm a' }} ·
+                  {{ announcement.audienceLabel }}</span
+                >
+              </span>
+              @if (announcement.priority !== 'NORMAL') {
+                <span
+                  class="badge"
+                  [class]="
+                    'badge badge--' + (announcement.priority === 'URGENT' ? 'danger' : 'warning')
+                  "
+                >
+                  {{ announcement.priority | titlecase }}
+                </span>
+              }
+            </li>
+          } @empty {
+            <li class="list__empty">No announcements yet.</li>
+          }
+        </ul>
+      </article>
+    </section>
+  } @else if (errorMessage()) {
+    <div class="card dashboard__state" role="alert">
+      <p>{{ errorMessage() }}</p>
+      <button type="button" class="timetable__register" (click)="retry()">Try again</button>
+    </div>
+  } @else {
+    <div class="card dashboard__state" role="status">Loading your dashboard…</div>
+  }
 </main>
