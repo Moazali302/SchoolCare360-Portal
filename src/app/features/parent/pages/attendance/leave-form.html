@@ -1,0 +1,46 @@
+<h2>Apply for leave</h2>
+@if (isSent()) {
+  <div class="done" role="status">
+    <strong>Leave request sent</strong>
+    <p>Your class teacher will reply here.</p>
+    <button type="button" class="btn" (click)="isSent.set(false)">New request</button>
+  </div>
+} @else {
+  <form [formGroup]="form" (ngSubmit)="submit()">
+    <div class="dates">
+      <label class="field">
+        From
+        <input
+          type="date"
+          formControlName="fromDate"
+          [min]="earliestDate"
+          (change)="onFromDateChange()"
+        />
+      </label>
+      <label class="field">
+        To
+        <input type="date" formControlName="toDate" [min]="form.value.fromDate || earliestDate" />
+      </label>
+    </div>
+    @if (form.hasError('dateOrder')) {
+      <p class="error" role="alert">The last day cannot be before the first day.</p>
+    } @else if (hasDateError()) {
+      <p class="error" role="alert">Choose the first and the last day.</p>
+    }
+    <label class="field">
+      Reason
+      <textarea
+        rows="4"
+        formControlName="reason"
+        placeholder="Tell your class teacher why"
+        [maxLength]="reasonMaxLength"
+      ></textarea>
+    </label>
+    @if (form.controls.reason.touched && form.controls.reason.invalid) {
+      <p class="error" role="alert">Write a reason for your leave.</p>
+    }
+    <button type="submit" class="btn btn--primary" [disabled]="isSaving()">
+      {{ isSaving() ? 'Sending…' : 'Send request' }}
+    </button>
+  </form>
+}

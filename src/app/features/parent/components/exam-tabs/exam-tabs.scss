@@ -1,0 +1,27 @@
+@use '../../../../shared/styles/portal-theme' as theme;
+
+nav {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: #e3e8f4;
+}
+
+a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  padding: 0 18px;
+  border-radius: 9px;
+  color: theme.$ink;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+
+  &.is-active {
+    background: theme.$navy;
+    color: #fff;
+  }
+  @include theme.focus-ring;
+}

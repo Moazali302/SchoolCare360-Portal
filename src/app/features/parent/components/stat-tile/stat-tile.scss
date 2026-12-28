@@ -1,0 +1,41 @@
+@use '../../../../shared/styles/portal-theme' as theme;
+
+:host {
+  @include theme.card;
+
+  padding: 20px;
+
+  @media (max-width: 640px) {
+    padding: 16px;
+  }
+}
+
+p {
+  margin: 0;
+  color: theme.$ink-soft;
+  font-size: 13px;
+}
+
+strong {
+  display: block;
+  margin-top: 4px;
+  font-size: clamp(20px, 5vw, 28px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+}
+
+small {
+  display: block;
+  margin-top: 4px;
+  color: theme.$ink-soft;
+  font-size: 12px;
+  font-weight: 600;
+
+  &[data-tone='success'] {
+    color: theme.$success;
+  }
+  &[data-tone='danger'] {
+    color: theme.$danger;
+  }
+}

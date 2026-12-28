@@ -1,0 +1,59 @@
+@if (account.data(); as saved) {
+  <form class="card" [formGroup]="form" (ngSubmit)="save()">
+    <div>
+      <h2>Fee account</h2>
+      <p class="hint">
+        Fee vouchers show this bank account and get a bank copy. Leave it empty when fees are paid
+        at the school office.
+      </p>
+    </div>
+    <div class="fields">
+      <div class="field">
+        <label for="bank-name">Bank name</label>
+        <input id="bank-name" formControlName="bankName" />
+        @if (fieldError(form.controls.bankName); as message) {
+          <p class="field__error" role="alert">{{ message }}</p>
+        }
+      </div>
+      <div class="field">
+        <label for="account-title">Account title</label>
+        <input id="account-title" formControlName="accountTitle" />
+        @if (fieldError(form.controls.accountTitle); as message) {
+          <p class="field__error" role="alert">{{ message }}</p>
+        }
+      </div>
+      <div class="field field--wide">
+        <label for="account-number">Account number or IBAN</label>
+        <input id="account-number" formControlName="accountNumber" autocomplete="off" />
+        @if (fieldError(form.controls.accountNumber); as message) {
+          <p class="field__error" role="alert">{{ message }}</p>
+        }
+      </div>
+    </div>
+    <div class="actions">
+      @if (saved.accountNumber) {
+        <button type="button" class="btn" [disabled]="isSaving()" (click)="isRemoving.set(true)">
+          Remove account
+        </button>
+      }
+      <button type="submit" class="btn btn--primary" [disabled]="form.pristine || isSaving()">
+        {{ isSaving() ? 'Saving…' : 'Save changes' }}
+      </button>
+    </div>
+  </form>
+} @else {
+  <app-load-state [source]="account" what="the fee account" />
+}
+
+@if (isRemoving()) {
+  <app-confirm-dialog
+    heading="Remove the fee account?"
+    confirmLabel="Remove"
+    [isDanger]="true"
+    [isBusy]="isSaving()"
+    (confirmed)="remove()"
+    (cancelled)="isRemoving.set(false)"
+  >
+    Vouchers will tell students to pay at the school office.
+  </app-confirm-dialog>
+}

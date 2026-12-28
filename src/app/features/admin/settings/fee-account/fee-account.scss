@@ -1,0 +1,15 @@
+@use '../settings-form';
+@use '../../../exams/exams-theme' as theme;
+
+form {
+  display: grid;
+  max-width: 760px;
+  box-sizing: border-box;
+  gap: 20px;
+}
+
+.hint {
+  margin: 5px 0 0;
+  color: theme.$muted;
+  font-size: 12px;
+}

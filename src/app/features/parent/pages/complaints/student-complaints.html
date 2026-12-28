@@ -1,0 +1,60 @@
+<main class="page">
+  <header class="head">
+    <div>
+      <h1>Complaints</h1>
+      <p>Report a problem and follow what happens next</p>
+    </div>
+  </header>
+
+  <div class="columns">
+    <section class="card" [attr.aria-busy]="list.isLoading()">
+      <div class="card__head">
+        <h2>Your complaints</h2>
+        <app-segmented-control
+          label="Which complaints"
+          [options]="filters"
+          [value]="filter()"
+          (valueChange)="setFilter($event)"
+        />
+      </div>
+      @if (list.data(); as data) {
+        @if (data.items.length) {
+          <ul class="list">
+            @for (complaint of data.items; track complaint.id) {
+              <li>
+                <div class="list__head">
+                  <a class="link" [routerLink]="['/parent/complaints', complaint.id]">{{
+                    complaint.subject
+                  }}</a>
+                  <app-badge [tone]="statusTones[complaint.status]">{{
+                    statusLabels[complaint.status]
+                  }}</app-badge>
+                </div>
+                <p>{{ complaint.description }}</p>
+                <small
+                  >#{{ complaint.complaintNo }} · Sent
+                  {{ complaint.createdAt | date: 'MMM d' }}</small
+                >
+              </li>
+            }
+          </ul>
+          <app-pagination
+            [page]="data.page"
+            [limit]="data.limit"
+            [total]="data.total"
+            [isDisabled]="list.isLoading()"
+            (pageChange)="page.set($event)"
+          />
+        } @else {
+          <p class="text">
+            {{ filter() === 'all' ? 'You have not sent a complaint yet.' : 'No complaints here.' }}
+          </p>
+        }
+      } @else {
+        <app-load-state [source]="list" what="your complaints" />
+      }
+    </section>
+
+    <app-complaint-form (sent)="onSent()" />
+  </div>
+</main>

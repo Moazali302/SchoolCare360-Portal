@@ -1,0 +1,22 @@
+@use '../../../../shared/styles/portal-page' as theme;
+
+:host {
+  @include theme.card;
+}
+form {
+  @include theme.form;
+}
+h2 + * {
+  margin-top: 14px;
+}
+.dates {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+.done {
+  @include theme.done;
+}
+.btn {
+  @include theme.button;
+}

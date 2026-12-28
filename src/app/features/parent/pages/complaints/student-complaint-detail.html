@@ -1,0 +1,80 @@
+<main class="page">
+  <header class="head">
+    <div>
+      @if (complaint.data(); as data) {
+        <h1>{{ data.subject }}</h1>
+        <p>Complaint #{{ data.complaintNo }}, sent {{ data.createdAt | date: 'MMMM d' }}</p>
+      } @else {
+        <h1>Complaint</h1>
+      }
+    </div>
+    <a class="back" routerLink="/parent/complaints"
+      ><span aria-hidden="true">‹</span> All complaints</a
+    >
+  </header>
+
+  @if (complaint.data(); as data) {
+    <div class="columns">
+      <section class="card">
+        <div class="card__head">
+          <h2>Messages</h2>
+          <app-badge [tone]="statusTones[data.status]">{{ statusLabels[data.status] }}</app-badge>
+        </div>
+        <app-message-list [messages]="messages()" />
+
+        @if (data.status !== 'CLOSED') {
+          <form class="reply" (submit)="$event.preventDefault(); sendReply()">
+            <label for="reply">Reply</label>
+            @if (data.status === 'RESOLVED') {
+              <p class="text">Not solved yet? A reply opens the complaint again.</p>
+            }
+            <div>
+              <textarea
+                id="reply"
+                rows="1"
+                placeholder="Write a message"
+                [formControl]="reply"
+                [maxLength]="textMaxLength"
+              ></textarea>
+              <button type="submit" class="btn btn--primary" [disabled]="isSaving()">
+                Send reply
+              </button>
+            </div>
+          </form>
+        }
+      </section>
+
+      <section class="card">
+        <h2>Progress</h2>
+        <ol class="progress">
+          @for (step of steps(); track step.title) {
+            <li [class.is-done]="step.isDone">
+              {{ step.title }}
+              <small>{{ step.date ? (step.date | date: 'MMM d, HH:mm') : step.note }}</small>
+            </li>
+          }
+        </ol>
+        @if (isOpen()) {
+          <button type="button" class="btn withdraw" (click)="isWithdrawing.set(true)">
+            Withdraw complaint
+          </button>
+        }
+      </section>
+    </div>
+  } @else {
+    <app-load-state [source]="complaint" what="your complaint" />
+  }
+
+  @if (isWithdrawing()) {
+    <app-confirm-dialog
+      heading="Withdraw this complaint?"
+      confirmLabel="Withdraw"
+      [isDanger]="true"
+      [isBusy]="isSaving()"
+      (confirmed)="withdraw()"
+      (cancelled)="isWithdrawing.set(false)"
+    >
+      The school will stop working on it. You cannot open it again.
+    </app-confirm-dialog>
+  }
+</main>
