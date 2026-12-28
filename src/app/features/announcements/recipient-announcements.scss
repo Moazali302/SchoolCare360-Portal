@@ -1,3 +1,5 @@
+@use '../exams/exams-theme' as theme;
+
 :host {
   display: block;
   min-width: 0;
@@ -11,6 +13,12 @@
   background: #f3f5fa;
 
   &__header {
+    display: flex;
+    max-width: 720px;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
     margin-bottom: 20px;
 
     h1 {
@@ -23,6 +31,19 @@
       margin: 5px 0 0;
       color: #71809d;
       font-size: 12px;
+    }
+  }
+
+  &__new {
+    @include theme.button;
+
+    border-color: theme.$navy;
+    background: theme.$navy;
+    color: #fff;
+    font-weight: 600;
+
+    &:hover:not(:disabled) {
+      background: theme.$navy-dark;
     }
   }
 
@@ -74,6 +95,13 @@
       font: 700 15px/1.4 'Plus Jakarta Sans', 'Inter', sans-serif;
     }
 
+    small {
+      display: block;
+      margin-top: 9px;
+      color: #71809d;
+      font-size: 11px;
+    }
+
     p {
       margin: 4px 0 0;
       color: #53617d;
@@ -87,11 +115,33 @@
   &__meta {
     display: flex;
     flex-wrap: wrap;
-    justify-content: space-between;
+    align-items: center;
     gap: 8px;
-    margin-bottom: 8px;
+    margin-bottom: 10px;
     color: #71809d;
     font-size: 11px;
+
+    time {
+      margin-left: auto;
+    }
+  }
+
+  &__badge {
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #e4eafe;
+    color: #263c9c;
+    font-weight: 600;
+
+    &[data-priority='IMPORTANT'] {
+      background: #fef1c9;
+      color: #7a5600;
+    }
+
+    &[data-priority='URGENT'] {
+      background: #fde3df;
+      color: #a62b1f;
+    }
   }
 
   &__state {

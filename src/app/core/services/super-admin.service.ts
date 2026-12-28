@@ -162,6 +162,10 @@ export class SuperAdminService {
     );
   }
 
+  deleteSchool(id: number): Observable<ApiResponse<{ id: number }>> {
+    return this.api.delete<{ id: number }>(API.SUPER_ADMIN.DELETE_SCHOOL(String(id)));
+  }
+
   blockSchool(id: number): Observable<ApiResponse<unknown>> {
     return this.api.patch<unknown>(API.SUPER_ADMIN.BLOCK(String(id)));
   }
