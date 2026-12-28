@@ -5,6 +5,7 @@ import { StatCardComponent } from '@app/shared/components/stat-card/stat-card';
 import { StatCardData } from '@app/shared/components/stat-card/stat-card-model';
 import { AgGridTableComponent } from '@app/shared/components/ag-grid-table/ag-grid-table';
 import { LeadDetailComponent } from '@app/shared/components/lead-detail/lead-detail';
+import { LEAD_STATUS_COLORS } from '@app/shared/components/lead-detail/lead-status';
 import { GridIconsComponent } from '@app/shared/components/ag-Grid/grid-icons/grid-icons';
 import { StatusBadgeCellRendererComponent } from '@shared/components/data-grid/status-badge-cell-renderer.component';
 import { ICustomCellRenderer } from '@app/core/models/custom-cell-renderer.model';
@@ -53,6 +54,7 @@ export class DemoRequestsComponent implements OnInit {
       minWidth: 130,
       sortable: false,
       cellRenderer: StatusBadgeCellRendererComponent,
+      cellRendererParams: { colorMap: LEAD_STATUS_COLORS },
     },
     {
       field: 'created_at',

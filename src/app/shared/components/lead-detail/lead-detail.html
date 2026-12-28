@@ -4,49 +4,88 @@
     role="dialog"
     aria-modal="true"
     aria-labelledby="lead-title"
+    cdkTrapFocus
+    [cdkTrapFocusAutoCapture]="true"
     (click)="$event.stopPropagation()"
   >
     <header class="lead__header">
-      <div>
-        <span class="lead__eyebrow">{{ heading() }}</span>
+      <span class="lead__avatar" aria-hidden="true">{{ initials(lead().full_name) }}</span>
+      <div class="lead__person">
+        <p class="lead__heading">{{ heading() }}</p>
         <h2 id="lead-title">{{ lead().full_name }}</h2>
+        <span
+          class="lead__status"
+          [style.background]="statusColor().bg"
+          [style.color]="statusColor().text"
+        >
+          <span class="lead__status-dot" [style.background]="statusColor().dot"></span>
+          <span class="visually-hidden">Status: </span>{{ lead().status }}
+        </span>
       </div>
       <button type="button" class="lead__close" aria-label="Close details" (click)="closed.emit()">
-        ×
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
       </button>
     </header>
 
-    <dl class="lead__fields">
-      <div>
-        <dt>Email</dt>
-        <dd><a [href]="'mailto:' + lead().email">{{ lead().email }}</a></dd>
-      </div>
-      <div>
-        <dt>Phone</dt>
-        <dd><a [href]="'tel:' + lead().phone">{{ lead().phone }}</a></dd>
-      </div>
-      <div>
-        <dt>Institute</dt>
-        <dd>{{ lead().school_name || 'Not given' }}</dd>
-      </div>
-      <div>
-        <dt>Received</dt>
-        <dd>{{ lead().created_at | date: 'MMM d, y, h:mm a' }}</dd>
-      </div>
-      <div>
-        <dt>Status</dt>
-        <dd class="lead__status">{{ lead().status }}</dd>
-      </div>
-      <div class="lead__message">
-        <dt>Message</dt>
-        <dd>{{ lead().message || 'No message' }}</dd>
-      </div>
-    </dl>
+    <div class="lead__body">
+      <dl class="lead__fields">
+        <div class="lead__field">
+          <span class="lead__icon"
+            ><span class="th-icon" style="--icon-url: url(/svg/mail.svg)"></span
+          ></span>
+          <dt>Email</dt>
+          <dd>
+            <a [href]="'mailto:' + lead().email">{{ lead().email }}</a>
+          </dd>
+        </div>
+        <div class="lead__field">
+          <span class="lead__icon"
+            ><span class="th-icon" style="--icon-url: url(/svg/phone.svg)"></span
+          ></span>
+          <dt>Phone</dt>
+          <dd>
+            <a [href]="'tel:' + lead().phone">{{ lead().phone }}</a>
+          </dd>
+        </div>
+        <div class="lead__field">
+          <span class="lead__icon"
+            ><span class="th-icon" style="--icon-url: url(/svg/school.svg)"></span
+          ></span>
+          <dt>Institute</dt>
+          <dd>{{ lead().school_name || 'Not given' }}</dd>
+        </div>
+        <div class="lead__field">
+          <span class="lead__icon"
+            ><span class="th-icon" style="--icon-url: url(/svg/calendar.svg)"></span
+          ></span>
+          <dt>Received</dt>
+          <dd>{{ lead().created_at | date: 'MMM d, y, h:mm a' }}</dd>
+        </div>
+      </dl>
 
-    <footer class="lead__footer">
-      @for (status of nextStatuses(); track status) {
-        <button type="button" (click)="statusSelected.emit(status)">Mark as {{ status }}</button>
-      }
-    </footer>
+      <h3 class="lead__message-title">Message</h3>
+      <!-- Bound, because the paragraph keeps every space and line break it is given. -->
+      <p
+        class="lead__message"
+        [class.lead__message--empty]="!lead().message"
+        [textContent]="lead().message || 'No message was sent.'"
+      ></p>
+    </div>
+
+    @if (nextStatuses().length) {
+      <footer class="lead__footer">
+        @for (status of nextStatuses(); track status) {
+          <button
+            type="button"
+            class="lead__action"
+            [class.lead__action--main]="status === mainStatus()"
+            [class.lead__action--danger]="status === 'rejected'"
+            (click)="statusSelected.emit(status)"
+          >
+            Mark as {{ status }}
+          </button>
+        }
+      </footer>
+    }
   </section>
 </div>
