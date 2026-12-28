@@ -193,7 +193,7 @@
   }
 }
 
-/// A column of `.field`s with the message of a wrong one.
+/// A column of `.field`s, each with its `.hint` or `.error` below it.
 @mixin form {
   display: flex;
   flex-direction: column;
@@ -201,6 +201,12 @@
 
   .field {
     @include theme.field;
+  }
+
+  .hint {
+    margin: -8px 0 0;
+    color: theme.$ink-soft;
+    font-size: 13px;
   }
 
   .error {

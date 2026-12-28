@@ -6,9 +6,10 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { DatePipe, formatDate } from '@angular/common';
+import { formatDate } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ColDef } from 'ag-grid-community';
 import { Subject, Subscription, debounceTime, distinctUntilChanged, finalize, map } from 'rxjs';
 import { AuthService } from '@app/core/auth/auth.service';
@@ -51,11 +52,11 @@ const STATUS_COLORS: Record<string, StatusBadgeColor> = {
   closed: { bg: '#eceff4', text: '#4b5568', dot: '#4b5568' },
 };
 
-/** A teacher or student complains to the school admin here and follows the status. */
+/** A teacher complains to the school admin here; each complaint opens on its own page. */
 @Component({
   selector: 'app-my-complaints',
   standalone: true,
-  imports: [AgGridTableComponent, DatePipe, ReactiveFormsModule, SidenavComponent],
+  imports: [AgGridTableComponent, ReactiveFormsModule, SidenavComponent],
   templateUrl: './my-complaints.html',
   styleUrl: './my-complaints.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -64,12 +65,12 @@ export class MyComplaintsComponent {
   private readonly complaintsService = inject(ComplaintsService);
   private readonly authService = inject(AuthService);
   private readonly toaster = inject(ToastService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly rowHeight = COMPACT_ROW_HEIGHT;
   readonly textMaxLength = COMPLAINT_TEXT_MAX_LENGTH;
-  readonly statusLabels = COMPLAINT_STATUS_LABELS;
-  readonly categoryLabel = complaintCategoryLabel;
   readonly categories = Object.entries(SCHOOL_COMPLAINT_CATEGORY_LABELS) as [
     SchoolComplaintCategory,
     string,
@@ -86,9 +87,7 @@ export class MyComplaintsComponent {
   readonly isLoading = signal(false);
   readonly errorMessage = signal('');
 
-  /** What the side panel shows. */
-  readonly panel = signal<'form' | 'detail' | null>(null);
-  readonly selected = signal<Complaint | null>(null);
+  readonly isFormOpen = signal(false);
   readonly requester = signal<UserProfile | null>(null);
   readonly isSaving = signal(false);
 
@@ -203,7 +202,7 @@ export class MyComplaintsComponent {
   }
 
   openForm(): void {
-    this.panel.set('form');
+    this.isFormOpen.set(true);
     if (this.requester()) return;
     this.authService
       .getProfile()
@@ -212,14 +211,13 @@ export class MyComplaintsComponent {
       .subscribe({ next: ({ data }) => this.requester.set(data), error: () => undefined });
   }
 
-  openDetail(complaint: Complaint): void {
-    this.selected.set(complaint);
-    this.panel.set('detail');
+  openDetail({ id }: Complaint): void {
+    this.router.navigate([id], { relativeTo: this.route });
   }
 
   /** A half-written complaint is kept until it is sent. */
-  closePanel(): void {
-    this.panel.set(null);
+  closeForm(): void {
+    this.isFormOpen.set(false);
   }
 
   submit(): void {
@@ -238,7 +236,7 @@ export class MyComplaintsComponent {
         next: ({ data }) => {
           this.toaster.success(`Complaint #${data.complaintNo} sent to your school admin.`);
           this.form.reset();
-          this.closePanel();
+          this.closeForm();
           this.status.set(undefined);
           this.loadPage(1);
         },

@@ -40,6 +40,11 @@ export const teacherRoutes: Routes = [
       import('../complaints/my-complaints').then((m) => m.MyComplaintsComponent),
   },
   {
+    path: 'complaints/:complaintId',
+    loadComponent: () =>
+      import('../complaints/complaint-detail').then((m) => m.ComplaintDetailComponent),
+  },
+  {
     path: 'settings',
     loadComponent: () =>
       import('./pages/settings/teacher-settings').then((m) => m.TeacherSettingsComponent),

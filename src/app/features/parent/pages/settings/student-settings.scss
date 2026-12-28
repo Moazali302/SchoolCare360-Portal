@@ -8,6 +8,10 @@
   gap: 16px;
 }
 
+app-portal-password {
+  max-width: 520px;
+}
+
 .person {
   @include theme.person;
 }

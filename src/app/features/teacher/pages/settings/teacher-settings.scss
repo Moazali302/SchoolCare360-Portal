@@ -9,22 +9,12 @@
   gap: 16px;
 }
 
-app-change-password {
-  max-width: none;
-}
-
 .person {
   @include theme.person;
 }
 
 form {
   @include theme.form;
-}
-
-.hint {
-  margin: -8px 0 0;
-  color: theme.$ink-soft;
-  font-size: 13px;
 }
 
 .btn {

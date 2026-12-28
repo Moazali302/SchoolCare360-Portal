@@ -16,7 +16,7 @@ import {
   normalizePakistanMobilePhone,
   pakistanMobileValidator,
 } from '@app/core/utils/pakistan-phone.util';
-import { ChangePasswordComponent } from '@app/features/admin/settings/change-password/change-password';
+import { PortalPasswordComponent } from '@app/features/admin/settings/change-password/portal-password';
 import { fieldError, notBlank } from '@app/features/admin/settings/settings-form.util';
 import { initials } from '@app/features/teacher/pages/attendance/teacher-attendance.utils';
 import { LoadStateComponent } from '@app/shared/components/load-state/load-state';
@@ -25,7 +25,7 @@ import { loadable } from '@app/shared/utlis/loadable.util';
 /** The student's record, contact details and password. */
 @Component({
   selector: 'app-student-settings',
-  imports: [DatePipe, ReactiveFormsModule, ChangePasswordComponent, LoadStateComponent],
+  imports: [DatePipe, ReactiveFormsModule, LoadStateComponent, PortalPasswordComponent],
   templateUrl: './student-settings.html',
   styleUrl: './student-settings.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

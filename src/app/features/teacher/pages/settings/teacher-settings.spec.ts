@@ -116,7 +116,7 @@ describe('TeacherSettingsComponent', () => {
   it('offers to try again, with the password form still usable', () => {
     service.getProfile.mockReturnValueOnce(throwError(() => new Error('offline')));
     render();
-    expect(element('app-change-password')).not.toBeNull();
+    expect(element('app-portal-password')).not.toBeNull();
 
     click('Try again');
     fixture.detectChanges();

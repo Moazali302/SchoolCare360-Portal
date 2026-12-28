@@ -49,9 +49,7 @@ export const parentRoutes: Routes = [
   {
     path: 'complaints/:complaintId',
     loadComponent: () =>
-      import('./pages/complaints/student-complaint-detail').then(
-        (m) => m.StudentComplaintDetailComponent,
-      ),
+      import('../complaints/complaint-detail').then((m) => m.ComplaintDetailComponent),
   },
   {
     path: 'settings',
