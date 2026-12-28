@@ -122,28 +122,17 @@
               />
             </div>
 
-            <!-- Expiry countdown / rate-limit block message -->
+            <!-- Expiry countdown -->
             <p role="timer" class="mt-[var(--gap-md)] text-center text-[13px] text-subtle">
-              <span
-                *ngIf="isOtpBlocked(); else expiry"
-                class="inline-flex flex-wrap items-center justify-center gap-x-1.5 font-medium text-error"
-              >
-                <span class="material-symbols-outlined icon-sm" aria-hidden="true">lock</span>
-                Too many attempts. Try again in
-                <strong class="font-bold">{{ formatTime(otpBlockTimer()) }}</strong>
-              </span>
-
-              <ng-template #expiry>
-                {{ codeExpiry.secondsLeft() > 0 ? 'Code expires in' : 'Code expired' }}
-                <strong *ngIf="codeExpiry.secondsLeft() > 0" class="font-bold text-primary">{{
-                  formatTime(codeExpiry.secondsLeft())
-                }}</strong>
-              </ng-template>
+              {{ codeExpiry.secondsLeft() > 0 ? 'Code expires in' : 'Code expired' }}
+              <strong *ngIf="codeExpiry.secondsLeft() > 0" class="font-bold text-primary">{{
+                formatTime(codeExpiry.secondsLeft())
+              }}</strong>
             </p>
 
             <button
               type="submit"
-              [disabled]="otpForm.invalid || isSubmitting() || isOtpBlocked()"
+              [disabled]="otpForm.invalid || isSubmitting()"
               class="mt-[var(--gap-lg)] flex h-[var(--btn-h)] w-full items-center justify-center gap-2 rounded-xl bg-linear-to-r from-primary-light to-primary text-[15px] font-semibold text-white shadow-lg shadow-primary/20 transition enabled:hover:brightness-110 enabled:active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
             >
               <span
@@ -168,7 +157,7 @@
             <button
               type="button"
               (click)="onResendOtp()"
-              [disabled]="isOtpBlocked() || resendWait.secondsLeft() > 0"
+              [disabled]="resendWait.secondsLeft() > 0"
               class="rounded font-semibold text-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-light enabled:text-primary enabled:hover:underline disabled:cursor-not-allowed"
             >
               {{
@@ -177,12 +166,6 @@
                   : 'Resend Code'
               }}
             </button>
-            <p
-              *ngIf="!isOtpBlocked() && otpResendLeft() < 5"
-              class="text-xs font-semibold text-amber-600"
-            >
-              {{ otpResendLeft() }} {{ otpResendLeft() === 1 ? 'resend' : 'resends' }} left
-            </p>
           </div>
 
           <!-- Card footer -->

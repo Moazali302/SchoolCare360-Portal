@@ -267,7 +267,7 @@
         <!-- Submit -->
         <button
           type="submit"
-          [disabled]="isSubmitting()"
+          [disabled]="isSubmitting() || lock.secondsLeft() > 0"
           aria-live="polite"
           class="flex h-[46px] w-full items-center justify-center gap-2 rounded-lg bg-linear-to-r from-primary-light to-primary font-display text-sm font-bold text-white shadow-[0_8px_20px_-6px_rgba(13,31,69,0.5)] transition enabled:hover:-translate-y-px enabled:hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-70"
         >
@@ -297,8 +297,9 @@
       </form>
 
       <!-- Rate limit states -->
-      @if (isBlocked()) {
+      @if (lock.secondsLeft() > 0) {
         <div
+          role="alert"
           class="mt-4 flex items-center gap-2.5 rounded-lg border border-red-300 bg-red-50 px-3.5 py-2.5"
         >
           <mat-icon class="shrink-0 text-red-600">lock_clock</mat-icon>
@@ -309,17 +310,17 @@
           <span
             class="min-w-13 rounded-md bg-red-600 px-2.5 py-1 text-center text-[13px] font-bold tabular-nums text-white"
           >
-            {{ formatTimer(blockTimer()) }}
+            {{ formatTime(lock.secondsLeft()) }}
           </span>
         </div>
       }
 
-      @if (attemptsLeft() < 5 && attemptsLeft() > 0) {
+      @if (attemptsLeft() > 0) {
         <div
           class="mt-4 flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[13px] text-amber-700"
         >
           <mat-icon class="shrink-0 text-amber-500">warning</mat-icon>
-          <span>{{ attemptsLeft() }} attempts left</span>
+          <span>{{ attemptsLeft() }} {{ attemptsLeft() === 1 ? 'attempt' : 'attempts' }} left</span>
         </div>
       }
 
