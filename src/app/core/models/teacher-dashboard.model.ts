@@ -1,55 +1,45 @@
-export type TeacherStatTone = 'indigo' | 'teal' | 'amber' | 'green';
-export type TeacherStatIcon = 'classes' | 'students' | 'results' | 'leaves';
-export type BadgeTone = 'danger' | 'warning' | 'info' | 'success';
+import { ReceivedAnnouncement } from './school-announcement.model';
 
 export interface TeacherPeriod {
-  id: string;
+  classId: string;
+  className: string;
+  subject: string;
   /** 24h "HH:mm" */
   startTime: string;
   endTime: string;
+  /** Null for a class that has left the teacher's timetable. */
+  students: number | null;
+  isRegisterSubmitted: boolean;
+}
+
+export interface TeacherDashboardClass {
+  id: string;
+  name: string;
+  students: number;
+  /** This month; null until a register has been submitted. */
+  attendancePercent: number | null;
+}
+
+export interface PendingResult {
+  paperId: number;
+  examName: string;
   className: string;
   subject: string;
-  room: string;
-  students: number;
+  /** "YYYY-MM-DD" */
+  dueDate: string;
+  /** The admin sent it back to be fixed. */
+  isReturned: boolean;
 }
 
-export interface TeacherDashboardStat {
-  id: string;
-  label: string;
-  value: number;
-  caption: string;
-  icon: TeacherStatIcon;
-  tone: TeacherStatTone;
-  captionTone?: 'danger' | 'success';
-  highlighted?: boolean;
-}
-
-export interface TeacherPendingTask {
-  id: string;
-  title: string;
-  meta: string;
-  badge: string;
-  badgeTone: BadgeTone;
-}
-
-export interface TeacherClassAttendance {
-  className: string;
-  students: number;
-  percent: number;
-}
-
-export interface TeacherDashboardAnnouncement {
-  id: string;
-  title: string;
-  meta: string;
-  badge: string;
-  badgeTone: BadgeTone;
-}
-
-export interface TeacherDashboardData {
-  timetable: TeacherPeriod[];
-  stats: TeacherDashboardStat[];
-  pendingTasks: TeacherPendingTask[];
-  classAttendance: TeacherClassAttendance[];
-  announcements: TeacherDashboardAnnouncement[];
+export interface TeacherDashboard {
+  /** The school's calendar date, "YYYY-MM-DD". */
+  date: string;
+  /** Today's periods in order. */
+  periods: TeacherPeriod[];
+  classes: TeacherDashboardClass[];
+  /** The most urgent ones; `total` counts them all. */
+  results: { total: number; items: PendingResult[] };
+  /** This calendar year. */
+  leaves: { approvedDays: number; pendingRequests: number };
+  announcements: ReceivedAnnouncement[];
 }

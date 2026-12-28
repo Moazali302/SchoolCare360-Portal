@@ -1,14 +1,16 @@
 import { Routes } from '@angular/router';
 import { ParentDashboardComponent } from './pages/dashboard/parent-dashboard.component';
-import { RecipientAnnouncementsComponent } from '../announcements/recipient-announcements';
 
 export const parentRoutes: Routes = [
   { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
   { path: 'dashboard', component: ParentDashboardComponent, data: { viewer: 'student' } },
   {
     path: 'announcements',
-    component: RecipientAnnouncementsComponent,
-    data: { announcementTargets: ['students', 'parents'] },
+    loadComponent: () =>
+      import('../announcements/recipient-announcements').then(
+        (m) => m.RecipientAnnouncementsComponent,
+      ),
+    data: { viewer: 'student' },
   },
   {
     path: 'complaints',

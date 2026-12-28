@@ -1,0 +1,99 @@
+@use '../../exams/exams-theme' as theme;
+
+:host {
+  display: block;
+  max-width: 720px;
+  container-type: inline-size;
+}
+
+.card {
+  @include theme.card;
+
+  padding: 22px;
+
+  h2 {
+    @include theme.heading;
+  }
+
+  &--state {
+    display: flex;
+    min-height: 150px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    color: theme.$muted;
+    font-size: 13px;
+    text-align: center;
+
+    p {
+      margin: 0;
+    }
+  }
+}
+
+.hint {
+  margin: 4px 0 18px;
+  color: theme.$muted;
+  font-size: 12px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 14px;
+
+  @container (max-width: 460px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.field {
+  min-width: 0;
+  margin-bottom: 14px;
+
+  label {
+    @include theme.label;
+  }
+
+  input,
+  select {
+    @include theme.control;
+
+    width: 100%;
+  }
+
+  textarea {
+    @include theme.textarea;
+  }
+}
+
+.error {
+  @include theme.error;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.below {
+  display: flex;
+  gap: 12px;
+
+  span {
+    margin: 5px 0 0 auto;
+    color: theme.$muted;
+    font-size: 11px;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.button {
+  @include theme.button;
+}
