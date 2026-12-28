@@ -1,75 +1,64 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
-import { AdminFeesService, FeeRecord } from '@app/core/services/admin-fees.service';
-import { ToastService } from '@app/core/services/toast.service';
+import { AdminFeesService } from '@app/core/services/admin-fees.service';
 import { AdminFeesComponent } from './admin-fees';
+import { feeRecord } from './fees.testing';
 
-const FEE: FeeRecord = {
-  id: 'fee-17',
-  studentName: 'Hamza Sheikh',
-  className: '9-B',
-  amountDue: 7200,
-  amountPaid: 0,
+const FEE = feeRecord();
+const page = (items = [FEE]) => ({
+  data: { items, total: items.length, page: 1, limit: 20, totalPages: 1 },
+});
+const SUMMARY = {
+  month: '2026-11',
+  billed: 20000,
+  collected: 5000,
+  pending: 15000,
+  vouchersSent: 3,
   dueDate: '2026-11-30',
-  voucherSent: true,
-  status: 'Overdue',
-};
-
-const PAGE = {
-  items: [FEE],
-  total: 1,
-  page: 1,
-  limit: 20,
-  totalPages: 1,
+  statusCounts: { Pending: 1, Overdue: 1, Partial: 0, Paid: 1, Moved: 0 },
 };
 
 describe('AdminFeesComponent', () => {
   let fixture: ComponentFixture<AdminFeesComponent>;
   let component: AdminFeesComponent;
-  let feesService: {
-    getSummary: ReturnType<typeof vi.fn>;
-    getFees: ReturnType<typeof vi.fn>;
-    submitPayment: ReturnType<typeof vi.fn>;
-    getPaymentHistory: ReturnType<typeof vi.fn>;
-    generateVouchers: ReturnType<typeof vi.fn>;
+  const feesService = {
+    getSummary: vi.fn(),
+    getFees: vi.fn(),
+    getAllFees: vi.fn(),
+    submitPayment: vi.fn(),
+    cancelPayment: vi.fn(),
   };
-  let toastService: { error: ReturnType<typeof vi.fn>; success: ReturnType<typeof vi.fn> };
+  const text = () => (fixture.nativeElement as HTMLElement).textContent ?? '';
+  const button = (label: string) =>
+    [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find((element) =>
+      element.textContent?.trim().startsWith(label),
+    );
 
-  beforeEach(async () => {
-    feesService = {
-      getSummary: vi.fn(() => of({
-        data: { month: '2026-11', collected: 0, pending: 7200, overdue_count: 1, vouchers_sent: 1 },
-      })),
-      getFees: vi.fn(() => of({ data: PAGE })),
-      submitPayment: vi.fn(() => of({
+  beforeEach(() => {
+    vi.resetAllMocks();
+    feesService.getSummary.mockReturnValue(of({ data: SUMMARY }));
+    feesService.getFees.mockReturnValue(of(page()));
+    feesService.cancelPayment.mockReturnValue(of({ data: null }));
+    feesService.submitPayment.mockReturnValue(
+      of({
         data: {
-          fee: { ...FEE, amountPaid: 1500, status: 'Partial' },
-          payment: {
-            id: 'payment-5',
-            amount: 1500,
-            method: 'cash',
-            paidAt: '2026-11-24T10:30:00.000Z',
-          },
+          fee: { ...FEE, amountPaid: 7200, status: 'Paid' },
+          payment: { id: 'payment-5', amount: 7200, method: 'cash', paidAt: null },
         },
-      })),
-      getPaymentHistory: vi.fn(() => of({ data: [] })),
-      generateVouchers: vi.fn(() => of({ data: null })),
-    };
-    toastService = { error: vi.fn(), success: vi.fn() };
+      }),
+    );
 
-    await TestBed.configureTestingModule({
-      imports: [AdminFeesComponent],
+    TestBed.configureTestingModule({
       providers: [
+        provideRouter([]),
         { provide: AdminFeesService, useValue: feesService },
-        { provide: ToastService, useValue: toastService },
         {
           provide: ActivatedRoute,
           useValue: { snapshot: { queryParamMap: convertToParamMap({ month: '2026-11' }) } },
         },
       ],
-    }).compileComponents();
-
+    });
     fixture = TestBed.createComponent(AdminFeesComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -77,62 +66,76 @@ describe('AdminFeesComponent', () => {
 
   it('opens on the month of the dashboard link', () => {
     expect(feesService.getSummary).toHaveBeenCalledWith('2026-11');
+    expect(text()).toContain('November 2026');
+    expect(text()).toContain('PKR 5,000');
+    expect(text()).toContain('25% of the total billed');
+    expect(text()).toContain('1 of 3');
   });
 
-  it('submits the selected amount and method, then uses the API status and refreshes data', () => {
-    feesService.getFees.mockReturnValue(of({
-      data: { ...PAGE, items: [{ ...FEE, amountPaid: 1500, status: 'Partial' }] },
-    }));
-    component.openPaymentForm(FEE);
-    component.paymentForm.controls.amount.setValue(1500);
-    component.paymentForm.controls.method.setValue('bank_transfer');
-
-    component.submitPayment();
-
-    expect(feesService.submitPayment).toHaveBeenCalledWith(FEE.id, 1500, 'bank_transfer');
-    expect(component.fees()[0].status).toBe('Partial');
-    expect(feesService.getSummary).toHaveBeenCalledTimes(2);
-    expect(toastService.success).toHaveBeenCalled();
-  });
-
-  it('rejects payment amounts with more than two decimal places before submitting', () => {
-    component.openPaymentForm(FEE);
-    component.paymentForm.controls.amount.setValue(10.123);
-
-    component.submitPayment();
-
-    expect(component.paymentForm.controls.amount.hasError('maxDecimalPlaces')).toBe(true);
-    expect(feesService.submitPayment).not.toHaveBeenCalled();
-  });
-
-  it('renders the payment date in the payment history table', () => {
-    feesService.getPaymentHistory.mockReturnValue(of({
-      data: [{
-        id: 'payment-5',
-        amount: 1000,
-        method: 'cash',
-        paidAt: '2026-11-24T10:30:00.000Z',
-        reference: 'R-5',
-      }],
-    }));
-
-    component.openPaymentHistory(FEE);
+  it('records the whole balance in cash and can take it back', () => {
+    button('Mark paid')?.click();
     fixture.detectChanges();
 
-    const dateCell = fixture.nativeElement.querySelector('.fees__history-table tbody tr td:nth-child(3)');
-    expect(dateCell.textContent.trim()).not.toBe('—');
-    expect(dateCell.textContent.trim()).toContain('Nov');
+    expect(feesService.submitPayment).toHaveBeenCalledWith(FEE.id, 7200, 'cash');
+    expect(text()).toContain('PKR 7,200 received from Hamza Sheikh. The bill is now Paid.');
+    expect(feesService.getSummary).toHaveBeenCalledTimes(2);
+
+    button('Undo')?.click();
+    fixture.detectChanges();
+
+    expect(feesService.cancelPayment).toHaveBeenCalledWith('payment-5');
+    expect(button('Undo')).toBeUndefined();
+    expect(feesService.getSummary).toHaveBeenCalledTimes(3);
   });
 
-  it('does not report voucher success when WhatsApp delivery returns 503', () => {
-    feesService.generateVouchers.mockReturnValue(throwError(() => ({ status: 503 })));
+  it('loads the bills again when a payment is refused', () => {
+    feesService.submitPayment.mockReturnValue(throwError(() => new Error('refused')));
 
-    component.generateVouchers();
+    component.markPaid(FEE);
 
-    expect(toastService.error).toHaveBeenCalledWith(
-      'WhatsApp delivery is not configured yet. Vouchers were not sent.',
+    expect(component.isBusy()).toBe(false);
+    expect(component.lastPayment()).toBeNull();
+    expect(feesService.getFees).toHaveBeenCalledTimes(2);
+  });
+
+  it('links a moved balance to its voucher instead of taking a payment', () => {
+    feesService.getFees.mockReturnValue(
+      of(page([feeRecord({ status: 'Moved', carriedTo: { id: 'fee-18', month: '2026-12' } })])),
     );
-    expect(toastService.success).not.toHaveBeenCalled();
-    expect(feesService.getFees).toHaveBeenCalledTimes(1);
+    component.loadFees();
+    fixture.detectChanges();
+
+    expect(button('Mark paid')).toBeUndefined();
+    expect(text()).toContain('Open December voucher');
+  });
+
+  it('filters by status from the first page', () => {
+    component.page.set(3);
+
+    component.changeStatus('Overdue');
+
+    expect(feesService.getFees).toHaveBeenLastCalledWith(
+      expect.objectContaining({ status: 'Overdue', page: 1 }),
+    );
+  });
+
+  it('goes back a page when the last row of a page leaves the filter', () => {
+    feesService.getFees.mockReturnValueOnce(
+      of({ data: { items: [], total: 20, page: 1, limit: 20, totalPages: 1 } }),
+    );
+
+    component.goToPage(2);
+
+    expect(component.page()).toBe(1);
+    expect(component.fees()).toHaveLength(1);
+  });
+
+  it('shows an error with a retry when the list cannot be loaded', () => {
+    feesService.getFees.mockReturnValue(throwError(() => new Error('offline')));
+    component.loadFees();
+    fixture.detectChanges();
+
+    expect(text()).toContain('Unable to load the fees.');
+    expect(button('Try again')).toBeDefined();
   });
 });
