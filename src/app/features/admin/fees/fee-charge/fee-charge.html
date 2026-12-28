@@ -1,0 +1,148 @@
+<main class="charge">
+  <header class="head">
+    <div>
+      <h1>Add extra charge</h1>
+      <p>It goes on the student's bill with your reason</p>
+    </div>
+    <a class="back" routerLink="/admin/fees"><span aria-hidden="true">‹</span> All students</a>
+  </header>
+
+  <form class="columns" (ngSubmit)="add()" novalidate>
+    <section class="card form">
+      <div>
+        <div class="label">What is it?</div>
+        <app-segmented-control label="What is it?" [options]="kinds" [(value)]="kind" />
+      </div>
+      <div>
+        <div class="label">Who pays?</div>
+        <app-segmented-control label="Who pays?" [options]="scopes" [(value)]="scope" />
+      </div>
+
+      @if (scope() === 'school') {
+        <p class="hint">Students without a monthly fee are left out. Charge them one by one.</p>
+      } @else {
+        <div class="pair">
+          <label class="field">
+            Class
+            <select name="class" [ngModel]="classId()" (ngModelChange)="changeClass($event)">
+              <option value="">Choose a class</option>
+              @for (option of classes(); track option.id) {
+                <option [value]="option.id">{{ option.label }}</option>
+              }
+            </select>
+          </label>
+          @if (scope() === 'student') {
+            <label class="field">
+              Student
+              <select name="student" [disabled]="!students()?.length" [(ngModel)]="studentId">
+                <option value="">
+                  {{
+                    !classId()
+                      ? 'Choose a class first'
+                      : !students()
+                        ? 'Loading…'
+                        : students()?.length
+                          ? 'Choose a student'
+                          : 'No students in this class'
+                  }}
+                </option>
+                @for (option of students(); track option.id) {
+                  <option [value]="option.id">{{ option.label }}</option>
+                }
+              </select>
+            </label>
+          }
+        </div>
+      }
+
+      <div class="pair">
+        <label class="field">
+          Name on the bill
+          <input
+            type="text"
+            name="title"
+            placeholder="Sports day"
+            [maxlength]="titleMaxLength"
+            [(ngModel)]="title"
+          />
+        </label>
+        <label class="field">
+          Amount per student (PKR)
+          <input
+            type="number"
+            name="amount"
+            min="0.01"
+            step="0.01"
+            inputmode="decimal"
+            [(ngModel)]="amount"
+          />
+        </label>
+      </div>
+      <label class="field">
+        Reason, shown to the student
+        <textarea
+          name="reason"
+          rows="3"
+          [maxlength]="reasonMaxLength"
+          [(ngModel)]="reason"
+        ></textarea>
+      </label>
+      <label class="field">
+        Add it to
+        <select name="month" [(ngModel)]="month">
+          <option [value]="months[1]">{{ monthName(months[1]) }} voucher</option>
+          <option [value]="months[0]">{{ monthName(months[0]) }} bill, due now</option>
+        </select>
+      </label>
+    </section>
+
+    <div class="side">
+      <section class="card">
+        <h2>What the student sees</h2>
+        <div class="line">
+          <div>
+            <div class="title">
+              {{ title() || 'Name on the bill' }}
+              <span class="kind" [attr.data-kind]="kind()">{{ kindLabels[kind()] }}</span>
+            </div>
+            <div class="note">{{ reason() || 'Your reason' }}</div>
+          </div>
+          <div class="value">{{ formatPkr(amount() ?? 0) }}</div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Check before you add</h2>
+        <div class="check">
+          <span>Students</span><strong>{{ studentCount() ?? '—' }}</strong>
+        </div>
+        <div class="check">
+          <span>Total added</span><strong>{{ sum() === null ? '—' : formatPkr(sum()!) }}</strong>
+        </div>
+        @if (added(); as charge) {
+          <div class="done" role="status">
+            <strong>Added to the bill</strong>
+            <p>
+              {{ charge.students === 1 ? '1 student' : charge.students + ' students' }} will see it
+              on their Fees page.
+            </p>
+            <button type="button" class="btn" [disabled]="isSaving()" (click)="undo()">Undo</button>
+          </div>
+        } @else {
+          <button type="submit" class="btn btn--gold submit" [disabled]="!!problem() || isSaving()">
+            @if (isSaving()) {
+              Adding…
+            } @else if (studentCount(); as count) {
+              Add for {{ count === 1 ? '1 student' : count + ' students' }}
+            } @else {
+              Add charge
+            }
+          </button>
+          @if (problem()) {
+            <p class="hint">{{ problem() }}</p>
+          }
+        }
+      </section>
+    </div>
+  </form>
+</main>

@@ -1,0 +1,51 @@
+:host {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: #525d80;
+  font-size: 13px;
+}
+
+p {
+  margin: 0;
+}
+strong {
+  color: #121d45;
+  font-weight: 600;
+}
+
+nav {
+  display: flex;
+  gap: 4px;
+}
+
+button {
+  min-width: 36px;
+  height: 36px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: #13235f;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: #eef1fa;
+  }
+  &:disabled {
+    color: #8a94b5;
+    cursor: not-allowed;
+  }
+  &:focus-visible {
+    outline: 3px solid #f6b900;
+    outline-offset: 2px;
+  }
+
+  &[aria-current='page'] {
+    background: #13235f;
+    color: #fff;
+  }
+}
