@@ -41,6 +41,24 @@ describe('RefreshInterceptor', () => {
     expect(router.navigate).not.toHaveBeenCalled();
   });
 
+  it('ends the session when the API has ended it, even if the token has not expired', () => {
+    const refused = throwError(() => new HttpErrorResponse({ status: 401 }));
+    const tokens = { removeToken: vi.fn(), removeUser: vi.fn(), isTokenExpired: () => false };
+    const router = { navigate: vi.fn() };
+
+    new RefreshInterceptor(
+      tokens as never,
+      { post: () => refused } as never,
+      router as never,
+      {} as never,
+    )
+      .intercept(new HttpRequest('GET', '/students'), { handle: () => refused })
+      .subscribe({ error: () => undefined });
+
+    expect(tokens.removeToken).toHaveBeenCalled();
+    expect(router.navigate).toHaveBeenCalledWith(['/auth/login']);
+  });
+
   it('leaves the message to the login page when the login itself is refused', () => {
     const { router, toast } = failWith(403, blocked, '/auth/AuthenticateUser');
 

@@ -35,14 +35,14 @@ export class ForgotPasswordComponent {
         next: (res) => {
           this.isSubmitting.set(false);
           if (res.success) {
-            this.toaster.success('Enter Otp for Verification');
-            this.router.navigate(['/auth/verify-otp'], { state: { email, mode: 'reset' } });
+            this.toaster.success(res.message ?? 'Enter the code we have emailed you.');
+            this.router.navigate(['/auth/verify-otp'], {
+              state: { email, mode: 'reset', otpTiming: res.otpTiming },
+            });
           }
         },
-        error: () => {
-          this.toaster.error('Email Not Found');
-          this.isSubmitting.set(false);
-        },
+        // The error interceptor shows the reason.
+        error: () => this.isSubmitting.set(false),
       });
     } else {
       this.forgotPasswordForm.markAllAsTouched();

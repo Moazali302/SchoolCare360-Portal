@@ -10,9 +10,10 @@ import {
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { AuthService } from '@core/auth/auth.service';
+import { AuthService, OtpTiming } from '@core/auth/auth.service';
 import { ToastrService } from 'ngx-toastr';
 import { RateLimitService } from '@core/services/rate-limit.service';
+import { createCountdown, formatCountdown } from '@app/shared/utlis/countdown.util';
 
 @Component({
   selector: 'app-verify-otp',
@@ -27,7 +28,10 @@ export class VerifyOtpComponent implements OnInit, OnDestroy {
 
   otpForm: FormGroup;
   isSubmitting = signal(false);
-  timer = signal(90);
+  /** Both start from the times the server sent with the code. */
+  readonly codeExpiry = createCountdown();
+  readonly resendWait = createCountdown();
+  readonly formatTime = formatCountdown;
   isOtpBlocked = signal(false);
   otpBlockTimer = signal(0);
   otpResendLeft = signal(5);
@@ -37,7 +41,6 @@ export class VerifyOtpComponent implements OnInit, OnDestroy {
   flow: 'login' | 'reset' = 'login';
   role!: string;
 
-  private intervalId: any;
   private blockInterval: any;
 
   constructor(
@@ -64,6 +67,7 @@ export class VerifyOtpComponent implements OnInit, OnDestroy {
     this.email = state['email'];
     this.mode = state['mode'] || 'login';
     this.flow = this.mode === 'reset' ? 'reset' : 'login';
+    this.startCountdowns(state['otpTiming']);
   }
 
   ngOnInit(): void {
@@ -76,7 +80,6 @@ export class VerifyOtpComponent implements OnInit, OnDestroy {
       this.startOtpBlockTimer();
     } else {
       this.otpResendLeft.set(this.rateLimiting.getOtpAttemptsLeft(this.flow));
-      this.startTimer();
     }
   }
   readonly features = [
@@ -87,7 +90,6 @@ export class VerifyOtpComponent implements OnInit, OnDestroy {
 ] as const;
 
   ngOnDestroy(): void {
-    clearInterval(this.intervalId);
     clearInterval(this.blockInterval);
   }
 
@@ -97,19 +99,9 @@ export class VerifyOtpComponent implements OnInit, OnDestroy {
     });
   }
 
-  startTimer(): void {
-    clearInterval(this.intervalId);
-    this.timer.set(90);
-
-    this.intervalId = setInterval(() => {
-      this.timer.update((t) => {
-        if (t <= 0) {
-          clearInterval(this.intervalId);
-          return 0;
-        }
-        return t - 1;
-      });
-    }, 1000);
+  private startCountdowns(timing?: OtpTiming): void {
+    this.codeExpiry.start(timing?.expiresInSeconds ?? 0);
+    this.resendWait.start(timing?.resendInSeconds ?? 0);
   }
 
   private startOtpBlockTimer(): void {
@@ -123,15 +115,8 @@ export class VerifyOtpComponent implements OnInit, OnDestroy {
         clearInterval(this.blockInterval);
         this.isOtpBlocked.set(false);
         this.otpResendLeft.set(5);
-        this.startTimer();
       }
     }, 1000);
-  }
-
-  formatTime(seconds: number): string {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
   }
 
   onInput(event: any, index: number): void {
@@ -156,7 +141,6 @@ export class VerifyOtpComponent implements OnInit, OnDestroy {
     if (this.rateLimiting.isOtpBlocked(this.flow)) {
       this.isOtpBlocked.set(true);
       this.otpBlockTimer.set(this.rateLimiting.getOtpRemaining(this.flow));
-      clearInterval(this.intervalId);
       this.startOtpBlockTimer();
       this.toaster.error('Too many resend attempts. Try again in 5 minutes.');
       return;
@@ -167,18 +151,16 @@ export class VerifyOtpComponent implements OnInit, OnDestroy {
         mode: this.flow,
       })
       .subscribe({
-        next: () => {
-          this.toaster.success('OTP Resend Successfully');
-          this.startTimer();
+        next: ({ otpTiming }) => {
+          this.toaster.success('A new code has been sent.');
+          this.otpForm.reset();
+          this.startCountdowns(otpTiming);
         },
         error: (err) => {
           if (err.status === 429) {
             this.isOtpBlocked.set(true);
             this.otpBlockTimer.set(300);
-            clearInterval(this.intervalId);
             this.startOtpBlockTimer();
-          } else {
-            this.toaster.error('OTP resend failed. Please try again.');
           }
         },
       });
@@ -206,10 +188,8 @@ export class VerifyOtpComponent implements OnInit, OnDestroy {
             });
           }
         },
-        error: () => {
-          this.isSubmitting.set(false);
-          this.toaster.error('Invalid or expired OTP! Try Again');
-        },
+        // The error interceptor shows the reason.
+        error: () => this.isSubmitting.set(false),
       });
     } else {
       this.authService.verifyOtp({ email: this.email, otp }).subscribe({
@@ -222,10 +202,7 @@ export class VerifyOtpComponent implements OnInit, OnDestroy {
             this.router.navigate(this.authService.getDashboardRoute(result.role));
           }
         },
-        error: () => {
-          this.isSubmitting.set(false);
-          this.toaster.error('Enter a valid OTP! Try Again');
-        },
+        error: () => this.isSubmitting.set(false),
       });
     }
   }

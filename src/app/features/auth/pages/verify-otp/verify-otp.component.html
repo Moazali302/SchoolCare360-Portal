@@ -134,9 +134,9 @@
               </span>
 
               <ng-template #expiry>
-                {{ timer() > 0 ? 'Code expires in' : 'Code expired' }}
-                <strong *ngIf="timer() > 0" class="font-bold text-primary">{{
-                  formatTime(timer())
+                {{ codeExpiry.secondsLeft() > 0 ? 'Code expires in' : 'Code expired' }}
+                <strong *ngIf="codeExpiry.secondsLeft() > 0" class="font-bold text-primary">{{
+                  formatTime(codeExpiry.secondsLeft())
                 }}</strong>
               </ng-template>
             </p>
@@ -168,10 +168,14 @@
             <button
               type="button"
               (click)="onResendOtp()"
-              [disabled]="isOtpBlocked() || timer() > 0"
+              [disabled]="isOtpBlocked() || resendWait.secondsLeft() > 0"
               class="rounded font-semibold text-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-light enabled:text-primary enabled:hover:underline disabled:cursor-not-allowed"
             >
-              Resend Code
+              {{
+                resendWait.secondsLeft() > 0
+                  ? 'Resend code in ' + formatTime(resendWait.secondsLeft())
+                  : 'Resend Code'
+              }}
             </button>
             <p
               *ngIf="!isOtpBlocked() && otpResendLeft() < 5"

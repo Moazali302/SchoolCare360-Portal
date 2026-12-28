@@ -86,10 +86,11 @@ export class RefreshInterceptor implements HttpInterceptor {
           map((res) => res.token),
           tap((token) => this.tokenService.saveToken(token)),
           catchError((refreshError: HttpErrorResponse) => {
-            // A failed refresh must not end a still-valid access-token session.
+            // 401: the API refused both the token and its session, so the login is over,
+            // whatever the token's own expiry says. 403 alone can be a mere refusal.
             if (
-              (refreshError.status === 401 || refreshError.status === 403) &&
-              this.tokenService.isTokenExpired()
+              refreshError.status === 401 ||
+              (refreshError.status === 403 && this.tokenService.isTokenExpired())
             ) {
               this.endSession();
             }
