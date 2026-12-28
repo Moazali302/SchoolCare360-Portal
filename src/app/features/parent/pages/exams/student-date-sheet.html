@@ -1,0 +1,89 @@
+<main class="page">
+  <header class="head">
+    <div>
+      <h1>Exams</h1>
+      <p>{{ subtitle() }}</p>
+    </div>
+    <app-exam-tabs />
+  </header>
+
+  @if (sheet.data(); as data) {
+    <div class="columns">
+      <div class="exams">
+        @for (exam of data.exams; track exam.id) {
+          @let total = sameTotal(exam.papers);
+          <section class="card">
+            <div class="card__head">
+              <h2>{{ exam.name }} date sheet</h2>
+              @if (total) {
+                <app-badge tone="info">{{ total }} marks each</app-badge>
+              }
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Date</th>
+                    <th scope="col">Subject</th>
+                    <th scope="col">Starts</th>
+                    @if (!total) {
+                      <th scope="col">Marks</th>
+                    }
+                    <th scope="col">Syllabus</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (paper of exam.papers; track paper.id) {
+                    <tr>
+                      <th scope="row">{{ paper.examDate | date: 'EEE, MMM d' }}</th>
+                      <td>{{ paper.subject }}</td>
+                      <td>{{ paper.startTime }}</td>
+                      @if (!total) {
+                        <td>{{ paper.totalMarks }}</td>
+                      }
+                      <td class="syllabus">{{ paper.instructions || '—' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        } @empty {
+          <section class="card">
+            <p class="text">No exam is planned right now. The next date sheet will show up here.</p>
+          </section>
+        }
+      </div>
+
+      <div class="exams">
+        @if (data.nextPaper; as paper) {
+          <section class="card next">
+            <p>Next exam</p>
+            <h2>{{ paper.subject }}</h2>
+            <p>{{ paper.examDate | date: 'EEEE, MMM d' }}, {{ paper.startTime }}</p>
+            <p class="next__days">
+              @if (paper.daysToGo) {
+                <strong>{{ paper.daysToGo }}</strong>
+                {{ paper.daysToGo === 1 ? 'day' : 'days' }} to go
+              } @else {
+                <strong>Today</strong>
+              }
+            </p>
+          </section>
+        }
+        <section class="card">
+          <h2>On exam day</h2>
+          <ul class="tips">
+            <li>
+              Reach school 15 minutes early<small>Find your seat before the paper starts</small>
+            </li>
+            <li>Bring your student card<small>And your own pens and geometry box</small></li>
+            <li>Leave your phone at home<small>Phones are not allowed in the exam</small></li>
+          </ul>
+        </section>
+      </div>
+    </div>
+  } @else {
+    <app-load-state [source]="sheet" what="your date sheet" />
+  }
+</main>

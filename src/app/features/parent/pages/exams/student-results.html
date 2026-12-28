@@ -1,0 +1,138 @@
+<main class="page">
+  <header class="head no-print">
+    <div>
+      <h1>Exams</h1>
+      <p>{{ subtitle() }}</p>
+    </div>
+    <app-exam-tabs />
+  </header>
+
+  @if (results.data(); as data) {
+    @if (data.result; as result) {
+      <header class="print-head">
+        <h1>{{ data.schoolName }}</h1>
+        <p>{{ result.examName }} result card, {{ result.publishedAt | date: 'MMMM d, y' }}</p>
+        <p>
+          <strong>{{ data.studentName }}</strong>, class {{ data.className ?? '—' }}, roll number
+          {{ data.rollNo }}
+        </p>
+      </header>
+
+      <section class="stats" aria-label="Result summary">
+        <app-stat-tile
+          label="Overall"
+          [value]="result.percent + '%'"
+          [note]="'Class average ' + result.classAverage + '%'"
+        />
+        <app-stat-tile
+          label="Grade"
+          [value]="result.grade.name"
+          [note]="result.grade.from + '% to ' + result.grade.to + '%'"
+        />
+        <app-stat-tile
+          label="Total marks"
+          [value]="result.marks"
+          [note]="'Out of ' + result.totalMarks"
+        />
+        <app-stat-tile
+          label="Class position"
+          [value]="result.position ? ordinal(result.position) : '—'"
+          [note]="
+            result.position
+              ? 'Of ' + result.students + ' students'
+              : 'Shown when every subject is out'
+          "
+        />
+      </section>
+
+      <section class="card">
+        <div class="card__head">
+          <h2>Marks by subject</h2>
+          <div class="actions no-print">
+            @if (data.exams.length > 1) {
+              <select #exam aria-label="Exam" (change)="examId.set(+exam.value)">
+                @for (option of data.exams; track option.id) {
+                  <option [value]="option.id" [selected]="option.id === result.examId">
+                    {{ option.name }}
+                  </option>
+                }
+              </select>
+            }
+            <button type="button" class="btn" (click)="print()">
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M12 4v11m-5-4 5 5 5-5M5 20h14" />
+              </svg>
+              Download result card
+            </button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Subject</th>
+                <th scope="col" class="marks">Marks{{ total() ? ' out of ' + total() : '' }}</th>
+                <th scope="col">Class average</th>
+                <th scope="col">Grade</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (subject of result.subjects; track subject.paperId) {
+                <tr>
+                  <th scope="row">
+                    {{ subject.subject }}
+                    @if (subject.remark) {
+                      <small>{{ subject.remark }}</small>
+                    }
+                  </th>
+                  <td>
+                    <div class="mark">
+                      <strong>
+                        @if (subject.isAbsent) {
+                          Absent
+                        } @else {
+                          {{ subject.marks }}{{ total() ? '' : ' of ' + subject.totalMarks }}
+                        }
+                      </strong>
+                      <span class="bar"><span [style.width.%]="percentOf(subject)"></span></span>
+                    </div>
+                  </td>
+                  <td>{{ subject.classAverage ?? '—' }}</td>
+                  <td>
+                    <app-badge [tone]="gradeTone(subject.grade)">{{ subject.grade }}</app-badge>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (result.pendingPapers) {
+          <p class="text pending">
+            {{ result.pendingPapers }}
+            {{ result.pendingPapers === 1 ? 'subject is' : 'subjects are' }} not out yet.
+          </p>
+        }
+      </section>
+    } @else {
+      <section class="card">
+        <p class="text">No results yet. They show up here when the school publishes them.</p>
+      </section>
+    }
+
+    @if (data.remarks.length) {
+      <section class="card no-print">
+        <h2>What your teachers say</h2>
+        <ul class="remarks">
+          @for (remark of data.remarks; track remark.id) {
+            <li>
+              {{ remark.remark }}
+              <small>{{ remark.teacherName }}, {{ remark.updatedAt | date: 'MMM d' }}</small>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  } @else {
+    <app-load-state [source]="results" what="your results" />
+  }
+</main>

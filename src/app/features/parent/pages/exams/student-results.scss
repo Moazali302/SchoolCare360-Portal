@@ -1,0 +1,105 @@
+@use '../../../../shared/styles/portal-page' as theme;
+
+@include theme.base;
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+
+  select {
+    @include theme.control;
+
+    width: auto;
+  }
+}
+
+.btn {
+  @include theme.button;
+
+  svg {
+    width: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+  }
+}
+
+.table-wrap {
+  @include theme.scroll-table(0);
+
+  small {
+    display: block;
+    color: theme.$ink-soft;
+    font-weight: 400;
+  }
+}
+
+.marks {
+  width: 42%;
+
+  @media screen and (max-width: 640px) {
+    width: auto;
+  }
+}
+.mark {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+
+  strong {
+    min-width: 28px;
+    white-space: nowrap;
+  }
+}
+.bar {
+  height: 8px;
+  flex: 1;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e3e8f4;
+
+  @media screen and (max-width: 640px) {
+    display: none;
+  }
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: theme.$royal;
+  }
+}
+
+.pending {
+  margin-top: 12px;
+}
+.remarks {
+  @include theme.dot-list;
+}
+.print-head {
+  display: none;
+}
+
+@media print {
+  .print-head {
+    display: block;
+
+    h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 700;
+    }
+    p {
+      margin: 2px 0;
+      font-size: 13px;
+    }
+  }
+  .stats {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .bar,
+  .bar span {
+    print-color-adjust: exact;
+  }
+}

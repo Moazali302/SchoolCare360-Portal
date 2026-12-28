@@ -1,0 +1,56 @@
+@use '../../../../shared/styles/portal-page' as theme;
+
+@include theme.base;
+
+.columns > :first-child {
+  flex-grow: 4;
+}
+.columns > :last-child {
+  flex: 1 1 260px;
+}
+
+.exams {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.table-wrap {
+  @include theme.scroll-table(420px);
+}
+.syllabus {
+  white-space: pre-line;
+}
+.tips {
+  @include theme.dot-list;
+
+  margin-top: 6px;
+}
+
+.next {
+  background: theme.$navy;
+  color: #fff;
+
+  h2 {
+    margin: 2px 0;
+    font-size: 24px;
+    letter-spacing: -0.02em;
+  }
+  p {
+    margin: 0;
+    color: #cfd8f3;
+    font-size: 14px;
+  }
+
+  &__days {
+    margin-top: 14px !important;
+
+    strong {
+      margin-right: 6px;
+      color: theme.$gold;
+      font-size: 44px;
+      font-weight: 800;
+      line-height: 1;
+    }
+  }
+}

@@ -1,0 +1,167 @@
+<main class="page">
+  <header class="head">
+    <div>
+      <h1>Fees</h1>
+      <p>Your vouchers and payments</p>
+    </div>
+  </header>
+
+  @if (fees.data(); as data) {
+    @if (data.current; as bill) {
+      @if (banner(); as banner) {
+        <section class="banner" [attr.data-tone]="banner.tone" role="status">
+          <div>
+            <strong>{{ banner.title }}</strong>
+            <p>{{ banner.text }}</p>
+          </div>
+          <app-fee-status [status]="bill.status" />
+        </section>
+      }
+
+      <section class="stats" aria-label="Fee summary">
+        <app-stat-tile
+          label="Total fee"
+          [value]="formatPkr(bill.total)"
+          [note]="monthName(bill.month) + ' voucher'"
+        />
+        <app-stat-tile label="Paid" [value]="formatPkr(bill.paid)" [note]="paidNote(bill)" />
+        <app-stat-tile
+          label="Remaining"
+          [value]="formatPkr(billBalance(bill))"
+          [note]="billBalance(bill) ? 'Still to pay' : 'Nothing left to pay'"
+          [tone]="billBalance(bill) ? 'danger' : 'success'"
+        />
+        <app-stat-tile
+          label="Due date"
+          [value]="(bill.dueDate | date: 'MMM d') ?? '—'"
+          [note]="dueDateNote(bill.dueDate, today)"
+          [tone]="bill.isPastDue && billBalance(bill) ? 'danger' : 'neutral'"
+        />
+      </section>
+
+      <div class="columns">
+        <section class="card bill">
+          <h2>Fee details</h2>
+          <h3>Fee and dues</h3>
+          @for (line of dueLines(bill); track $index) {
+            <div class="line">
+              <div>
+                <div class="title">{{ line.title }}</div>
+                <div class="note">{{ line.note }}</div>
+              </div>
+              <div class="value">{{ formatPkr(line.amount) }}</div>
+            </div>
+          }
+          @if (bill.charges.length) {
+            <h3>Extra charges added by the school</h3>
+            @for (line of chargeLines(bill); track $index) {
+              <div class="line">
+                <div>
+                  <div class="title">
+                    {{ line.title }}
+                    @if (line.kind; as kind) {
+                      <span class="kind" [attr.data-kind]="kind">{{ kindLabels[kind] }}</span>
+                    }
+                  </div>
+                  <div class="note">{{ line.note }}</div>
+                </div>
+                <div class="value">{{ formatPkr(line.amount) }}</div>
+              </div>
+            }
+          }
+          <div class="total">
+            <span>Total</span><span>{{ formatPkr(bill.total) }}</span>
+          </div>
+          <div class="sum">
+            <span>Paid</span><span>{{ formatPkr(bill.paid) }}</span>
+          </div>
+          <div class="sum">
+            <span>Remaining</span><strong>{{ formatPkr(billBalance(bill)) }}</strong>
+          </div>
+        </section>
+
+        <section class="card voucher">
+          <h2>{{ monthName(bill.month) }} voucher</h2>
+          <dl>
+            <div>
+              <dt>Voucher number</dt>
+              <dd>{{ bill.voucherNo }}</dd>
+            </div>
+            <div>
+              <dt>Total</dt>
+              <dd>{{ formatPkr(bill.total) }}</dd>
+            </div>
+            <div>
+              <dt>Due date</dt>
+              <dd>{{ bill.dueDate | date: 'MMM d, y' }}</dd>
+            </div>
+          </dl>
+          <a
+            class="btn btn--gold"
+            routerLink="/parent/fees/voucher"
+            [queryParams]="{ bill: bill.id, print: 1 }"
+            >Download voucher</a
+          >
+          <a class="btn" routerLink="/parent/fees/voucher" [queryParams]="{ bill: bill.id }"
+            >View voucher</a
+          >
+        </section>
+      </div>
+    } @else {
+      <section class="card">
+        <p class="text">You have no fee voucher yet. It shows up here when the school sends it.</p>
+      </section>
+    }
+
+    @if (data.previous.length) {
+      <section class="card">
+        <div class="card__head"><h2>Previous fees</h2></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Month</th>
+                <th scope="col">Voucher</th>
+                <th scope="col" class="amount">Total</th>
+                <th scope="col" class="amount">Paid</th>
+                <th scope="col" class="amount">Remaining</th>
+                <th scope="col">Status</th>
+                <th scope="col">Voucher copy</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (bill of data.previous; track bill.id) {
+                <tr>
+                  <th scope="row">{{ bill.month + '-01' | date: 'MMMM y' }}</th>
+                  <td>{{ bill.voucherNo }}</td>
+                  <td class="amount">{{ formatAmount(bill.total) }}</td>
+                  <td class="amount">{{ formatAmount(bill.paid) }}</td>
+                  <td class="amount">{{ formatAmount(billBalance(bill)) }}</td>
+                  <td><app-fee-status [status]="bill.status" /></td>
+                  <td class="copy">
+                    <a
+                      class="link"
+                      routerLink="/parent/fees/voucher"
+                      [queryParams]="{ bill: bill.id }"
+                      [attr.aria-label]="'View ' + monthName(bill.month) + ' voucher'"
+                      >View</a
+                    >
+                    <a
+                      class="link"
+                      routerLink="/parent/fees/voucher"
+                      [queryParams]="{ bill: bill.id, print: 1 }"
+                      [attr.aria-label]="'Download ' + monthName(bill.month) + ' voucher'"
+                      >Download</a
+                    >
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+  } @else {
+    <app-load-state [source]="fees" what="your fees" />
+  }
+</main>

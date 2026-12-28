@@ -1,0 +1,17 @@
+@use '../../../../shared/styles/portal-page' as theme;
+
+:host {
+  @include theme.card;
+}
+form {
+  @include theme.form;
+}
+h2 + * {
+  margin-top: 14px;
+}
+.done {
+  @include theme.done;
+}
+.btn {
+  @include theme.button;
+}

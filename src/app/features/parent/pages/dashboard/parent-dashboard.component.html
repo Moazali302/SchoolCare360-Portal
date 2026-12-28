@@ -1,0 +1,98 @@
+<main class="page">
+  <header class="head">
+    <div>
+      <h1>Dashboard</h1>
+      @if (firstName()) {
+        <p>Welcome back, {{ firstName() }}.</p>
+      }
+    </div>
+  </header>
+
+  @if (dashboard.data(); as data) {
+    <section class="stats" aria-label="Your summary">
+      @let attendance = attendanceStat(data.attendance);
+      <app-stat-tile
+        label="Attendance"
+        [value]="attendance.value"
+        [note]="attendance.note"
+        [tone]="attendance.tone"
+      />
+      <app-stat-tile
+        label="Fee Due"
+        [value]="formatPkr(data.fee.amount)"
+        [note]="feeNote()"
+        [tone]="data.fee.isOverdue ? 'danger' : 'neutral'"
+      />
+      <app-stat-tile
+        label="Next Exam"
+        [value]="(data.nextPaper?.examDate | date: 'MMM d') ?? '—'"
+        [note]="data.nextPaper?.subject ?? 'No exam planned'"
+        [tone]="data.nextPaper ? 'success' : 'neutral'"
+      />
+      <app-stat-tile
+        label="Last Result"
+        [value]="data.lastResult?.grade ?? '—'"
+        [note]="data.lastResult ? data.lastResult.percent + '%' : 'No results yet'"
+        [tone]="data.lastResult ? 'success' : 'neutral'"
+      />
+    </section>
+
+    <div class="columns">
+      <section class="card">
+        <div class="card__head">
+          <h2>Today Timetable</h2>
+          <a class="link" routerLink="/parent/schedule">Full schedule</a>
+        </div>
+        @if (data.periods.length) {
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Time</th>
+                  <th scope="col">Subject</th>
+                  <th scope="col">Teacher</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (period of data.periods; track period.startTime) {
+                  <tr>
+                    <th scope="row">{{ period.startTime }} – {{ period.endTime }}</th>
+                    <td>{{ period.subject }}</td>
+                    <td>{{ period.teacherName ?? '—' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="text">No classes today.</p>
+        }
+      </section>
+
+      <section class="card">
+        <div class="card__head">
+          <h2>Announcements</h2>
+          <a class="link" routerLink="/parent/announcements">See all</a>
+        </div>
+        @if (data.announcements.length) {
+          <ul class="announcements">
+            @for (announcement of data.announcements; track announcement.id) {
+              <li>
+                {{ announcement.title }}
+                <small>{{
+                  isToday(announcement.publishedAt)
+                    ? 'Today'
+                    : (announcement.publishedAt | date: 'MMM d')
+                }}</small>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="text">No announcements yet.</p>
+        }
+      </section>
+    </div>
+  } @else {
+    <app-load-state [source]="dashboard" what="your dashboard" />
+  }
+</main>

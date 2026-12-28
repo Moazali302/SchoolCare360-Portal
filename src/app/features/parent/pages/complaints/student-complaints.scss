@@ -1,0 +1,53 @@
+@use '../../../../shared/styles/portal-page' as theme;
+
+@include theme.base;
+
+.link {
+  @include theme.link;
+
+  min-width: 0;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+app-load-state {
+  padding: 0;
+  box-shadow: none;
+}
+
+app-segmented-control {
+  flex: 0 1 360px;
+}
+
+.list {
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+
+  li {
+    padding: 16px 0;
+    border-top: 1px solid theme.$line;
+  }
+
+  &__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  p {
+    display: -webkit-box;
+    overflow: hidden;
+    margin: 4px 0;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    color: theme.$ink-soft;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+  small {
+    color: theme.$ink-soft;
+    font-size: 12px;
+  }
+}
