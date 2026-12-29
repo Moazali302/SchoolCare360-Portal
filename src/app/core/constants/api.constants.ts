@@ -231,6 +231,9 @@ export const API = {
       `/demo-requests/UpdateDemoRequestStatus/${encodeURIComponent(id)}`,
     CONTACT_MESSAGES: '/contact-messages/GetAllContactMessages',
     CONTACT_MESSAGE_STATUS: (id: number) =>
-      `/contact-messages/UpdateContactMessageStatus/${id}`
+      `/contact-messages/UpdateContactMessageStatus/${id}`,
+    WEBSITE_REVIEWS: '/website-reviews/GetAllWebsiteReviews',
+    WEBSITE_REVIEW_STATUS: (id: number) => `/website-reviews/UpdateWebsiteReviewStatus/${id}`,
+    DELETE_WEBSITE_REVIEW: (id: number) => `/website-reviews/DeleteWebsiteReview/${id}`,
   }
 };

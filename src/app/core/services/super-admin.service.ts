@@ -6,6 +6,7 @@ import { ApiResponse } from '../models/api-response.model';
 import { SchoolPlan, SchoolStatus } from '../models/school.model';
 import { DemoRequest,DemoRequestStatus } from '../models/demo-request.model';
 import { ContactMessage, ContactMessageStatus } from '../models/contact-message.model';
+import { WebsiteReview, WebsiteReviewStatus } from '../models/website-review.model';
 import { schoolRouteSlug } from '../utils/school-route.util';
 
 export type CreateSchoolStatus = SchoolStatus;
@@ -195,6 +196,21 @@ export class SuperAdminService {
     status: ContactMessageStatus,
   ): Observable<ApiResponse<ContactMessage>> {
     return this.api.patch<ContactMessage>(API.SUPER_ADMIN.CONTACT_MESSAGE_STATUS(id), { status });
+  }
+
+  getWebsiteReviews(): Observable<ApiResponse<WebsiteReview[]>> {
+    return this.api.get<WebsiteReview[]>(API.SUPER_ADMIN.WEBSITE_REVIEWS);
+  }
+
+  updateWebsiteReviewStatus(
+    id: number,
+    status: WebsiteReviewStatus,
+  ): Observable<ApiResponse<WebsiteReview>> {
+    return this.api.patch<WebsiteReview>(API.SUPER_ADMIN.WEBSITE_REVIEW_STATUS(id), { status });
+  }
+
+  deleteWebsiteReview(id: number): Observable<ApiResponse<{ id: number }>> {
+    return this.api.delete<{ id: number }>(API.SUPER_ADMIN.DELETE_WEBSITE_REVIEW(id));
   }
 
   getSchoolDetail(id: number): Observable<ApiResponse<SchoolDetail>> {

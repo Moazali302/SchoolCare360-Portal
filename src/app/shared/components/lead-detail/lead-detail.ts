@@ -4,13 +4,15 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { initials } from '@app/features/teacher/pages/attendance/teacher-attendance.utils';
 import { LEAD_STATUS_COLORS } from './lead-status';
 
-/** What a demo request and a contact message have in common. */
+/** What demo requests, contact messages and reviews have in common. */
 export interface WebsiteLead<S extends string = string> {
   full_name: string;
   school_name: string | null;
   email: string;
   phone: string;
   message?: string | null;
+  /** Reviews only: 1 to 5 stars. */
+  rating?: number;
   status: S;
   created_at: string;
 }

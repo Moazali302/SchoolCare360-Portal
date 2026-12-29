@@ -25,7 +25,11 @@ describe('SidebarComponent', () => {
         [...element.querySelectorAll('.sidebar__sublist a')].map((link) => link.getAttribute('href')),
     };
   };
-  const pages = ['/super-admin/demo-requests', '/super-admin/contact-messages'];
+  const pages = [
+    '/super-admin/demo-requests',
+    '/super-admin/contact-messages',
+    '/super-admin/reviews',
+  ];
 
   it('shows the website pages when the Website menu is clicked', () => {
     const { fixture, group, children } = render('/super-admin/dashboard');

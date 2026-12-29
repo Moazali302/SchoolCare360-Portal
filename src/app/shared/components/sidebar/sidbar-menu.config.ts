@@ -23,6 +23,7 @@ export const SIDEBAR_MENUS: Record<Role, SidebarConfig> = {
         children: [
           { label: 'Request Demo', icon: '/svg/demo.svg', route: 'demo-requests' },
           { label: 'Contact Us', icon: '/svg/mail.svg', route: 'contact-messages' },
+          { label: 'Reviews', icon: '/svg/star.svg', route: 'reviews' },
         ],
       },
       { label: 'Setting', icon: '/svg/setting.svg', route: 'settings' },

@@ -61,9 +61,18 @@
           <dt>Received</dt>
           <dd>{{ lead().created_at | date: 'MMM d, y, h:mm a' }}</dd>
         </div>
+        @if (lead().rating; as rating) {
+          <div class="lead__field">
+            <span class="lead__icon"
+              ><span class="th-icon" style="--icon-url: url(/svg/star.svg)"></span
+            ></span>
+            <dt>Rating</dt>
+            <dd>{{ rating }} out of 5</dd>
+          </div>
+        }
       </dl>
 
-      <h3 class="lead__message-title">Message</h3>
+      <h3 class="lead__message-title">{{ lead().rating ? 'Review' : 'Message' }}</h3>
       <!-- Bound, because the paragraph keeps every space and line break it is given. -->
       <p
         class="lead__message"

@@ -1,0 +1,50 @@
+<main class="contact-messages">
+  <header class="contact-messages__header">
+    <div>
+      <h1 class="contact-messages__title">Reviews</h1>
+      <p class="contact-messages__subtitle">
+        Reviews sent from the website. The website shows the latest six you approve.
+      </p>
+    </div>
+  </header>
+
+  <section class="contact-messages__stats">
+    @for (card of statCards(); track card.label) {
+      <app-stat-card [data]="card" />
+    }
+  </section>
+
+  <section class="contact-messages__grid-card">
+    <app-ag-grid-table
+      [rowData]="reviews()"
+      [columnDefs]="columnDefs"
+      [dashboard]="false"
+      tabId="website-reviews"
+    />
+  </section>
+</main>
+
+@if (selected(); as review) {
+  <app-lead-detail
+    heading="Website review"
+    [lead]="review"
+    [statuses]="statuses"
+    (closed)="selected.set(null)"
+    (statusSelected)="updateStatus(review, $event)"
+  />
+}
+
+@if (reviewToDelete(); as review) {
+  <app-confirm-dialog
+    heading="Delete this review?"
+    confirmLabel="Yes, delete"
+    busyLabel="Deleting…"
+    [isDanger]="true"
+    [isBusy]="isDeleting()"
+    (confirmed)="deleteReview(review)"
+    (cancelled)="reviewToDelete.set(null)"
+  >
+    The review from <strong>{{ review.full_name }}</strong> will be removed from this list and from
+    the website. This cannot be undone.
+  </app-confirm-dialog>
+}
