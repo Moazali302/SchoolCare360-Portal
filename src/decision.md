@@ -1,6 +1,6 @@
-# Taleem Hub — Project Decisions & Architecture Reference
+# SchoolCare360 — Project Decisions & Architecture Reference
 
-This file is the single source of truth for how Taleem Hub is built. Any AI
+This file is the single source of truth for how SchoolCare360 is built. Any AI
 assistant (or developer) working on this codebase must read this file
 **before making changes**, and must not contradict it without an explicit,
 separate instruction from the project owner.
@@ -9,7 +9,7 @@ separate instruction from the project owner.
 
 ## 1. What This Project Is
 
-Taleem Hub is a **multi-tenant School Management SaaS** platform for
+SchoolCare360 is a **multi-tenant School Management SaaS** platform for
 Pakistani schools, with four role-based portals sharing one codebase and one
 database:
 
@@ -117,7 +117,7 @@ NestJS, PostgreSQL, TypeORM.
 ## 3. Design System — Apply to Every New Screen
 
 - **Layout:** white, full-height sidebar (not dark) with the existing
-  Taleem Hub teal graduation-cap logo — do not redesign the logo, use the
+  SchoolCare360 cap-and-heart logo — do not redesign the logo, use the
   existing asset. Light content area, background `#F6F7FB`.
 - **Cards:** white, 14–16px corner radius, no heavy borders, no drop
   shadows. Generous padding.

@@ -1,5 +1,5 @@
 export const APP_CONSTANTS = {
-  APP_NAME: 'Taleem Hub',
+  APP_NAME: 'SchoolCare360',
   STORAGE_KEYS: {
     TOKEN: 'token',
     USER: 'user',

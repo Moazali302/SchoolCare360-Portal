@@ -16,7 +16,6 @@ import { ScheduleViewComponent } from './schedules/schedule-view/schedule-view';
 import { ExamListingComponent } from './exams/exam-listing/exam-listing';
 import { ExamFormComponent } from './exams/exam-form/exam-form';
 import { PaperMarksComponent } from '../exams/paper-marks/paper-marks';
-import { StudentPerformanceComponent } from '../students/student-performance/student-performance';
 
 export const adminRoutes: Routes = [
   { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
@@ -30,7 +29,10 @@ export const adminRoutes: Routes = [
   { path: 'students/add', component: StudentCreatePageComponent },
   { path: 'students/records', component: StudentRecordsComponent },
   { path: 'students/:studentId/edit', component: StudentCreatePageComponent },
-  { path: 'students/:studentId', component: StudentPerformanceComponent, data: { viewer: 'admin' } },
+  {
+    path: 'students/:studentId',
+    loadComponent: () => import('./student-detail/student-detail').then((m) => m.StudentDetailComponent),
+  },
   { path: 'students', component: StudentListingComponent },
   {
     path: 'fees/charge',

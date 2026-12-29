@@ -149,30 +149,6 @@ $page: #f3f5fa;
     select { cursor: pointer; }
   }
 
-  &__password-field {
-    position: relative;
-    display: flex;
-    min-width: 0;
-
-    input { padding-right: 77px; }
-
-    button {
-      position: absolute;
-      top: 0;
-      right: 7px;
-      height: 36px;
-      border: 0;
-      background: transparent;
-      color: $navy;
-      font: 650 10px 'Inter', sans-serif;
-      cursor: pointer;
-
-      &:hover:not(:disabled) { color: #3156a0; text-decoration: underline; }
-      &:focus-visible { outline: 2px solid #7890c2; outline-offset: -3px; border-radius: 5px; }
-      &:disabled { opacity: 0.6; cursor: not-allowed; }
-    }
-  }
-
   &__hint {
     color: $muted;
     font-size: 9px;
