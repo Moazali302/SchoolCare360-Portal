@@ -15,14 +15,10 @@
 
     <!-- Logo (shared by both layouts) -->
     <div class="relative z-10 flex items-center justify-center gap-3 lg:justify-start">
-      <span
-        class="grid size-11 shrink-0 place-items-center rounded-xl bg-primary text-accent lg:size-10 lg:bg-white/10 lg:ring-1 lg:ring-white/15"
-      >
-        <span class="material-symbols-outlined icon-lg" aria-hidden="true">school</span>
-      </span>
+      <app-logo-mark class="size-11 text-primary lg:size-10 lg:text-white" />
       <div class="min-w-0 leading-none">
         <p class="font-display text-xl font-bold text-primary lg:text-white">
-          Taleem<span class="text-accent">Hub</span>
+          School<span class="text-accent">Care</span>360
         </p>
         <p class="mt-1 text-[10px] font-medium uppercase tracking-[0.18em] text-subtle">
           Institutional Platform
@@ -72,7 +68,7 @@
     </div>
 
     <p class="relative z-10 hidden text-[13px] text-white/40 lg:block">
-      © {{ currentYear }} TaleemHub. All rights reserved.
+      © {{ currentYear }} SchoolCare360. All rights reserved.
     </p>
   </aside>
 
@@ -201,7 +197,7 @@
     <footer
       class="px-4 pb-[max(var(--gap-md),env(safe-area-inset-bottom))] text-center text-xs text-subtle lg:hidden"
     >
-      © {{ currentYear }} TaleemHub. All rights reserved.
+      © {{ currentYear }} SchoolCare360. All rights reserved.
     </footer>
   </div>
 </div>

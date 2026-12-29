@@ -42,21 +42,11 @@
   text-align: center;
 }
 
-.logo-icon {
-  width: 52px;
-  height: 52px;
-  background: #e8effc;
-  border: 1.5px solid #c3d3f7;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.brand-mark {
+  width: 56px;
+  height: 56px;
+  color: #13235f;
   margin-bottom: 16px;
-}
-
-.logo-icon .material-symbols-outlined {
-  font-size: 26px;
-  color: #1a56db;
 }
 
 .brand-label {

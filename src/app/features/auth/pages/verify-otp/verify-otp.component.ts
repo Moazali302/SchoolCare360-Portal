@@ -6,11 +6,12 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService, OtpTiming } from '@core/auth/auth.service';
 import { ToastrService } from 'ngx-toastr';
 import { createCountdown, formatCountdown } from '@app/shared/utlis/countdown.util';
+import { LogoMarkComponent } from '@app/shared/components/logo-mark/logo-mark';
 
 @Component({
   selector: 'app-verify-otp',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, LogoMarkComponent],
   templateUrl: './verify-otp.component.html',
   styleUrl: './verify-otp.component.scss',
 })
