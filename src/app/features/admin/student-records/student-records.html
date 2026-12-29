@@ -10,13 +10,14 @@
       [disabled]="!total() || isLoading() || isExporting()"
       (click)="exportCsv()"
     >
+      <span class="th-icon" style="--icon-url: url(/svg/download.svg)" aria-hidden="true"></span>
       {{ isExporting() ? 'Exporting…' : 'Export Records' }}
     </button>
   </header>
 
   <nav class="tabs" aria-label="Student sections">
     <a routerLink="/admin/students">Students</a>
-    <a routerLink="/admin/students/records" class="is-active" aria-current="page">Records</a>
+    <a routerLink="/admin/students/records" aria-current="page">Records</a>
   </nav>
 
   <section class="stats" aria-label="Summary of active students">

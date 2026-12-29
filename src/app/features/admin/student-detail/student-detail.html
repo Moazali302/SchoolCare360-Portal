@@ -1,0 +1,218 @@
+<main class="student-detail">
+  <div class="student-detail__content">
+    <a class="student-detail__back" routerLink="/admin/students">← Back to Students</a>
+
+    @if (view(); as student) {
+      @let performance = this.performance();
+      <header class="hero">
+        <div class="hero__top">
+          <span class="hero__avatar" aria-hidden="true">{{ student.initials }}</span>
+          <div class="hero__identity">
+            <h1>{{ student.name }}</h1>
+            <p class="hero__badges">
+              <span class="badge" [class]="'badge--' + student.status.tone">{{ student.status.label }}</span>
+            </p>
+            <p class="hero__contact">{{ student.contact }}</p>
+          </div>
+          <div class="hero__actions">
+            <a
+              class="hero__edit"
+              [routerLink]="['/admin/students', studentId, 'edit']"
+              [queryParams]="{ from: 'detail' }"
+              >Edit Student</a
+            >
+          </div>
+        </div>
+        <dl class="hero__facts">
+          @for (fact of student.facts; track fact.label) {
+            <div>
+              <dt>{{ fact.label }}</dt>
+              <dd>{{ fact.value || '—' }}</dd>
+            </div>
+          }
+        </dl>
+      </header>
+
+      <div class="student-detail__columns">
+        <div class="student-detail__column">
+          @for (section of student.sections; track section.title) {
+            <section class="card">
+              <header class="card__header">
+                <span class="card__icon" aria-hidden="true">
+                  <span class="th-icon" [style.--icon-url]="'url(/svg/' + section.icon + '.svg)'"></span>
+                </span>
+                <div>
+                  <h2>{{ section.title }}</h2>
+                  <p>{{ section.subtitle }}</p>
+                </div>
+              </header>
+              <dl class="card__fields">
+                @for (field of section.fields; track field.label) {
+                  <div [class.card__field--wide]="field.isWide">
+                    <dt>{{ field.label }}</dt>
+                    <dd>
+                      @if (field.tone) {
+                        <span class="badge" [class]="'badge--' + field.tone">{{ field.value }}</span>
+                        @if (field.hint) { <small>{{ field.hint }}</small> }
+                      } @else {
+                        {{ field.value || 'Not provided' }}
+                      }
+                    </dd>
+                  </div>
+                }
+              </dl>
+            </section>
+          }
+        </div>
+
+        <div class="student-detail__column">
+          <section class="card">
+            <h2>Attendance</h2>
+            @if (performance.state === 'ready') {
+              @let data = performance.data;
+              <p class="attendance__today">
+                <strong>Overall</strong>
+                <span class="student-detail__percent">
+                  {{ data.attendancePercent === null ? 'Not marked yet' : data.attendancePercent + '%' }}
+                </span>
+              </p>
+              <dl class="attendance__month">
+                <div><dt>Present</dt><dd>{{ data.present }}</dd></div>
+                <div><dt>Absent</dt><dd>{{ data.absent }}</dd></div>
+                <div><dt>Leaves</dt><dd>{{ data.leave }}</dd></div>
+              </dl>
+              <p class="attendance__note">In the current class. Leaves do not lower the percentage.</p>
+            } @else {
+              <ng-container [ngTemplateOutlet]="performanceState" />
+            }
+          </section>
+
+          <section class="card">
+            <h2>Performance</h2>
+            @if (performance.state === 'ready') {
+              @let data = performance.data;
+              <p class="attendance__today">
+                <strong>Average marks</strong>
+                <span class="student-detail__percent">
+                  {{ data.marksPercent === null ? '—' : data.marksPercent + '%' }}
+                </span>
+                <span class="badge" [class]="'badge--' + performanceTones[data.status]">
+                  {{ performanceLabels[data.status] }}
+                </span>
+              </p>
+            } @else {
+              <ng-container [ngTemplateOutlet]="performanceState" />
+            }
+          </section>
+
+          <section class="card">
+            <header class="card__title-row">
+              <h2>Fee bills</h2>
+              @if (bills()[0]; as bill) { <a [routerLink]="['/admin/fees', bill.id]">View fee account</a> }
+            </header>
+            @switch (fees().state) {
+              @case ('ready') {
+                <ul class="rows">
+                  @for (bill of bills(); track bill.id) {
+                    <li>
+                      <div>
+                        <a [routerLink]="['/admin/fees', bill.id]">{{ bill.month }}</a>
+                        <small>{{ bill.total }}{{ bill.note && ' · ' + bill.note }}</small>
+                      </div>
+                      <span class="badge" [class]="'badge--' + bill.tone">{{ bill.label }}</span>
+                    </li>
+                  } @empty {
+                    <li class="rows__empty">No bill for this month.</li>
+                  }
+                </ul>
+              }
+              @case ('error') {
+                <p class="student-detail__part" role="alert">
+                  Unable to load the fees. <button type="button" (click)="loadFees()">Try again</button>
+                </p>
+              }
+              @default { <p class="student-detail__part" role="status">Loading…</p> }
+            }
+          </section>
+
+          <section class="card">
+            <h2>Teacher remarks</h2>
+            @if (performance.state === 'ready') {
+              <ul class="rows">
+                @for (item of performance.data.remarks; track item.id) {
+                  <li>
+                    <div>
+                      <p>{{ item.remark }}</p>
+                      <small>{{ item.teacherName }} · {{ item.updatedAt | date: 'd MMM y' }}</small>
+                    </div>
+                  </li>
+                } @empty {
+                  <li class="rows__empty">No remarks yet.</li>
+                }
+              </ul>
+            } @else {
+              <ng-container [ngTemplateOutlet]="performanceState" />
+            }
+          </section>
+        </div>
+      </div>
+
+      <section class="card results" aria-labelledby="results-title">
+        <h2 id="results-title">Exam results</h2>
+        @if (performance.state !== 'ready') {
+          <ng-container [ngTemplateOutlet]="performanceState" />
+        } @else if (performance.data.results.length) {
+          <div class="results__scroll" tabindex="0" role="region" aria-labelledby="results-title">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Exam</th>
+                  <th scope="col">Subject</th>
+                  <th scope="col">Date</th>
+                  <th scope="col">Marks</th>
+                  <th scope="col">Result</th>
+                  <th scope="col">Remark</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (result of performance.data.results; track result.paperId) {
+                  @let outcome = resultOf(result);
+                  <tr>
+                    <td><strong>{{ result.examName }}</strong></td>
+                    <td>{{ result.subject }}</td>
+                    <td class="results__fixed">{{ result.examDate | date: 'd MMM y' }}</td>
+                    <td class="results__fixed">{{ result.marks ?? '—' }} / {{ result.totalMarks }}</td>
+                    <td><span class="badge" [class]="'badge--' + outcome.tone">{{ outcome.label }}</span></td>
+                    <td>{{ result.remark || '—' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="student-detail__part">No exam results yet.</p>
+        }
+      </section>
+    } @else if (errorMessage()) {
+      <div class="student-detail__state" role="alert">
+        <p>{{ errorMessage() }}</p>
+        <button type="button" (click)="loadStudent()">Try again</button>
+      </div>
+    } @else {
+      <div class="student-detail__state" role="status">
+        <span class="student-detail__spinner" aria-hidden="true"></span>
+        <p>Loading student…</p>
+      </div>
+    }
+  </div>
+</main>
+
+<ng-template #performanceState>
+  @if (performance().state === 'error') {
+    <p class="student-detail__part" role="alert">
+      Unable to load this. <button type="button" (click)="loadPerformance()">Try again</button>
+    </p>
+  } @else {
+    <p class="student-detail__part" role="status">Loading…</p>
+  }
+</ng-template>
