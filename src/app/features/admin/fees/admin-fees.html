@@ -5,7 +5,7 @@
       <p>
         {{ monthLabel() }}
         @if (summary()?.dueDate; as dueDate) {
-          , due {{ dueDate | date: 'MMMM d' }}
+          · Due {{ dueDate | date: 'MMMM d' }}
         }
       </p>
     </div>
@@ -84,7 +84,10 @@
             [attr.aria-pressed]="filter.value === statusFilter()"
             (click)="changeStatus(filter.value)"
           >
-            {{ filter.label }} {{ filter.count }}
+            {{ filter.label }}
+            @if (filter.count !== undefined) {
+              <span class="count">{{ filter.count }}</span>
+            }
           </button>
         }
       </div>
@@ -94,6 +97,7 @@
         [disabled]="isExporting() || !total()"
         (click)="exportFees()"
       >
+        <span class="th-icon" style="--icon-url: url(/svg/download.svg)" aria-hidden="true"></span>
         {{ isExporting() ? 'Exporting…' : 'Export' }}
       </button>
     </div>

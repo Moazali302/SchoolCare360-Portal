@@ -1,0 +1,147 @@
+// The portal theme with the look of the other admin screens: Inter for text and amounts,
+// Plus Jakarta Sans for headings. The student portal shares the portal theme, so it stays as it is.
+@use '../admin-theme' as admin;
+@use '../../../shared/styles/portal-theme' as portal;
+@forward '../../../shared/styles/portal-theme' hide page, head, card, button, control, field, table,
+  bill-line, done;
+
+$brand: admin.$brand;
+
+/// For the few big amounts that lead a card.
+@mixin figure {
+  font-family: admin.$heading-font;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+@mixin page {
+  @include portal.page;
+
+  & {
+    gap: 20px;
+    font-family: admin.$body-font;
+  }
+}
+
+@mixin head {
+  @include portal.head;
+
+  .head {
+    h1 {
+      @include admin.title;
+    }
+    p {
+      margin-top: 4px;
+      font-size: 15px;
+    }
+  }
+}
+
+@mixin card {
+  @include portal.card;
+  @include admin.card;
+
+  h2 {
+    @include admin.card-title;
+  }
+}
+
+@mixin button {
+  @include portal.button;
+
+  & {
+    border-color: admin.$control-border;
+    border-radius: 10px;
+    color: admin.$navy;
+    font-weight: 600;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+  }
+  &:hover:not(:disabled) {
+    border-color: admin.$control-border-hover;
+  }
+
+  &--primary {
+    @include admin.button-primary;
+  }
+  &--gold {
+    border-color: portal.$gold;
+    color: portal.$navy-deep;
+    &:hover:not(:disabled) {
+      border-color: portal.$gold;
+    }
+    &:disabled {
+      border-color: #dfe4f1;
+    }
+  }
+  &--sm {
+    min-height: 38px;
+    padding: 0 14px;
+    border-radius: 9px;
+  }
+}
+
+@mixin control {
+  @include portal.control;
+
+  & {
+    border-color: admin.$control-border;
+    border-radius: 11px;
+  }
+  &::placeholder {
+    color: admin.$placeholder;
+  }
+  &:hover:not(:disabled) {
+    border-color: admin.$control-border-hover;
+  }
+  &:focus {
+    @include admin.control-focus;
+  }
+}
+
+@mixin field {
+  @include portal.field;
+
+  & {
+    gap: 7px;
+  }
+  input,
+  select,
+  textarea {
+    @include control;
+  }
+  select,
+  select:disabled {
+    @include admin.select-arrow;
+  }
+}
+
+@mixin table {
+  @include portal.table;
+
+  thead th {
+    background: #edf0f8;
+    color: admin.$muted;
+    font-weight: 600;
+  }
+  // Stronger than the weight of the cells, which a class alone does not beat.
+  .is-strong {
+    font-weight: 600;
+  }
+}
+
+@mixin bill-line {
+  @include portal.bill-line;
+
+  .value {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@mixin done {
+  @include portal.done;
+
+  strong {
+    font-weight: 600;
+  }
+}

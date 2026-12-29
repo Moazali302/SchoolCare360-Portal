@@ -1,4 +1,4 @@
-@use '../../../../shared/styles/portal-theme' as theme;
+@use '../fees-theme' as theme;
 
 .account {
   @include theme.page;
@@ -54,7 +54,7 @@
     margin: 18px 0 8px;
     color: theme.$ink-soft;
     font-size: 13px;
-    font-weight: 700;
+    font-weight: 600;
   }
 }
 
@@ -85,12 +85,18 @@
   padding: 16px 0;
   border-top: 2px solid theme.$ink;
   font-size: 18px;
-  font-weight: 700;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .sum {
   padding-bottom: 12px;
   font-size: 14px;
+  font-variant-numeric: tabular-nums;
+
+  strong {
+    font-weight: 600;
+  }
 }
 
 .done {
