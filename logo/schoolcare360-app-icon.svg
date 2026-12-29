@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><title>SchoolCare360</title><rect width="512" height="512" rx="112" fill="#12355B"/><g transform="translate(46 46) scale(.82)">
+<circle cx="256" cy="256" r="210" fill="none" stroke="#FFFFFF" stroke-width="34" stroke-linecap="round" stroke-dasharray="270 59.867" transform="rotate(-126.85 256 256)"/>
+<path d="M256 120 386 178 256 236 126 178Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="10" stroke-linejoin="round"/>
+<path d="M256 390C200 347 158 312 158 270 158 243 179 226 205 226 230 226 248 241 256 262 264 241 282 226 307 226 333 226 354 243 354 270 354 312 312 347 256 390Z" fill="#2CC7B1"/>
+<path d="M386 178V250" stroke="#F5A524" stroke-width="11" stroke-linecap="round"/><circle cx="386" cy="264" r="15" fill="#F5A524"/>
+</g></svg>
