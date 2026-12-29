@@ -59,6 +59,8 @@ export interface StudentListQuery {
 
 export interface StudentDetail {
   id: string;
+  /** The school's own unique code of the student. */
+  student_id: string;
   name: string;
   /** Empty when the student has no login account. */
   email: string;

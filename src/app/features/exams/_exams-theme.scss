@@ -1,4 +1,6 @@
 // Shared look of the exam screens in both portals.
+@use '../../shared/styles/portal-theme' as portal;
+
 $navy: #101e5a;
 $navy-dark: #0b1547;
 $muted: #6b7280;
@@ -81,11 +83,15 @@ $danger: #a62b1f;
     cursor: not-allowed;
   }
 
+  @include portal.control-focus;
+
   &[aria-invalid='true'] {
     border-color: #d9574a;
-  }
 
-  @include focus-ring;
+    &:focus {
+      box-shadow: 0 0 0 3px rgb(217 87 74 / 16%);
+    }
+  }
 }
 
 @mixin textarea {

@@ -13,12 +13,18 @@
         @for (row of rows(); track row.key) {
           @if (row.kind === 'break') {
             <tr class="timetable__break">
-              <th scope="row">{{ row.startTime }} – {{ row.endTime }}</th>
+              <th scope="row">
+                {{ timeRange(row.startTime, row.endTime) }}
+                <span class="timetable__duration">{{ duration(row.startTime, row.endTime) }}</span>
+              </th>
               <td [attr.colspan]="columns().length">Break</td>
             </tr>
           } @else {
             <tr>
-              <th scope="row">{{ row.startTime }} – {{ row.endTime }}</th>
+              <th scope="row">
+                {{ timeRange(row.startTime, row.endTime) }}
+                <span class="timetable__duration">{{ duration(row.startTime, row.endTime) }}</span>
+              </th>
               @for (day of columns(); track day) {
                 <td>
                   @if (row.cells[day]; as entry) {
@@ -28,6 +34,8 @@
                         <span>{{ entry.teacherName }}</span>
                       }
                     </div>
+                  } @else {
+                    <span class="timetable__free">—</span>
                   }
                 </td>
               }

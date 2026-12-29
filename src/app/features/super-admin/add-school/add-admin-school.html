@@ -223,36 +223,20 @@
           />
           <div class="field">
             <label for="owner_password">Password <b>*</b></label>
-            <div class="password">
+            <app-password-field>
               <input
                 id="owner_password"
                 formControlName="owner_password"
                 autocomplete="new-password"
                 placeholder="Enter secure password"
                 aria-describedby="owner_password_hint"
-                [type]="showPassword() ? 'text' : 'password'"
+                type="password"
                 [attr.aria-invalid]="isInvalid('owner_password')"
               />
-              <button
-                type="button"
-                [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
-                (click)="showPassword.set(!showPassword())"
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z" />
-                  <circle cx="12" cy="12" r="3" />
-                  @if (showPassword()) {
-                    <path d="m4 4 16 16" />
-                  }
-                </svg>
-              </button>
-            </div>
-            <div class="strength">
-              <span class="strength__track" [attr.data-level]="passwordStrength()">
-                <span [style.width.%]="passwordStrength() * 25"></span>
-              </span>
-              <button type="button" (click)="generatePassword()">Generate</button>
-            </div>
+            </app-password-field>
+            <span class="strength__track" [attr.data-level]="passwordStrength()">
+              <span [style.width.%]="passwordStrength() * 25"></span>
+            </span>
             <small id="owner_password_hint" [class.error]="isInvalid('owner_password')">
               @if (isInvalid('owner_password')) {
                 Password must be 8 to 64 characters.

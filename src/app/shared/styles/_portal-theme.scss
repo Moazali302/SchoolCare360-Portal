@@ -3,6 +3,7 @@ $navy: #13235f;
 $navy-deep: #0a1746;
 $royal: #1e3c8c;
 $gold: #f6b900;
+$focus: #2f4fd0;
 $ink: #121d45;
 $ink-soft: #525d80;
 $line: #dde2f0;
@@ -31,8 +32,18 @@ $danger: #a92a14;
 
 @mixin focus-ring {
   &:focus-visible {
-    outline: 3px solid $gold;
+    outline: 2px solid $focus;
     outline-offset: 2px;
+  }
+}
+
+/// The field that is typed in, in every portal.
+@mixin control-focus {
+  &:focus {
+    border-color: $focus;
+    // Shows up in Windows high contrast mode, where shadows do not.
+    outline: 2px solid transparent;
+    box-shadow: 0 0 0 3px rgb(47 79 208 / 14%);
   }
 }
 
@@ -194,7 +205,7 @@ $danger: #a92a14;
     background: #f2f4fb;
     cursor: not-allowed;
   }
-  @include focus-ring;
+  @include control-focus;
 }
 
 /// A label around its control.

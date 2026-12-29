@@ -1,22 +1,20 @@
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { LogoMarkComponent } from '../logo-mark/logo-mark';
 
 @Component({
   selector: 'app-loader',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, LogoMarkComponent],
   template: `
     <div class="loader-overlay" role="status" aria-live="polite" aria-label="Loading">
       <div class="loader-card">
         <div class="loader-emblem" aria-hidden="true">
           <span class="loader-ring"></span>
           <span class="loader-ring loader-ring--inner"></span>
-          <svg class="loader-mark" viewBox="0 0 32 32" fill="none">
-            <path d="M5 10.5 16 5l11 5.5L16 16 5 10.5Z" />
-            <path d="M9 13v7.5c4.2 3.2 9.8 3.2 14 0V13M27 11v9" />
-          </svg>
+          <app-logo-mark class="loader-mark" />
         </div>
-        <p class="loader-brand">Taleem<span>Hub</span></p>
+        <p class="loader-brand">School<span>Care</span>360</p>
         <p class="loader-caption">Preparing your workspace</p>
         <div class="loader-progress" aria-hidden="true"><span></span></div>
       </div>
@@ -82,12 +80,9 @@ import { CommonModule } from '@angular/common';
     }
 
     .loader-mark {
-      width: 32px;
-      height: 32px;
-      stroke: #17306f;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-      stroke-width: 1.8;
+      width: 42px;
+      height: 42px;
+      color: #17306f;
     }
 
     .loader-brand {

@@ -10,8 +10,8 @@
   </header>
 
   <nav class="student-listing__tabs" aria-label="Student sections">
-    <span class="student-listing__tab student-listing__tab--active" aria-current="page">Students</span>
-    <a class="student-listing__tab" routerLink="/admin/students/records">Records</a>
+    <span aria-current="page">Students</span>
+    <a routerLink="/admin/students/records">Records</a>
   </nav>
 
   <section class="student-listing__stats" aria-label="Student summary">
@@ -48,6 +48,7 @@
       </select>
       <button type="button" class="student-listing__export" [disabled]="isExporting"
         (click)="exportStudents()">
+        <span class="th-icon" style="--icon-url: url(/svg/download.svg)" aria-hidden="true"></span>
         {{ isExporting ? 'Exporting…' : 'Export' }}
       </button>
     </div>
@@ -102,9 +103,11 @@
           <tbody>
             @for (student of students; track student.id) {
               <tr [appRowLink]="['/admin/students', student.id]">
-                <td class="student-listing__student-cell">
-                  <span class="student-listing__avatar" aria-hidden="true">{{ studentInitials(student) }}</span>
-                  <span class="student-listing__name">{{ studentName(student) }}</span>
+                <td>
+                  <div class="student-listing__student">
+                    <span class="student-listing__avatar" aria-hidden="true">{{ studentInitials(student) }}</span>
+                    <span class="student-listing__name">{{ studentName(student) }}</span>
+                  </div>
                 </td>
                 <td>{{ classLabel(student) }}</td>
                 <td>{{ student.roll_no ?? '—' }}</td>

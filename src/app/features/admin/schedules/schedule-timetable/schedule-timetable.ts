@@ -1,6 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { SCHEDULE_DAY_LABELS } from '@app/core/models/schedule.model';
-import { TimetableDay, buildTimetableRows, subjectTone } from '../schedule.utils';
+import {
+  TimetableDay,
+  buildTimetableRows,
+  formatDuration,
+  formatTimeRange,
+  subjectTone,
+} from '../schedule.utils';
 
 /** Read-only weekly grid (time rows × day columns), used by the form preview and the view screen. */
 @Component({
@@ -18,4 +24,6 @@ export class ScheduleTimetableComponent {
   readonly columns = computed(() => this.days().map(({ day }) => day));
   readonly rows = computed(() => buildTimetableRows(this.days()));
   readonly tone = subjectTone;
+  readonly timeRange = formatTimeRange;
+  readonly duration = formatDuration;
 }

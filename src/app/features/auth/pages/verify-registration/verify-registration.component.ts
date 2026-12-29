@@ -1,11 +1,12 @@
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { CommonModule } from '@angular/common';
+import { LogoMarkComponent } from '@app/shared/components/logo-mark/logo-mark';
 
 @Component({
   selector: 'app-verify-registration',
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [CommonModule, RouterModule, LogoMarkComponent],
   templateUrl: './verify-registration.component.html',
   styleUrl: './verify-registration.component.css'
 })

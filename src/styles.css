@@ -222,6 +222,11 @@
   }
 }
 
+/* Edge adds its own eye to password fields; they already have one. */
+input::-ms-reveal {
+  display: none;
+}
+
 /* The page colour is for screens only. */
 @media print {
   body {

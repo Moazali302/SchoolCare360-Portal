@@ -23,7 +23,8 @@ import {
 import { ToastService } from '@app/core/services/toast.service';
 import { schoolNameSlug } from '@app/core/utils/school-route.util';
 import { getHttpErrorMessage } from '@app/shared/utlis/http-error.util';
-import { generatePassword, passwordStrength } from '@app/shared/utlis/password.util';
+import { PasswordFieldComponent } from '@app/shared/components/password-field/password-field';
+import { passwordStrength } from '@app/shared/utlis/password.util';
 
 /** The student limit follows from the plan. */
 type FormField = Exclude<keyof CreateSchoolPayload, 'student_limit'>;
@@ -34,7 +35,7 @@ const PHONE_PATTERN = /^[\d\s()-]{6,}$/;
 @Component({
   selector: 'app-add-admin-school',
   standalone: true,
-  imports: [DatePipe, DecimalPipe, NgTemplateOutlet, ReactiveFormsModule, RouterLink],
+  imports: [DatePipe, DecimalPipe, NgTemplateOutlet, PasswordFieldComponent, ReactiveFormsModule, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './add-admin-school.html',
   styleUrl: './add-admin-school.scss',
@@ -81,7 +82,6 @@ export class AddAdminSchoolComponent {
   readonly options = signal<SchoolDropdownOptions | null>(null);
   readonly optionsError = signal('');
   readonly isSubmitting = signal(false);
-  readonly showPassword = signal(false);
   readonly duplicateEmailError = signal('');
 
   private readonly changes = toSignal(this.form.valueChanges);
@@ -145,11 +145,6 @@ export class AddAdminSchoolComponent {
   isInvalid(name: string): boolean {
     const control = this.form.get(name);
     return !!control && control.invalid && (control.dirty || control.touched);
-  }
-
-  generatePassword(): void {
-    this.form.controls.owner_password.setValue(generatePassword());
-    this.showPassword.set(true);
   }
 
   onSubmit(): void {

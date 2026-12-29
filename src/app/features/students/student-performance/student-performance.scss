@@ -15,8 +15,6 @@
 .student {
   @include theme.page;
 
-  &--admin { @include theme.admin-page; }
-
   h2 { @include theme.heading; }
 
   &__header {

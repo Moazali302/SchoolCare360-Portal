@@ -75,6 +75,14 @@ export function formatTimeRange(startTime: string, endTime: string): string {
   return start.endsWith(end.slice(-2)) ? `${start.slice(0, -3)} – ${end}` : `${start} – ${end}`;
 }
 
+/** "08:00","09:30" → "1 hr 30 min" */
+export function formatDuration(startTime: string, endTime: string): string {
+  const total = toMinutes(endTime) - toMinutes(startTime);
+  const hours = Math.floor(total / 60);
+  const minutes = total % 60;
+  return [hours ? `${hours} hr` : '', minutes ? `${minutes} min` : ''].filter(Boolean).join(' ');
+}
+
 /** Contiguous runs of 3+ days read as a range ("Mon – Sat"), anything else as a list. */
 export function formatDays(days: readonly ScheduleDayCode[]): string {
   const ordered = SCHEDULE_DAYS.filter((day) => days.includes(day));

@@ -6,7 +6,10 @@
   <aside class="sidebar" id="app-sidebar" [class.sidebar--open]="isOpen()">
     <button type="button" class="sidebar__close" aria-label="Close menu" (click)="isOpen.set(false)">×</button>
     <div class="sidebar__brand">
-      <span class="sidebar__logo">Taleem<span class="sidebar__logo-accent">Hub</span></span>
+      <span class="sidebar__logo">
+        <app-logo-mark class="sidebar__mark" />
+        <span>School<span class="sidebar__logo-accent">Care</span>360</span>
+      </span>
       <span class="sidebar__role-label">{{ config.roleLabel }}</span>
     </div>
 

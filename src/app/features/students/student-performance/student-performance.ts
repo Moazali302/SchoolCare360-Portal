@@ -15,11 +15,9 @@ import { classLabel } from '@app/features/admin/schedules/schedule.utils';
 import { formatRollNo } from '@app/features/teacher/pages/attendance/teacher-attendance.utils';
 import { getHttpErrorMessage } from '@app/shared/utlis/http-error.util';
 
-type Viewer = 'teacher' | 'admin';
-
 /**
- * One student's attendance, results and teacher remarks. Route data `viewer`
- * picks the side: teachers also edit their own remark, admins only read.
+ * One student's attendance, results and teacher remarks, as their teacher sees
+ * it. Teachers edit their own remark here; admins have `StudentDetailComponent`.
  */
 @Component({
   selector: 'app-student-performance',
@@ -36,7 +34,6 @@ export class StudentPerformanceComponent {
   private readonly route = inject(ActivatedRoute).snapshot;
 
   private readonly studentId = this.route.paramMap.get('studentId') ?? '';
-  readonly viewer = this.route.data['viewer'] as Viewer;
 
   readonly statusLabels = PERFORMANCE_STATUS_LABELS;
   readonly remarkMaxLength = STUDENT_REMARK_MAX_LENGTH;
@@ -69,7 +66,7 @@ export class StudentPerformanceComponent {
     this.performanceService.getStudent(this.studentId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: ({ data }) => {
         this.student.set(data);
-        if (this.viewer === 'teacher' && this.route.queryParamMap.get('edit') === 'remark') this.editRemark();
+        if (this.route.queryParamMap.get('edit') === 'remark') this.editRemark();
       },
       error: (error: unknown) => this.loadError.set(getHttpErrorMessage(error, 'Unable to load this student.')),
     });

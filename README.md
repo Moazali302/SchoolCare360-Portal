@@ -1,8 +1,8 @@
-# Taleem Hub
+# SchoolCare360
 
 ### A role-based school management portal built for the education community
 
-Taleem Hub is an Angular web application for managing school operations through purpose-built portals. The current frontend brings authentication, school administration, and platform-level management together in a responsive, modular interface, backed by configurable API endpoints.
+SchoolCare360 is an Angular web application for managing school operations through purpose-built portals. The current frontend brings authentication, school administration, and platform-level management together in a responsive, modular interface, backed by configurable API endpoints.
 
 > **Project status:** Active development. School-admin and super-admin workflows are under development; teacher and parent dashboards are currently placeholders.
 
@@ -42,7 +42,7 @@ Authenticated routes use role-aware guards. The application also centralizes API
 
 - Node.js compatible with Angular 21 (Node.js 20.19 or later is recommended)
 - npm 10 or later
-- Access to a Taleem Hub API for workflows that load server data
+- Access to a SchoolCare360 API for workflows that load server data
 
 ### Install and run
 
@@ -97,4 +97,4 @@ No license is currently included in this repository. Please contact the project 
 
 ---
 
-<p align="center"><strong>Taleem Hub</strong> · Building better tools for school communities</p>
+<p align="center"><strong>SchoolCare360</strong> · Building better tools for school communities</p>

@@ -1,65 +1,106 @@
-@use '../../exams/exams-theme' as theme;
+@use '../admin-theme' as *;
+
+:host {
+  display: block;
+  font-family: $body-font;
+}
 
 .btn {
-  @include theme.button;
+  @include button;
+
+  gap: 8px;
+
+  &--primary {
+    @include button-primary;
+  }
+  &--sm {
+    min-width: 36px;
+    min-height: 36px;
+    padding: 0 12px;
+  }
+
+  .th-icon {
+    width: 16px;
+    height: 16px;
+  }
 }
+
 .card {
-  @include theme.card;
-}
-.stats {
-  @include theme.stats;
-}
-.stat {
-  @include theme.stat;
+  @include card;
 }
 
-.state {
-  @include theme.state;
-
-  margin: 0;
+.tabs {
+  @include tabs;
 }
 
 .records {
-  @include theme.admin-page;
+  padding: 8px 8px 24px;
+  color: $ink;
 
   &__header {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
-    margin-bottom: 14px;
+    gap: 14px 20px;
+    margin-bottom: 16px;
 
     h1 {
-      @include theme.title;
+      @include title;
     }
     p {
-      @include theme.subtitle;
+      margin: 4px 0 0;
+      color: $muted;
+      font-size: 15px;
     }
   }
 }
 
-.tabs {
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.stat {
   display: flex;
-  margin-bottom: 18px;
-  border-bottom: 1px solid theme.$border;
+  flex-direction: column;
+  gap: 4px;
+  padding: 20px 24px;
 
-  a {
-    @include theme.focus-ring;
+  span {
+    color: $muted;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  strong {
+    @include figure;
 
-    margin-bottom: -1px;
-    padding: 11px 18px;
-    border-bottom: 2px solid transparent;
-    color: theme.$muted;
+    font-size: 30px;
+    line-height: 1.2;
+  }
+  small {
+    color: $muted;
     font-size: 13px;
     font-weight: 500;
-    text-decoration: none;
+  }
 
-    &.is-active {
-      border-color: #f5b800;
-      color: theme.$navy;
-      font-weight: 700;
-    }
+  &--warn {
+    @include accent(#f0b400);
+  }
+  &--alert {
+    @include accent(#d9574a);
+  }
+
+  .stat__good {
+    color: #146c40;
+  }
+  .stat__bad {
+    color: #a62b1f;
+  }
+  .stat__warn {
+    color: #7a5200;
   }
 }
 
@@ -69,24 +110,62 @@
   &__filters {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 12px;
     padding: 20px 24px;
 
     input,
     select {
-      @include theme.control;
+      @include control;
     }
+
     input {
-      min-width: 220px;
-      flex: 1;
+      min-width: 0;
+      flex: 1 1 220px;
     }
+
     select {
-      max-width: 180px;
+      @include select-arrow;
+
+      width: 160px;
+      font-weight: 500;
     }
   }
 
   &__pagination {
-    @include theme.pagination;
+    display: flex;
+    min-height: 60px;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    padding: 10px 24px;
+    border-top: 1px solid $line;
+    color: $muted;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    strong {
+      color: $ink;
+      font-weight: 600;
+    }
+  }
+}
+
+app-ag-grid-table ::ng-deep {
+  @include grid;
+
+  [col-id='name'] {
+    padding-left: 24px;
+  }
+
+  .avatar-name__text {
+    color: $ink;
+    font-weight: 600;
   }
 }
 
@@ -96,14 +175,63 @@
   pointer-events: none;
 }
 
-@media (max-width: 900px) {
+.state {
+  display: flex;
+  min-height: 240px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin: 0;
+  padding: 24px;
+  border-top: 1px solid $line;
+  color: $muted;
+  font-size: 14px;
+  text-align: center;
+
+  p {
+    margin: 0;
+  }
+}
+
+@media (max-width: 1100px) {
   .stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 520px) {
+@media (max-width: 760px) {
+  .records {
+    margin: -8px -16px 0;
+    padding: 0 0 16px;
+  }
+
   .stats {
-    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .stat {
+    padding: 14px;
+
+    strong {
+      font-size: 24px;
+    }
+  }
+
+  .list__filters {
+    padding: 16px;
+
+    input {
+      flex-basis: 100%;
+    }
+    select {
+      width: auto;
+      min-width: 130px;
+      flex: 1;
+    }
+  }
+
+  .list__pagination {
+    padding: 10px 16px;
   }
 }

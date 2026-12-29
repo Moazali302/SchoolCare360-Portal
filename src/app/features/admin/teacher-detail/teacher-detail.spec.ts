@@ -105,11 +105,13 @@ describe('TeacherDetailComponent', () => {
     click('Reset password');
     click('Change password');
     expect(service.updateTeacher).not.toHaveBeenCalled();
-    click('Generate');
+    const input: HTMLInputElement = fixture.nativeElement.querySelector('#new-password');
+    expect(input.type).toBe('password');
+    input.value = 'New-pass-2026';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
     click('Change password');
-    expect(service.updateTeacher).toHaveBeenCalledExactlyOnceWith(9, {
-      password: expect.stringMatching(/^.{14}$/),
-    });
+    expect(service.updateTeacher).toHaveBeenCalledExactlyOnceWith(9, { password: 'New-pass-2026' });
   });
 
   it('keeps the dialog open when saving fails', () => {

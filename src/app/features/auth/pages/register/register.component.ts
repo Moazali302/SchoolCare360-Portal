@@ -4,11 +4,12 @@ import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angula
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '@core/auth/auth.service';
 import { ToastrService } from 'ngx-toastr';
+import { LogoMarkComponent } from '@app/shared/components/logo-mark/logo-mark';
 
 @Component({
   selector: 'app-register-page',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, LogoMarkComponent],
   templateUrl: './register.component.html',
   styleUrl: './register.component.scss',
 })

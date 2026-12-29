@@ -7,6 +7,7 @@ import { SidebarService } from '@core/services/sidebar.service';
 import { AuthService } from '@core/auth/auth.service';
 import { Role } from '@core/constants/roles.constants';
 import { SIDEBAR_MENUS } from './sidbar-menu.config';
+import { LogoMarkComponent } from '../logo-mark/logo-mark';
 import {SidebarConfig} from '@core/models/sidbar-menu.model';
 
 /**
@@ -20,7 +21,7 @@ import {SidebarConfig} from '@core/models/sidbar-menu.model';
 @Component({
   selector: 'app-sidebar',
   standalone: true,
-  imports: [CommonModule, RouterLink, RouterLinkActive],
+  imports: [CommonModule, RouterLink, RouterLinkActive, LogoMarkComponent],
   templateUrl: './sidebar.html',
   styleUrl: './sidebar.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

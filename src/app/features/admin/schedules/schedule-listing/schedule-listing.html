@@ -10,8 +10,10 @@
         type="button"
         class="schedule-listing__export"
         [disabled]="isExporting() || total() === 0"
+        [attr.title]="total() === 0 ? 'No schedules to export' : null"
         (click)="exportSchedules()"
       >
+        <span class="th-icon" style="--icon-url: url(/svg/download.svg)" aria-hidden="true"></span>
         {{ isExporting() ? 'Exporting…' : 'Export CSV' }}
       </button>
       <app-button icon="/svg/plus.svg" (click)="createSchedule()">Create Schedule</app-button>
@@ -20,7 +22,13 @@
 
   <section class="schedule-listing__stats" aria-label="Schedule summary">
     @for (card of statCards(); track card.label) {
-      <app-stat-card [data]="card" />
+      <article class="schedule-stat">
+        <span [class]="'schedule-stat__icon schedule-stat__icon--' + card.tone" aria-hidden="true">
+          <span class="th-icon" [style.--icon-url]="'url(' + card.icon + ')'"></span>
+        </span>
+        <p class="schedule-stat__value">{{ card.value }}</p>
+        <p class="schedule-stat__label">{{ card.label }}</p>
+      </article>
     }
   </section>
 
@@ -81,10 +89,18 @@
       </div>
     } @else if (!isLoading() && schedules().length === 0) {
       <div class="schedule-listing__state" role="status">
+        <span class="schedule-listing__state-icon" aria-hidden="true">
+          <span
+            class="th-icon"
+            [style.--icon-url]="hasActiveFilters() ? 'url(/svg/search.svg)' : 'url(/svg/calendar-plus.svg)'"
+          ></span>
+        </span>
         @if (hasActiveFilters()) {
-          <p>No schedules match your search or filters.</p>
+          <h2 class="schedule-listing__state-title">No matching schedules</h2>
+          <p>Try a different search or change the filters.</p>
         } @else {
-          <p>No schedules yet. Create the first class schedule to see it here.</p>
+          <h2 class="schedule-listing__state-title">No schedules yet</h2>
+          <p>Create the first class schedule to see it here.</p>
           <button type="button" class="schedule-listing__retry" (click)="createSchedule()">
             + Create Schedule
           </button>

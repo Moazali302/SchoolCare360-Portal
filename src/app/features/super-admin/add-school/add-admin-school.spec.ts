@@ -174,13 +174,12 @@ describe('AddAdminSchoolComponent', () => {
     expect(element.querySelector('.alert')).toBeNull();
   });
 
-  it('generates a password that is accepted', () => {
+  it('rates the typed password', () => {
     const { fixture } = render();
     const component = fixture.componentInstance;
 
-    component.generatePassword();
+    component.form.controls.owner_password.setValue('School-Owner-2026');
 
-    expect(component.form.controls.owner_password.valid).toBe(true);
     expect(component.passwordStrength()).toBeGreaterThanOrEqual(3);
   });
 });

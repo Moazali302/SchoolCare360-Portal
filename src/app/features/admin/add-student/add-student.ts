@@ -16,7 +16,7 @@ import {
   ValidatorFn,
   Validators,
 } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable, Subscription, Subject, takeUntil } from 'rxjs';
 import { AdminStudentsService } from '@app/core/services/admin-students.service';
 import {
@@ -27,13 +27,14 @@ import {
   UpdateStudentPayload,
 } from '@app/core/models/student.model';
 import { ToastService } from '@app/core/services/toast.service';
+import { PasswordFieldComponent } from '@app/shared/components/password-field/password-field';
 import { getHttpErrorMessage } from '@app/shared/utlis/http-error.util';
 
 /** Adds a student, or edits one when the route has a `studentId`. */
 @Component({
   selector: 'app-add-student',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, PasswordFieldComponent],
   templateUrl: './add-student.html',
   styleUrl: './add-student.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -48,11 +49,11 @@ export class AddStudentComponent implements OnInit, OnDestroy {
   classSearchText = '';
   dobCalendarValue = '';
   isSubmitting = false;
-  showPassword = false;
   submitted = false;
   requestError = '';
   /** Null while adding a new student. */
   readonly studentId: string | null;
+  private readonly isFromDetail: boolean;
   isLoadingStudent = false;
   studentLoadError = '';
   hasLogin = true;
@@ -93,6 +94,7 @@ export class AddStudentComponent implements OnInit, OnDestroy {
     route: ActivatedRoute,
   ) {
     this.studentId = route.snapshot.paramMap.get('studentId');
+    this.isFromDetail = route.snapshot.queryParamMap.get('from') === 'detail';
   }
 
   ngOnInit(): void {
@@ -169,10 +171,6 @@ export class AddStudentComponent implements OnInit, OnDestroy {
     return 'Check this value and try again.';
   }
 
-  togglePasswordVisibility(): void {
-    this.showPassword = !this.showPassword;
-  }
-
   classOptionLabel(classOption: StudentClassOption): string {
     return classOption.section ? `${classOption.name} / ${classOption.section}` : classOption.name;
   }
@@ -214,32 +212,6 @@ export class AddStudentComponent implements OnInit, OnDestroy {
     this.form.controls.dob.setValue(value);
     this.form.controls.dob.markAsTouched();
     this.dobCalendarValue = value;
-  }
-
-  generatePassword(): void {
-    if (this.isSubmitting || !globalThis.crypto?.getRandomValues) {
-      this.requestError = 'Secure password generation is unavailable. Enter a password manually.';
-      this.cdr.markForCheck();
-      return;
-    }
-
-    const characters = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%';
-    const passwordChars = [
-      ...this.randomCharacters('ABCDEFGHJKLMNPQRSTUVWXYZ', 1),
-      ...this.randomCharacters('abcdefghijkmnopqrstuvwxyz', 1),
-      ...this.randomCharacters('23456789', 1),
-      ...this.randomCharacters('!@#$%', 1),
-      ...this.randomCharacters(characters, 12),
-    ];
-
-    for (let index = passwordChars.length - 1; index > 0; index--) {
-      const swapIndex = this.secureRandomIndex(index + 1);
-      [passwordChars[index], passwordChars[swapIndex]] = [passwordChars[swapIndex], passwordChars[index]];
-    }
-
-    this.form.controls.password.setValue(passwordChars.join(''));
-    this.form.controls.password.markAsDirty();
-    this.toaster.success('A secure password was generated.');
   }
 
   loadClasses(): void {
@@ -394,21 +366,13 @@ export class AddStudentComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** Back to where the form was opened. */
   private leave(): void {
+    if (this.studentId && this.isFromDetail) {
+      void this.router.navigate(['/admin/students', this.studentId]);
+      return;
+    }
     void this.router.navigate([this.studentId ? '/admin/students/records' : '/admin/students']);
-  }
-
-  private randomCharacters(characters: string, count: number): string[] {
-    return Array.from({ length: count }, () => characters[this.secureRandomIndex(characters.length)]);
-  }
-
-  private secureRandomIndex(max: number): number {
-    const randomByte = new Uint8Array(1);
-    const cutoff = 256 - (256 % max);
-    do {
-      globalThis.crypto.getRandomValues(randomByte);
-    } while (randomByte[0] >= cutoff);
-    return randomByte[0] % max;
   }
 }
 

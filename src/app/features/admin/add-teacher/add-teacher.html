@@ -43,7 +43,7 @@
                   {{ mode === 'edit' ? 'New password' : 'Temporary password' }}
                   @if (mode === 'create') { <span>*</span> } @else { <small>(optional)</small> }
                 </label>
-                <div class="add-teacher__password-field">
+                <app-password-field>
                   <input
                     id="teacher-password"
                     type="password"
@@ -52,12 +52,7 @@
                     autocomplete="new-password"
                     [attr.aria-invalid]="isInvalid('password')"
                   />
-                  @if (mode === 'create') {
-                    <button type="button" (click)="generatePassword()" [disabled]="isSubmitting">
-                      Generate
-                    </button>
-                  }
-                </div>
+                </app-password-field>
                 @if (isInvalid('password')) {
                   <small class="add-teacher__error">Password must be 8–25 characters.</small>
                 } @else if (mode === 'edit') {

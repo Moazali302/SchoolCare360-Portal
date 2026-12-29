@@ -1,4 +1,4 @@
-@use '../../../../shared/styles/portal-theme' as theme;
+@use '../fees-theme' as theme;
 
 .charge {
   @include theme.page;
@@ -72,6 +72,10 @@
 
   span {
     color: theme.$ink-soft;
+  }
+  strong {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
   }
 }
 

@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { ChangePasswordComponent } from '@app/features/admin/settings/change-password/change-password';
+import { PasswordFieldComponent } from '@app/shared/components/password-field/password-field';
 
 /** The change-password form of the admin settings with a live list of the rules. */
 @Component({
   selector: 'app-password-card',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, PasswordFieldComponent],
   templateUrl: './password-card.html',
   styleUrl: './password-card.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

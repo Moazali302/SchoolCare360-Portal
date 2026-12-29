@@ -1,4 +1,4 @@
-<main class="student" [class.student--admin]="viewer === 'admin'">
+<main class="student">
   @if (loadError()) {
     <section class="card state" role="alert">
       <p>{{ loadError() }}</p>
@@ -7,7 +7,7 @@
   } @else if (student(); as current) {
     <header class="student__header">
       <p class="student__breadcrumb">
-        <a [routerLink]="viewer === 'admin' ? '/admin/students' : '/teacher/students'">Students</a> › Detail
+        <a routerLink="/teacher/students">Students</a> › Detail
       </p>
       <h1>
         {{ current.name }}
@@ -67,7 +67,7 @@
       <section class="card remarks" aria-labelledby="remarks-title">
         <div class="remarks__header">
           <h2 id="remarks-title">Teacher remarks</h2>
-          @if (viewer === 'teacher' && !isEditing()) {
+          @if (!isEditing()) {
             <button type="button" class="btn btn--sm" (click)="editRemark()">
               {{ myRemark() ? 'Edit remark' : 'Add remark' }}
             </button>

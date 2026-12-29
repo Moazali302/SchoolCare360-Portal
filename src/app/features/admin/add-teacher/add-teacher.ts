@@ -16,7 +16,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AdminTeachersService } from '@app/core/services/admin-teachers.service';
 import { ToastService } from '@app/core/services/toast.service';
 import { getHttpErrorMessage } from '@app/shared/utlis/http-error.util';
-import { generatePassword } from '@app/shared/utlis/password.util';
+import { PasswordFieldComponent } from '@app/shared/components/password-field/password-field';
 import {
   CreateTeacherPayload,
   TeacherListItem,
@@ -32,7 +32,7 @@ export type TeacherFormMode = 'create' | 'edit' | 'view';
 @Component({
   selector: 'app-add-teacher',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, PasswordFieldComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './add-teacher.html',
   styleUrl: './add-teacher.scss',
@@ -139,13 +139,6 @@ export class AddTeacherComponent implements OnInit, OnDestroy {
 
   onClose(): void {
     this.closeClicked.emit();
-  }
-
-  generatePassword(): void {
-    if (this.mode !== 'create' || this.isSubmitting) return;
-    this.form.controls.password.setValue(generatePassword());
-    this.form.controls.password.markAsDirty();
-    this.toaster.success('A secure password was generated.');
   }
 
   onSubmit(): void {

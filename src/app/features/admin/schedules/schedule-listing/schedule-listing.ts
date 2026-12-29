@@ -13,8 +13,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ColDef, GridApi, SortChangedEvent } from 'ag-grid-community';
 import { Subject, Subscription, debounceTime, distinctUntilChanged, finalize, map } from 'rxjs';
 import { ButtonComponent } from '@shared/components/button/button.component';
-import { StatCardComponent } from '@app/shared/components/stat-card/stat-card';
-import { StatCardData } from '@app/shared/components/stat-card/stat-card-model';
 import {
   AgGridTableComponent,
   COMPACT_ROW_HEIGHT,
@@ -53,6 +51,13 @@ interface SortState {
   sortOrder: ScheduleSortOrder;
 }
 
+interface ScheduleStat {
+  icon: string;
+  label: string;
+  value: string | number;
+  tone: 'purple' | 'blue' | 'green';
+}
+
 interface TeacherOption {
   id: number;
   name: string;
@@ -79,7 +84,7 @@ const CSV_COLUMNS: CsvColumn<ScheduleListItem>[] = [
 @Component({
   selector: 'app-schedule-listing',
   standalone: true,
-  imports: [FormsModule, ButtonComponent, StatCardComponent, AgGridTableComponent],
+  imports: [FormsModule, ButtonComponent, AgGridTableComponent],
   templateUrl: './schedule-listing.html',
   styleUrl: './schedule-listing.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -127,15 +132,15 @@ export class ScheduleListingComponent {
     () => !!(this.searchTerm() || this.classFilter() || this.teacherFilter() !== null || this.dayFilter()),
   );
 
-  readonly statCards = computed<StatCardData[]>(() => {
+  readonly statCards = computed<ScheduleStat[]>(() => {
     const summary = this.summary();
     const totalClasses = this.classOptions().length;
     const classesValue = !summary ? '—' : totalClasses ? `${summary.classes} / ${totalClasses}` : summary.classes;
 
     return [
-      { icon: '/svg/class-schedule.svg', label: 'Classes scheduled', value: classesValue, variant: 'purple' },
-      { icon: '/svg/clipboard-list.svg', label: 'Subjects assigned', value: summary?.periods ?? '—', variant: 'info' },
-      { icon: '/svg/teacher.svg', label: 'Teachers assigned', value: summary?.teachers ?? '—', variant: 'success' },
+      { icon: '/svg/class-schedule.svg', label: 'Classes scheduled', value: classesValue, tone: 'purple' },
+      { icon: '/svg/clipboard-list.svg', label: 'Subjects assigned', value: summary?.periods ?? '—', tone: 'blue' },
+      { icon: '/svg/teacher.svg', label: 'Teachers assigned', value: summary?.teachers ?? '—', tone: 'green' },
     ];
   });
 
@@ -154,7 +159,7 @@ export class ScheduleListingComponent {
       colId: 'class',
       headerName: 'Class',
       valueGetter: ({ data }) => (data ? classLabel(data.className, data.section) : ''),
-      cellStyle: { fontWeight: '600', color: '#172b57' },
+      cellStyle: { fontWeight: '600' },
       flex: 0.8,
       minWidth: 100,
     },

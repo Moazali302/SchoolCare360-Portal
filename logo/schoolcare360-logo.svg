@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="512" viewBox="0 0 1800 512"><title>SchoolCare360</title>
+<circle cx="256" cy="256" r="210" fill="none" stroke="#12355B" stroke-width="34" stroke-linecap="round" stroke-dasharray="270 59.867" transform="rotate(-126.85 256 256)"/>
+<path d="M256 120 386 178 256 236 126 178Z" fill="#12355B" stroke="#12355B" stroke-width="10" stroke-linejoin="round"/>
+<path d="M256 390C200 347 158 312 158 270 158 243 179 226 205 226 230 226 248 241 256 262 264 241 282 226 307 226 333 226 354 243 354 270 354 312 312 347 256 390Z" fill="#0F9D8A"/>
+<path d="M386 178V250" stroke="#F5A524" stroke-width="11" stroke-linecap="round"/><circle cx="386" cy="264" r="15" fill="#F5A524"/>
+<text x="560" y="290" font-family="'Segoe UI',Arial,sans-serif" font-weight="700" font-size="168" letter-spacing="-4" fill="#12355B">School<tspan fill="#0F9D8A">Care</tspan><tspan>360</tspan></text>
+<text x="568" y="372" font-family="'Segoe UI',Arial,sans-serif" font-weight="600" font-size="52" letter-spacing="1" fill="#4A6179">Complete care for your school</text>
+</svg>
