@@ -169,38 +169,7 @@
 
   /* Same grid look as the Teachers list. */
   app-ag-grid-table ::ng-deep {
-    ag-grid-angular {
-      --ag-font-family: 'Inter', sans-serif;
-      --ag-font-size: 14px;
-      --ag-foreground-color: #{$ink};
-      --ag-background-color: #fff;
-      --ag-header-background-color: #edf0f8;
-      --ag-header-text-color: #{$muted};
-      --ag-header-font-size: 12px;
-      --ag-header-font-weight: 600;
-      --ag-header-height: 40px;
-      --ag-row-border-color: #eceff6;
-      --ag-row-hover-color: #f8f9fe;
-      --ag-border-color: #{$border};
-      --ag-wrapper-border: none;
-      --ag-wrapper-border-radius: 0;
-      --ag-pinned-column-border: none;
-      --ag-cell-horizontal-padding: 14px;
-    }
-
-    .ag-header-cell-text {
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-    }
-
-    /* The row height less its border, which centres text and actions. */
-    .ag-row .ag-cell {
-      line-height: 51px;
-    }
-
-    .row-actions-trigger {
-      vertical-align: middle;
-    }
+    @include grid;
 
     [col-id='class'] {
       padding-left: 24px;

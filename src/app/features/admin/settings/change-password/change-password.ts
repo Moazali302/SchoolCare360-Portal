@@ -10,6 +10,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
 import { AuthService } from '@app/core/auth/auth.service';
 import { ToastService } from '@app/core/services/toast.service';
+import { PasswordFieldComponent } from '@app/shared/components/password-field/password-field';
 import { fieldError } from '../settings-form.util';
 
 /** Same rule as the backend. */
@@ -21,7 +22,7 @@ const passwordsMatch = (group: AbstractControl): ValidationErrors | null =>
 @Component({
   selector: 'app-change-password',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, PasswordFieldComponent],
   templateUrl: './change-password.html',
   styleUrl: './change-password.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -32,7 +33,6 @@ export class ChangePasswordComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly fieldError = fieldError;
-  readonly isVisible = signal(false);
   readonly isSaving = signal(false);
   readonly form = inject(FormBuilder).nonNullable.group(
     {

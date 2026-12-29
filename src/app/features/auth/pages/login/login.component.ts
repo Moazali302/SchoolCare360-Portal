@@ -8,11 +8,12 @@ import { MatIconModule } from '@angular/material/icon';
 import { AuthService } from '@core/auth/auth.service';
 import { ToastrService } from 'ngx-toastr';
 import { createCountdown, formatCountdown } from '@app/shared/utlis/countdown.util';
+import { LogoMarkComponent } from '@app/shared/components/logo-mark/logo-mark';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink, MatIconModule],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, MatIconModule, LogoMarkComponent],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss',
 })
