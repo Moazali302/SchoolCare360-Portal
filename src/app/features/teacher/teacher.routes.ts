@@ -10,7 +10,7 @@ export const teacherRoutes: Routes = [
   { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
   { path: 'dashboard', component: TeacherDashboardComponent },
   { path: 'students', component: TeacherStudentsComponent },
-  { path: 'students/:studentId', component: StudentPerformanceComponent, data: { viewer: 'teacher' } },
+  { path: 'students/:studentId', component: StudentPerformanceComponent },
   { path: 'classes', component: TeacherClassesComponent },
   {
     path: 'attendance',

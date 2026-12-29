@@ -1,3 +1,5 @@
+@use '../../../../shared/styles/portal-theme' as portal;
+
 $navy: #101e5a;
 $navy-dark: #0b1547;
 $muted: #6b7280;
@@ -96,7 +98,7 @@ $control-border: #dde1ec;
       color: $muted;
     }
 
-    @include focus-ring;
+    @include portal.control-focus;
   }
 
   &__counts {
@@ -297,7 +299,7 @@ $control-border: #dde1ec;
     color: $muted;
   }
 
-  @include focus-ring;
+  @include portal.control-focus;
 }
 
 .btn {
