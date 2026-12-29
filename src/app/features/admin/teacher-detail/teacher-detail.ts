@@ -13,34 +13,17 @@ import {
   UpdateTeacherPayload,
 } from '@app/core/models/teacher.model';
 import { ConfirmDialogComponent } from '@app/shared/components/confirm-dialog/confirm-dialog';
+import { PasswordFieldComponent } from '@app/shared/components/password-field/password-field';
 import { SidenavComponent } from '@app/shared/components/sidenav.component/sidenav';
 import { getHttpErrorMessage } from '@app/shared/utlis/http-error.util';
 import {
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
-  generatePassword,
 } from '@app/shared/utlis/password.util';
 import { initials } from '@app/features/teacher/pages/attendance/teacher-attendance.utils';
 import { AddTeacherComponent } from '../add-teacher/add-teacher';
+import { DetailField, DetailSection, Tone } from '../detail-page.model';
 import { classLabel, formatDays, formatTime } from '../schedules/schedule.utils';
-
-type Tone = 'green' | 'yellow' | 'red' | 'blue';
-
-interface DetailField {
-  label: string;
-  value: string | null | undefined;
-  isWide?: boolean;
-  /** Shows the value as a badge. */
-  tone?: Tone;
-  hint?: string;
-}
-
-interface DetailSection {
-  title: string;
-  subtitle: string;
-  icon: string;
-  fields: DetailField[];
-}
 
 const TODAY_TONES: Record<TeacherDayStatus, Tone> = {
   on_time: 'green',
@@ -54,7 +37,7 @@ const TODAY_TONES: Record<TeacherDayStatus, Tone> = {
 @Component({
   selector: 'app-teacher-detail',
   standalone: true,
-  imports: [FormsModule, RouterLink, ConfirmDialogComponent, SidenavComponent, AddTeacherComponent],
+  imports: [FormsModule, RouterLink, ConfirmDialogComponent, PasswordFieldComponent, SidenavComponent, AddTeacherComponent],
   templateUrl: './teacher-detail.html',
   styleUrl: './teacher-detail.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -118,10 +101,6 @@ export class TeacherDetailComponent {
   openPasswordDialog(): void {
     this.newPassword.set('');
     this.openDialog.set('password');
-  }
-
-  suggestPassword(): void {
-    this.newPassword.set(generatePassword());
   }
 
   resetPassword(): void {

@@ -39,7 +39,7 @@ export class SuperAdminLayoutComponent implements OnDestroy {
   private buildCurrentUser(): User {
     const stored = this.authService.getCurrentUser();
     const role = this.authService.getRole();
-    const name = stored?.name || 'Taleem Hub';
+    const name = stored?.name || 'SchoolCare360';
     return {
       id: stored?.id || 'super-admin',
       name,

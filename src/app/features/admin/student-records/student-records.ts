@@ -144,14 +144,14 @@ export class StudentRecordsComponent {
     {
       headerName: 'Avg. marks',
       field: 'marksPercent',
-      minWidth: 105,
+      minWidth: 125,
       sortable: false,
       valueFormatter: ({ value }) => (typeof value === 'number' ? `${value}%` : '—'),
     },
     {
       headerName: 'Monthly fee',
       field: 'monthlyFee',
-      minWidth: 115,
+      minWidth: 140,
       sortable: false,
       valueFormatter: ({ value }) => (value ? formatPkr(value) : '—'),
     },

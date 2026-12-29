@@ -171,20 +171,18 @@
         <label class="password__label" for="new-password">
           New password for <strong>{{ teacher()?.teacher_name }}</strong>
         </label>
-        <div class="password__row">
+        <app-password-field class="password__field">
           <input
             id="new-password"
-            type="text"
-            autocomplete="off"
-            spellcheck="false"
+            type="password"
+            autocomplete="new-password"
             aria-describedby="new-password-hint"
             [maxlength]="passwordMaxLength"
             [ngModel]="newPassword()"
             (ngModelChange)="newPassword.set($event)"
             (keydown.enter)="resetPassword()"
           />
-          <button type="button" (click)="suggestPassword()">Generate</button>
-        </div>
+        </app-password-field>
         <small id="new-password-hint">8–25 characters. Share it with the teacher, it is not shown again.</small>
       </app-confirm-dialog>
     }
