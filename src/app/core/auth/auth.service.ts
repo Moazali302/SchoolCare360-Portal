@@ -41,6 +41,13 @@ export interface VerifyOtpResult {
   user: User;
 }
 
+/** The same email can belong to accounts of several schools. */
+export interface AccountKey {
+  email: string;
+  /** Left out when the user did not enter one. */
+  schoolId?: string;
+}
+
 export interface SimpleResult {
   success: boolean;
   message?: string;
@@ -86,7 +93,7 @@ export class AuthService {
     return this.api.post(API.AUTH.REGISTER, data);
   }
 
-  verifyOtp(data: { email: string; otp: string }): Observable<VerifyOtpResult> {
+  verifyOtp(data: AccountKey & { otp: string }): Observable<VerifyOtpResult> {
     return this.authPost<VerifyOtpResult>(API.AUTH.VERIFY_OTP, data).pipe(
       tap((result) => {
         if (result?.success && result.token) {
@@ -96,20 +103,27 @@ export class AuthService {
     );
   }
 
-  resendOtp(data: { email: string; mode: string }): Observable<OtpSentResult> {
+  resendOtp(data: AccountKey & { mode: string }): Observable<OtpSentResult> {
     return this.authPost<OtpSentResult>(API.AUTH.RESEND_OTP, data);
   }
 
-  verifyResetOtp(data: { email: string; otp: string }): Observable<SimpleResult> {
+  verifyResetOtp(data: AccountKey & { otp: string }): Observable<SimpleResult> {
     return this.authPost<SimpleResult>(API.AUTH.VERIFY_RESET_OTP, data);
   }
 
-  forgotPassword(email: string): Observable<OtpSentResult> {
-    return this.authPost<OtpSentResult>(API.AUTH.FORGOT_PASSWORD, { email });
+  forgotPassword(account: AccountKey): Observable<OtpSentResult> {
+    return this.authPost<OtpSentResult>(API.AUTH.FORGOT_PASSWORD, account);
   }
 
   resetPassword(data: any): Observable<ApiResponse<any>> {
     return this.api.post(API.AUTH.RESET_PASSWORD, data);
+  }
+
+  /** A student opens the portal of a brother or sister; the session becomes theirs. */
+  switchChild(studentId: string): Observable<VerifyOtpResult> {
+    return this.authPost<VerifyOtpResult>(API.AUTH.SWITCH_CHILD(studentId), {}).pipe(
+      tap(({ token, user }) => this.saveSession(token, user)),
+    );
   }
 
   /** Signs out the user's other devices; this one stays logged in. */

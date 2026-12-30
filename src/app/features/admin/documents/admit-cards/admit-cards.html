@@ -1,0 +1,77 @@
+<main class="page">
+  <header class="head no-print">
+    <div>
+      <h1>Admit Cards</h1>
+      <p>Date sheet, room and seat of every student, with the school logo</p>
+    </div>
+    @if (sheet.data()?.cards?.length) {
+      <button type="button" class="btn btn--primary" [disabled]="!school.data()" (click)="print()">
+        Print {{ sheet.data()?.cards?.length }}
+        {{ sheet.data()?.cards?.length === 1 ? 'card' : 'cards' }}
+      </button>
+    }
+  </header>
+
+  <app-card-filters (chosen)="choice.set($event)" />
+
+  @if (sheet.error() || (choice() && sheet.isLoading())) {
+    <app-load-state [source]="sheet" what="the admit cards" />
+  } @else if (sheet.data(); as data) {
+    <div class="cards">
+      @for (card of data.cards; track card.studentId) {
+        <article class="sheet">
+          <app-document-head heading="Admit Card" [school]="school.data()" />
+          <div class="facts">
+            <span
+              >Name<strong>{{ card.studentName }}</strong></span
+            >
+            <span
+              >Father's name<strong>{{ card.fatherName }}</strong></span
+            >
+            <span
+              >Class<strong>{{ data.className }}</strong></span
+            >
+            <span
+              >Roll number<strong>{{ card.rollNo }}</strong></span
+            >
+            <span
+              >Exam<strong>{{ data.examName }}</strong></span
+            >
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Date</th>
+                  <th scope="col">Time</th>
+                  <th scope="col">Subject</th>
+                  <th scope="col">Room</th>
+                  <th scope="col">Seat</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (paper of card.papers; track $index) {
+                  <tr>
+                    <td>{{ paper.examDate | date: 'EEE, d MMM y' }}</td>
+                    <td>{{ paper.startTime }}</td>
+                    <th scope="row">{{ paper.subject }}</th>
+                    <td>{{ paper.roomName ?? '—' }}</td>
+                    <td>{{ paper.seatNo ?? '—' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <div class="signatures">
+            <span>Class teacher</span>
+            <span>{{ school.data()?.principalName }}<br />Principal</span>
+          </div>
+        </article>
+      } @empty {
+        <section class="card no-print">
+          <p class="hint">This class has no students or no papers in this exam.</p>
+        </section>
+      }
+    </div>
+  }
+</main>

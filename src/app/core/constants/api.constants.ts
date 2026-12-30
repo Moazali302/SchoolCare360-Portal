@@ -10,18 +10,15 @@ export const API = {
     PROFILE: '/auth/GetAuthProfile',
     LOGOUT: '/auth/LogoutUser',
     REFRESH_TOKEN: '/auth/RefreshAuthToken',
-    CHANGE_PASSWORD: '/auth/ChangePassword'
+    CHANGE_PASSWORD: '/auth/ChangePassword',
+    SWITCH_CHILD: (studentId: string) => `/auth/SwitchChild/${encodeURIComponent(studentId)}`
   },
   STUDENTS: {
     LIST: '/students/GetAllStudents',
     CREATE: '/students/CreateStudent',
     STATUS_OPTIONS: '/students/GetStudentStatusOptions',
     GET: (id: string) => `/students/GetStudent/${encodeURIComponent(id)}`,
-    UPDATE: (id: string) => `/students/UpdateStudent/${encodeURIComponent(id)}`,
-    DELETE: (id: string) => `/students/${id}`,
-    RESTORE: (id: string) => `/students/restore/${id}`,
-    FEE_HISTORY: (id: string) => `/students/${id}/fee-history`,
-    ATTENDANCE: (id: string) => `/students/${id}/attendance`
+    UPDATE: (id: string) => `/students/UpdateStudent/${encodeURIComponent(id)}`
   },
    TEACHERS: {
   LIST: '/teachers/GetAllTeachers',
@@ -32,11 +29,7 @@ export const API = {
 },
   CLASSES: {
     LIST: '/classes/GetAllClasses',
-    CREATE: '/classes/CreateClass',
-    GET: (id: string) => `/classes/${id}`,
-    UPDATE: (id: string) => `/classes/${id}`,
-    DELETE: (id: string) => `/classes/${id}`,
-    STUDENTS: (id: string) => `/classes/${id}/students`
+    CREATE: '/classes/CreateClass'
   },
   FEES: {
     SUMMARY: '/fees/GetFeeSummary',
@@ -49,15 +42,7 @@ export const API = {
     DELETE_CHARGE: (chargeId: number) => `/fees/DeleteFeeCharge/${chargeId}`,
     UPDATE_STUDENT_CHARGE: (lineId: number) => `/fees/UpdateStudentCharge/${lineId}`,
     VOUCHER_PREVIEW: '/fees/GetVoucherPreview',
-    GENERATE_VOUCHERS: '/fees/GenerateFeeVouchers',
-    STUDENT: (id: string) => `/fees/student/${id}`,
-    CHALLAN: (id: string) => `/fees/${id}/challan`,
-    OVERDUE: '/fees/overdue'
-  },
-  ATTENDANCE: {
-    MARK_STUDENT: '/attendance/CreateStudentAttendance',
-    CLASS: (id: string) => `/attendance/GetStudentAttendanceByClass/${id}`,
-    MONTHLY: (id: string) => `/attendance/GetMonthlyStudentAttendance/${id}`
+    GENERATE_VOUCHERS: '/fees/GenerateFeeVouchers'
   },
   STUDENT_ATTENDANCE: {
     REGISTERS: '/student-attendance/GetAttendanceRegisters',
@@ -107,6 +92,7 @@ export const API = {
     ATTENDANCE: '/student-portal/GetMyAttendance',
     FEES: '/student-portal/GetMyFees',
     VOUCHER: '/student-portal/GetMyVoucher',
+    FAMILY: '/student-portal/GetMyFamily',
     PROFILE: '/student-portal/GetMyProfile',
     UPDATE_CONTACT: '/student-portal/UpdateMyContact'
   },
@@ -141,13 +127,61 @@ export const API = {
     APPROVE_RESULT: (paperId: number) => `/exams/ApprovePaperResult/${paperId}`,
     RETURN_RESULT: (paperId: number) => `/exams/ReturnPaperResult/${paperId}`
   },
-  RESULTS: {
-    CLASS: (id: string) => `/results/GetResultsByClass/${id}`,
-    CREATE: '/results/CreateResult',
-    STUDENT: (id: string) => `/results/GetStudentResults/${id}`,
-    PDF: (id: string) => `/results/GetStudentResultPdf/${id}`,
-    LOCK: (id: string) => `/results/LockExamResults/${id}`,
-    UNLOCK: (id: string) => `/results/UnlockExamResults/${id}`
+  FAMILIES: {
+    LIST: '/families/GetAllFamilies',
+    SUGGESTIONS: '/families/GetFamilySuggestions',
+    GET: (id: number) => `/families/GetFamily/${id}`,
+    CREATE: '/families/CreateFamily',
+    UPDATE: (id: number) => `/families/UpdateFamily/${id}`,
+    DELETE: (id: number) => `/families/DeleteFamily/${id}`,
+    PAYMENT: (id: number) => `/families/CreateFamilyPayment/${id}`
+  },
+  ADMISSIONS: {
+    LIST: '/admissions/GetAllInquiries',
+    SUMMARY: '/admissions/GetInquirySummary',
+    GET: (id: number) => `/admissions/GetInquiry/${id}`,
+    CREATE: '/admissions/CreateInquiry',
+    UPDATE: (id: number) => `/admissions/UpdateInquiry/${id}`,
+    DELETE: (id: number) => `/admissions/DeleteInquiry/${id}`,
+    ADD_FOLLOW_UP: (id: number) => `/admissions/AddFollowUp/${id}`,
+    LINK_STUDENT: (id: number) => `/admissions/LinkAdmittedStudent/${id}`
+  },
+  SUBSTITUTIONS: {
+    DAY: '/substitutions/GetSubstitutionDay',
+    FREE_TEACHERS: '/substitutions/GetFreeTeachers',
+    ASSIGN: '/substitutions/AssignSubstitute',
+    AUTO_ASSIGN: '/substitutions/AutoAssignSubstitutes',
+    REMOVE: (id: number) => `/substitutions/RemoveSubstitute/${id}`,
+    MINE: '/substitutions/GetMySubstitutions'
+  },
+  EXAM_SEATING: {
+    ROOMS: '/exam-seating/GetExamRooms',
+    CREATE_ROOM: '/exam-seating/CreateExamRoom',
+    UPDATE_ROOM: (id: number) => `/exam-seating/UpdateExamRoom/${id}`,
+    DELETE_ROOM: (id: number) => `/exam-seating/DeleteExamRoom/${id}`,
+    PLAN: (examId: number) => `/exam-seating/GetSeatingPlan/${examId}`,
+    GENERATE: (examId: number) => `/exam-seating/GenerateSeatingPlan/${examId}`,
+    DELETE_PLAN: (examId: number) => `/exam-seating/DeleteSeatingPlan/${examId}`,
+    CHART: (examId: number) => `/exam-seating/GetRoomChart/${examId}`,
+    DUTY_TEACHERS: (examId: number) => `/exam-seating/GetDutyTeachers/${examId}`,
+    SET_DUTY: (examId: number) => `/exam-seating/SetRoomDuty/${examId}`,
+    MY_DUTIES: '/exam-seating/GetMyExamDuties'
+  },
+  DOCUMENTS: {
+    CERTIFICATES: '/documents/GetAllCertificates',
+    CERTIFICATE: (id: number) => `/documents/GetCertificate/${id}`,
+    ISSUE: '/documents/IssueCertificate',
+    CANCEL: (id: number) => `/documents/CancelCertificate/${id}`,
+    STUDENT_DUES: (studentId: string) => `/documents/GetStudentDues/${encodeURIComponent(studentId)}`,
+    ADMIT_CARDS: (examId: number) => `/documents/GetAdmitCards/${examId}`,
+    RESULT_CARDS: (examId: number) => `/documents/GetResultCards/${examId}`
+  },
+  BOARD_REGISTRATION: {
+    CLASS: (classId: string) => `/board-registration/GetBoardClass/${encodeURIComponent(classId)}`,
+    SAVE: (studentId: string) => `/board-registration/SaveBoardDetails/${encodeURIComponent(studentId)}`,
+    PHOTO: (studentId: string) => `/board-registration/GetStudentPhoto/${encodeURIComponent(studentId)}`,
+    UPLOAD_PHOTO: (studentId: string) => `/board-registration/UploadStudentPhoto/${encodeURIComponent(studentId)}`,
+    REMOVE_PHOTO: (studentId: string) => `/board-registration/RemoveStudentPhoto/${encodeURIComponent(studentId)}`
   },
   SCHEDULES: {
     LIST: '/schedules',
@@ -178,9 +212,7 @@ export const API = {
   },
   ANNOUNCEMENTS: {
     LIST: '/announcements/GetSchoolAnnouncements',
-    CREATE: '/school/announcements/CreateSchoolAnnouncement',
-    UPDATE: (id: string) => `/announcements/${id}`,
-    DELETE: (id: string) => `/announcements/${id}`
+    CREATE: '/school/announcements/CreateSchoolAnnouncement'
   },
   SCHOOL: {
     ANNOUNCEMENTS: '/school/announcements/GetAllSchoolAnnouncements',
@@ -193,8 +225,6 @@ export const API = {
   },
   ADMIN: {
     DASHBOARD: '/admin/GetAdminDashboard',
-    TEACHERS: '/admin/teachers',
-    TEACHER: (id: string) => `/admin/teachers/${id}`,
   },
   SUPER_ADMIN: {
     DASHBOARD: '/SuperAdmin/GetSuperAdminDashboardData',
@@ -211,7 +241,6 @@ export const API = {
     REVENUE: '/SuperAdmin/finance/summary',
     REVENUE_ANALYTICS: '/SuperAdmin/GetSuperAdminRevenueAnalytics',
     AUDIT_LOGS: '/SuperAdmin/GetSuperAdminAuditLogs',
-    SUBSCRIPTIONS: '/super-admin/subscriptions',
     ANALYTICS: '/SuperAdmin/GetSuperAdminAnalyticsDashboard',
     ANNOUNCEMENTS: '/super-admin/announcements/GetAllSuperAdminAnnouncements',
     CREATE_ANNOUNCEMENT: '/super-admin/announcements/CreateSuperAdminAnnouncement',

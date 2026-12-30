@@ -1,0 +1,9 @@
+@use '../../office-page' as theme;
+
+@include theme.base;
+
+@media print {
+  :host {
+    display: none;
+  }
+}

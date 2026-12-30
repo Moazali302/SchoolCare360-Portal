@@ -1,0 +1,15 @@
+@use '../exam-card' as card;
+
+@include card.exam-card;
+
+// Two short cards fit on one page.
+@media print {
+  .sheet {
+    margin-bottom: 14mm;
+    break-inside: avoid;
+
+    + .sheet {
+      break-before: auto;
+    }
+  }
+}

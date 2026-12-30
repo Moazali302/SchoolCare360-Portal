@@ -1,0 +1,243 @@
+<main class="page">
+  <header class="head">
+    <div>
+      <h1>New Admissions</h1>
+      <p>Parents who asked about an admission, and when to call them again</p>
+    </div>
+    <a class="btn btn--primary" routerLink="/admin/admissions/add">+ Add inquiry</a>
+  </header>
+
+  @let numbers = summary.data();
+  <section class="stats" aria-label="Inquiries at a glance">
+    <article class="card stat">
+      <span>Open</span><strong>{{ numbers?.open ?? '—' }}</strong>
+    </article>
+    <button
+      type="button"
+      class="card stat"
+      [attr.aria-pressed]="due() === 'today'"
+      (click)="showDue('today')"
+    >
+      <span>Call today</span><strong>{{ numbers?.dueToday ?? '—' }}</strong>
+    </button>
+    <button
+      type="button"
+      class="card stat"
+      [attr.aria-pressed]="due() === 'overdue'"
+      (click)="showDue('overdue')"
+    >
+      <span>Call is late</span>
+      <strong [class.is-late]="numbers?.overdue">{{ numbers?.overdue ?? '—' }}</strong>
+    </button>
+    <article class="card stat">
+      <span>Admitted this month</span><strong>{{ numbers?.admittedThisMonth ?? '—' }}</strong>
+    </article>
+  </section>
+
+  @if (inquiries.data(); as data) {
+    <div class="columns">
+      <section class="card" [attr.aria-busy]="inquiries.isLoading()">
+        <div class="fields filters">
+          <label class="field">
+            Search
+            <input
+              type="search"
+              maxlength="100"
+              placeholder="Child, parent or phone"
+              [(ngModel)]="searchText"
+            />
+          </label>
+          <label class="field">
+            Status
+            <select [(ngModel)]="status">
+              <option value="">All</option>
+              @for (option of statuses; track option[0]) {
+                <option [value]="option[0]">{{ option[1] }}</option>
+              }
+            </select>
+          </label>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Child</th>
+                <th scope="col">Class</th>
+                <th scope="col">Status</th>
+                <th scope="col">Next call</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (inquiry of data.items; track inquiry.id) {
+                <tr [class.is-selected]="selectedId() === inquiry.id">
+                  <th scope="row">
+                    <button type="button" class="link" (click)="selectedId.set(inquiry.id)">
+                      {{ inquiry.studentName }}
+                    </button>
+                    <small>{{ inquiry.guardianName }}, {{ inquiry.phone }}</small>
+                  </th>
+                  <td>{{ inquiry.className ?? '—' }}</td>
+                  <td>
+                    <app-badge [tone]="statusTones[inquiry.status]">{{
+                      statusLabels[inquiry.status]
+                    }}</app-badge>
+                  </td>
+                  <td [class.is-late]="inquiry.isOverdue">
+                    {{ (inquiry.nextFollowUp | date: 'd MMM') ?? '—' }}
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="4">No inquiry here.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (data.total) {
+          <app-pagination
+            [page]="data.page"
+            [limit]="data.limit"
+            [total]="data.total"
+            [isDisabled]="inquiries.isLoading()"
+            (pageChange)="page.set($event)"
+          />
+        }
+      </section>
+
+      @if (selectedId() === null) {
+        <section class="card">
+          <p class="hint">Choose a child to see the calls and add a new one.</p>
+        </section>
+      } @else if (selected.data(); as inquiry) {
+        <section class="card stack" [attr.aria-busy]="selected.isLoading()">
+          <div class="card__head">
+            <h2>{{ inquiry.studentName }}</h2>
+            <app-badge [tone]="statusTones[inquiry.status]">{{
+              statusLabels[inquiry.status]
+            }}</app-badge>
+          </div>
+          <dl class="facts">
+            <div>
+              <dt>Parent</dt>
+              <dd>{{ inquiry.guardianName }}</dd>
+            </div>
+            <div>
+              <dt>Phone</dt>
+              <dd>
+                <a class="link" [href]="'tel:' + inquiry.phone">{{ inquiry.phone }}</a>
+              </dd>
+            </div>
+            <div>
+              <dt>Class</dt>
+              <dd>{{ inquiry.className ?? 'Not decided' }}</dd>
+            </div>
+            <div>
+              <dt>Previous school</dt>
+              <dd>{{ inquiry.previousSchool || '—' }}</dd>
+            </div>
+            <div>
+              <dt>Found us</dt>
+              <dd>{{ sourceLabels[inquiry.source] }}</dd>
+            </div>
+          </dl>
+          <div class="actions">
+            @if (inquiry.studentId) {
+              <a class="btn btn--sm" [routerLink]="['/admin/students', inquiry.studentId]"
+                >Open student</a
+              >
+            } @else {
+              <a
+                class="btn btn--sm btn--primary"
+                routerLink="/admin/students/add"
+                [queryParams]="{ inquiry: inquiry.id }"
+                >Admit student</a
+              >
+            }
+            <a class="btn btn--sm" [routerLink]="['/admin/admissions', inquiry.id, 'edit']">Edit</a>
+            <button
+              type="button"
+              class="btn btn--sm btn--danger"
+              (click)="isConfirmingDelete.set(true)"
+            >
+              Delete
+            </button>
+          </div>
+
+          @if (inquiry.status !== 'admitted') {
+            <form class="stack follow-up" novalidate (ngSubmit)="addFollowUp(inquiry)">
+              <h3>{{ isClosed() ? 'They called again' : 'Add a follow-up' }}</h3>
+              <label class="field">
+                What was discussed
+                <textarea
+                  name="note"
+                  rows="2"
+                  [maxlength]="noteMaxLength"
+                  [(ngModel)]="note"
+                ></textarea>
+              </label>
+              <div class="fields">
+                <label class="field">
+                  Status now
+                  <select name="nextStatus" [(ngModel)]="nextStatus">
+                    @for (option of followUpStatuses; track option[0]) {
+                      <option [value]="option[0]">{{ option[1] }}</option>
+                    }
+                  </select>
+                </label>
+                @if (nextStatus() !== 'lost') {
+                  <label class="field">
+                    Call again on
+                    <input
+                      type="date"
+                      name="nextFollowUp"
+                      [min]="today"
+                      [(ngModel)]="nextFollowUp"
+                    />
+                  </label>
+                }
+              </div>
+              <button
+                type="submit"
+                class="btn btn--primary"
+                [disabled]="!note().trim() || saving.isBusy()"
+              >
+                {{ saving.isBusy() ? 'Saving…' : 'Save follow-up' }}
+              </button>
+            </form>
+          }
+
+          <ul class="history">
+            @for (followUp of inquiry.followUps; track followUp.id) {
+              <li>
+                {{ followUp.note }}
+                <small
+                  >{{ followUp.createdAt | date: 'd MMM y' }} · {{ statusLabels[followUp.status]
+                  }}{{ followUp.author ? ' · ' + followUp.author : '' }}</small
+                >
+              </li>
+            }
+          </ul>
+        </section>
+
+        @if (isConfirmingDelete()) {
+          <app-confirm-dialog
+            heading="Delete this inquiry?"
+            confirmLabel="Delete"
+            busyLabel="Deleting…"
+            [isDanger]="true"
+            [isBusy]="deleting.isBusy()"
+            (confirmed)="remove(inquiry)"
+            (cancelled)="isConfirmingDelete.set(false)"
+          >
+            {{ inquiry.studentName }} and all follow-ups will be removed.
+          </app-confirm-dialog>
+        }
+      } @else {
+        <app-load-state [source]="selected" what="this inquiry" />
+      }
+    </div>
+  } @else {
+    <app-load-state [source]="inquiries" what="the inquiries" />
+  }
+</main>

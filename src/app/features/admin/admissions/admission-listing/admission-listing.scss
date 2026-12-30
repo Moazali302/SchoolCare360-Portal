@@ -1,0 +1,75 @@
+@use '../../office-page' as theme;
+
+@include theme.base;
+
+.filters {
+  margin-bottom: 14px;
+}
+.table-wrap {
+  @include theme.scroll-table(480px);
+
+  margin-bottom: 14px;
+
+  .is-selected > * {
+    background: #f5f7fd;
+  }
+}
+.is-late {
+  color: theme.$danger;
+  font-weight: 600;
+}
+
+.stat {
+  font: inherit;
+  text-align: left;
+
+  span {
+    display: block;
+    color: theme.$ink-soft;
+    font-size: 13px;
+  }
+  strong {
+    @include theme.figure;
+
+    font-size: 26px;
+  }
+  &[aria-pressed='true'] {
+    border-color: theme.$brand;
+    box-shadow: 0 0 0 1px theme.$brand;
+  }
+}
+button.stat {
+  cursor: pointer;
+  @include theme.focus-ring;
+}
+
+.facts {
+  @include theme.facts;
+}
+.follow-up {
+  padding: 16px;
+  border-radius: 12px;
+  background: #f5f7fd;
+
+  h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+  }
+}
+.history {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    padding: 10px 0;
+    border-top: 1px solid theme.$line;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+  small {
+    display: block;
+    color: theme.$ink-soft;
+  }
+}

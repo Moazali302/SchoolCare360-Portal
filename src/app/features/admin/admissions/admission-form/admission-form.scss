@@ -1,0 +1,8 @@
+@use '../../office-page' as theme;
+
+@include theme.base;
+
+.form {
+  width: 100%;
+  max-width: 760px;
+}
