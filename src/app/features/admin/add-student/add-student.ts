@@ -17,7 +17,8 @@ import {
   Validators,
 } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { Observable, Subscription, Subject, takeUntil } from 'rxjs';
+import { Observable, Subscription, Subject, catchError, of, switchMap, takeUntil } from 'rxjs';
+import { AdmissionsService } from '@app/core/services/admissions.service';
 import { AdminStudentsService } from '@app/core/services/admin-students.service';
 import {
   StudentClassOption,
@@ -54,9 +55,12 @@ export class AddStudentComponent implements OnInit, OnDestroy {
   /** Null while adding a new student. */
   readonly studentId: string | null;
   private readonly isFromDetail: boolean;
+  /** The admission inquiry this student comes from. */
+  private readonly inquiryId: number | null;
   isLoadingStudent = false;
   studentLoadError = '';
   hasLogin = true;
+  private wantedClassId: string | null = null;
   backendFieldErrors: Record<string, string> = {};
 
   private readonly fb = new FormBuilder();
@@ -88,6 +92,7 @@ export class AddStudentComponent implements OnInit, OnDestroy {
 
   constructor(
     private readonly studentsService: AdminStudentsService,
+    private readonly admissionsService: AdmissionsService,
     private readonly toaster: ToastService,
     private readonly router: Router,
     private readonly cdr: ChangeDetectorRef,
@@ -95,6 +100,7 @@ export class AddStudentComponent implements OnInit, OnDestroy {
   ) {
     this.studentId = route.snapshot.paramMap.get('studentId');
     this.isFromDetail = route.snapshot.queryParamMap.get('from') === 'detail';
+    this.inquiryId = this.studentId ? null : Number(route.snapshot.queryParamMap.get('inquiry')) || null;
   }
 
   ngOnInit(): void {
@@ -106,6 +112,7 @@ export class AddStudentComponent implements OnInit, OnDestroy {
     this.loadClasses();
     this.loadStatuses();
     if (this.studentId) this.loadStudent(this.studentId);
+    if (this.inquiryId) this.loadInquiry(this.inquiryId);
   }
 
   ngOnDestroy(): void {
@@ -221,6 +228,7 @@ export class AddStudentComponent implements OnInit, OnDestroy {
     this.classRequest = this.studentsService.getClassOptions().subscribe({
       next: (classes) => {
         this.classes = classes;
+        this.selectWantedClass();
         this.isLoadingClasses = false;
         this.cdr.markForCheck();
       },
@@ -270,6 +278,38 @@ export class AddStudentComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** The class field shows a name, so it is filled once the classes are there. */
+  private loadInquiry(id: number): void {
+    this.studentRequest = this.admissionsService.get(id).subscribe({
+      next: (inquiry) => {
+        this.form.patchValue({
+          name: inquiry.studentName,
+          parent_name: inquiry.guardianName,
+          parent_phone: inquiry.phone,
+        });
+        this.wantedClassId = inquiry.classId;
+        this.selectWantedClass();
+        this.cdr.markForCheck();
+      },
+      // The error interceptor shows the reason; the form can still be filled in.
+      error: () => undefined,
+    });
+  }
+
+  /** The student is saved by now, so a failure here must not look like one of the form. */
+  private closeInquiry(studentId: string): Observable<unknown> {
+    return this.inquiryId
+      ? this.admissionsService.linkStudent(this.inquiryId, studentId).pipe(catchError(() => of(null)))
+      : of(null);
+  }
+
+  private selectWantedClass(): void {
+    const wanted = this.classes.find(({ id }) => id === this.wantedClassId);
+    if (!wanted || this.form.controls.class_id.value) return;
+    this.classSearchText = this.classOptionLabel(wanted);
+    this.form.controls.class_id.setValue(wanted.id);
+  }
+
   cancel(): void {
     this.leave();
   }
@@ -313,7 +353,9 @@ export class AddStudentComponent implements OnInit, OnDestroy {
     const email = raw.email.trim();
     const request$: Observable<unknown> = this.studentId
       ? this.studentsService.updateStudent(this.studentId, { ...payload, ...(email ? { email } : {}) })
-      : this.studentsService.createStudent({ ...payload, email, password: raw.password });
+      : this.studentsService
+          .createStudent({ ...payload, email, password: raw.password })
+          .pipe(switchMap(({ data }) => this.closeInquiry(String(data.id))));
     this.saveRequest = request$.subscribe({
       next: () => {
         this.form.controls.password.setValue('', { emitEvent: false });
@@ -370,6 +412,10 @@ export class AddStudentComponent implements OnInit, OnDestroy {
   private leave(): void {
     if (this.studentId && this.isFromDetail) {
       void this.router.navigate(['/admin/students', this.studentId]);
+      return;
+    }
+    if (this.inquiryId) {
+      void this.router.navigate(['/admin/admissions']);
       return;
     }
     void this.router.navigate([this.studentId ? '/admin/students/records' : '/admin/students']);

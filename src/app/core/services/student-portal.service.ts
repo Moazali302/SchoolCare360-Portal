@@ -4,6 +4,7 @@ import { toHttpParams } from '@app/shared/utlis/paging.util';
 import { API } from '../constants/api.constants';
 import {
   DateSheet,
+  FamilyMember,
   StudentAttendanceRecord,
   StudentContactPayload,
   StudentDashboard,
@@ -48,6 +49,11 @@ export class StudentPortalService {
   /** The newest voucher unless a bill is given. */
   getVoucher(billId?: string): Observable<StudentVoucher> {
     return this.get(API.STUDENT_PORTAL.VOUCHER, { billId });
+  }
+
+  /** Empty without a family account. */
+  getFamily(): Observable<FamilyMember[]> {
+    return this.get(API.STUDENT_PORTAL.FAMILY);
   }
 
   getProfile(): Observable<StudentProfile> {

@@ -1,0 +1,49 @@
+@use '../../office-page' as theme;
+
+@include theme.base;
+
+.table-wrap {
+  @include theme.scroll-table(480px);
+
+  margin-bottom: 14px;
+}
+.search {
+  flex: 0 1 280px;
+}
+
+.suggestions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: grid;
+    grid-template-columns: minmax(140px, 1fr) minmax(0, 2fr) auto;
+    align-items: center;
+    gap: 8px 16px;
+    padding: 12px 0;
+    border-top: 1px solid theme.$line;
+    font-size: 14px;
+
+    @media (max-width: 760px) {
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: start;
+    }
+  }
+  small {
+    display: block;
+    color: theme.$ink-soft;
+  }
+  p {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+  }
+  span {
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: #eceff7;
+    font-size: 13px;
+  }
+}

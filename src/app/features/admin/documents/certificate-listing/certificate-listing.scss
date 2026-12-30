@@ -1,0 +1,20 @@
+@use '../../office-page' as theme;
+
+@include theme.base;
+
+.table-wrap {
+  @include theme.scroll-table(560px);
+
+  margin-bottom: 14px;
+}
+.search {
+  flex: 0 1 280px;
+}
+.notice {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #fdedb8;
+  color: theme.$navy-deep;
+  font-size: 14px;
+}

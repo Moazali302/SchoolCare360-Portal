@@ -1,0 +1,114 @@
+<main class="page">
+  <header class="head">
+    <div>
+      <h1>Family Accounts</h1>
+      <p>
+        Brothers and sisters together: one balance, one payment, one login to switch between them
+      </p>
+    </div>
+    <a class="btn btn--primary" routerLink="/admin/families/add">+ Add family</a>
+  </header>
+
+  @if (shownSuggestions().length) {
+    <section class="card">
+      <div class="card__head">
+        <div>
+          <h2>These look like families</h2>
+          <p class="hint">Their parent phone number is the same.</p>
+        </div>
+        @if ((suggestions.data()?.length ?? 0) > shownSuggestions().length) {
+          <button type="button" class="link" (click)="isShowingAll.set(true)">
+            Show all {{ suggestions.data()?.length }}
+          </button>
+        }
+      </div>
+      <ul class="suggestions">
+        @for (suggestion of shownSuggestions(); track suggestion.phone) {
+          <li>
+            <div>
+              <strong>{{ suggestion.guardianName }}</strong>
+              <small>{{ suggestion.phone }}</small>
+            </div>
+            <p>
+              @for (student of suggestion.students; track student.id) {
+                <span
+                  >{{ student.name }}{{ student.className ? ' · ' + student.className : '' }}</span
+                >
+              }
+            </p>
+            <button
+              type="button"
+              class="btn btn--sm"
+              [disabled]="creating.isBusy()"
+              [attr.aria-label]="'Create the family of ' + suggestion.guardianName"
+              (click)="create(suggestion)"
+            >
+              Create family
+            </button>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  @if (families.data(); as data) {
+    <section class="card" [attr.aria-busy]="families.isLoading()">
+      <div class="card__head">
+        <h2>All families</h2>
+        <label class="field search">
+          <input
+            #searchBox
+            type="search"
+            maxlength="100"
+            aria-label="Search families"
+            placeholder="Parent, phone or child"
+            [value]="searchText()"
+            (input)="searchText.set(searchBox.value)"
+          />
+        </label>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Parent</th>
+              <th scope="col">Children</th>
+              <th scope="col" class="amount">To pay</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (family of data.items; track family.id) {
+              <tr>
+                <th scope="row">
+                  <a class="link" [routerLink]="['/admin/families', family.id]">{{
+                    family.guardianName
+                  }}</a>
+                  <small>{{ family.phone }}</small>
+                </th>
+                <td>{{ family.children.join(', ') || '—' }}</td>
+                <td class="amount is-strong">{{ formatPkr(family.balance) }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="3">
+                  {{ search() ? 'No family matches this search.' : 'No family account yet.' }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (data.total) {
+        <app-pagination
+          [page]="data.page"
+          [limit]="data.limit"
+          [total]="data.total"
+          [isDisabled]="families.isLoading()"
+          (pageChange)="page.set($event)"
+        />
+      }
+    </section>
+  } @else {
+    <app-load-state [source]="families" what="the families" />
+  }
+</main>

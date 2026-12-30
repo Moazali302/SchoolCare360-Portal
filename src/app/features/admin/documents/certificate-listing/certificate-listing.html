@@ -1,0 +1,192 @@
+<main class="page">
+  <header class="head">
+    <div>
+      <h1>{{ title }}</h1>
+      <p>Each one gets its own number and is kept here</p>
+    </div>
+  </header>
+
+  <form class="card stack" novalidate (ngSubmit)="issue()">
+    <h2>Issue a certificate</h2>
+    <div class="fields">
+      <app-student-picker status="" [(classId)]="classId" [(studentId)]="studentId" />
+      <label class="field">
+        Date of issue
+        <input type="date" name="issueDate" [(ngModel)]="issueDate" />
+      </label>
+      <label class="field">
+        Conduct
+        <input
+          type="text"
+          name="conduct"
+          list="conducts"
+          [maxlength]="textMaxLength"
+          [(ngModel)]="conduct"
+        />
+      </label>
+    </div>
+    @if (isLeaving) {
+      <div class="fields">
+        <label class="field">
+          Leaving date
+          <input type="date" name="leavingDate" [(ngModel)]="leavingDate" />
+        </label>
+        <label class="field">
+          Reason for leaving
+          <input
+            type="text"
+            name="reason"
+            list="reasons"
+            [maxlength]="textMaxLength"
+            [(ngModel)]="reason"
+          />
+        </label>
+        <label class="field">
+          The student after this
+          <select name="studentStatus" [(ngModel)]="studentStatus">
+            <option value="">Stays enrolled for now</option>
+            <option value="StruckOff">Struck off</option>
+            <option value="PassOut">Passed out</option>
+          </select>
+        </label>
+      </div>
+      @if (studentStatus()) {
+        <p class="hint">The student will be marked as left and can no longer log in.</p>
+      }
+    }
+    <label class="field">
+      Remarks (optional)
+      <input type="text" name="remarks" [maxlength]="textMaxLength" [(ngModel)]="remarks" />
+    </label>
+    <datalist id="conducts">
+      @for (option of conducts; track option) {
+        <option [value]="option"></option>
+      }
+    </datalist>
+    <datalist id="reasons">
+      @for (option of reasons; track option) {
+        <option [value]="option"></option>
+      }
+    </datalist>
+
+    @if (dues.data(); as open) {
+      @if (open.amount > 0) {
+        <p class="notice" role="status">
+          {{ formatPkr(open.amount) }} is still unpaid on {{ open.bills }}
+          {{ open.bills === 1 ? 'bill' : 'bills' }} of this student.
+        </p>
+      }
+    } @else if (dues.error()) {
+      <p class="notice" role="alert">{{ dues.error() }}</p>
+    }
+
+    <div class="actions">
+      <button type="submit" class="btn btn--gold" [disabled]="!!problem() || issuing.isBusy()">
+        {{ issuing.isBusy() ? 'Issuing…' : 'Issue and print' }}
+      </button>
+      @if (problem()) {
+        <p class="hint">{{ problem() }}</p>
+      }
+    </div>
+  </form>
+
+  @if (certificates.data(); as data) {
+    <section class="card" [attr.aria-busy]="certificates.isLoading()">
+      <div class="card__head">
+        <h2>Issued</h2>
+        <label class="field search">
+          <input
+            type="search"
+            aria-label="Search certificates"
+            maxlength="100"
+            placeholder="Student name or roll number"
+            [(ngModel)]="searchText"
+          />
+        </label>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Number</th>
+              <th scope="col">Student</th>
+              <th scope="col">Issued</th>
+              <th scope="col">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (certificate of data.items; track certificate.id) {
+              <tr>
+                <th scope="row">
+                  {{ certificate.number }}
+                  @if (certificate.isCancelled) {
+                    <app-badge tone="danger">Cancelled</app-badge>
+                  }
+                </th>
+                <td>
+                  {{ certificate.data.studentName }}
+                  <small
+                    >{{ certificate.data.className ?? 'No class' }},
+                    {{ certificate.data.fatherName }}</small
+                  >
+                </td>
+                <td>{{ certificate.issueDate | date: 'd MMM y' }}</td>
+                <td>
+                  <div class="actions">
+                    <a
+                      class="btn btn--sm"
+                      [routerLink]="['/admin/documents/certificates', certificate.id]"
+                      [attr.aria-label]="'Open ' + certificate.number"
+                      >Open</a
+                    >
+                    @if (!certificate.isCancelled) {
+                      <button
+                        type="button"
+                        class="btn btn--sm btn--danger"
+                        [attr.aria-label]="'Cancel ' + certificate.number"
+                        (click)="cancelling.set(certificate)"
+                      >
+                        Cancel
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="4">
+                  {{ search() ? 'No certificate matches this search.' : 'Nothing issued yet.' }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (data.total) {
+        <app-pagination
+          [page]="data.page"
+          [limit]="data.limit"
+          [total]="data.total"
+          [isDisabled]="certificates.isLoading()"
+          (pageChange)="page.set($event)"
+        />
+      }
+    </section>
+  } @else {
+    <app-load-state [source]="certificates" what="the certificates" />
+  }
+
+  @if (cancelling(); as certificate) {
+    <app-confirm-dialog
+      heading="Cancel this certificate?"
+      confirmLabel="Cancel certificate"
+      [isDanger]="true"
+      [isBusy]="savingCancel.isBusy()"
+      (confirmed)="cancel(certificate)"
+      (cancelled)="cancelling.set(null)"
+    >
+      {{ certificate.number }} of {{ certificate.data.studentName }} stays in the list as cancelled.
+      Its number is not used again.
+    </app-confirm-dialog>
+  }
+</main>

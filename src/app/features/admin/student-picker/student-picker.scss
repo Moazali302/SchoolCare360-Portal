@@ -1,0 +1,8 @@
+@use '../fees/fees-theme' as theme;
+
+:host {
+  display: contents;
+}
+.field {
+  @include theme.field;
+}

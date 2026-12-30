@@ -63,6 +63,76 @@ export const adminRoutes: Routes = [
   { path: 'schedule/:id/edit', component: ScheduleFormComponent },
   { path: 'schedule/:id', component: ScheduleViewComponent },
   { path: 'schedule', component: ScheduleListingComponent },
+  {
+    path: 'admissions/add',
+    loadComponent: () => import('./admissions/admission-form/admission-form').then((m) => m.AdmissionFormComponent),
+  },
+  {
+    path: 'admissions/:id/edit',
+    loadComponent: () => import('./admissions/admission-form/admission-form').then((m) => m.AdmissionFormComponent),
+  },
+  {
+    path: 'admissions',
+    loadComponent: () => import('./admissions/admission-listing/admission-listing').then((m) => m.AdmissionListingComponent),
+  },
+  {
+    path: 'families/add',
+    loadComponent: () => import('./families/family-form/family-form').then((m) => m.FamilyFormComponent),
+  },
+  {
+    path: 'families/:id/edit',
+    loadComponent: () => import('./families/family-form/family-form').then((m) => m.FamilyFormComponent),
+  },
+  {
+    path: 'families/:id',
+    loadComponent: () => import('./families/family-detail/family-detail').then((m) => m.FamilyDetailComponent),
+  },
+  {
+    path: 'families',
+    loadComponent: () => import('./families/family-listing/family-listing').then((m) => m.FamilyListingComponent),
+  },
+  {
+    path: 'substitutions',
+    loadComponent: () => import('./substitutions/substitutions').then((m) => m.SubstitutionsComponent),
+  },
+  {
+    path: 'exam-seating/plan',
+    loadComponent: () => import('./exam-seating/seating-plan/seating-plan').then((m) => m.SeatingPlanComponent),
+  },
+  {
+    path: 'exam-seating/chart',
+    loadComponent: () => import('./exam-seating/room-chart/room-chart').then((m) => m.RoomChartComponent),
+  },
+  {
+    path: 'exam-seating/rooms',
+    loadComponent: () => import('./exam-seating/exam-rooms/exam-rooms').then((m) => m.ExamRoomsComponent),
+  },
+  {
+    path: 'documents/leaving',
+    loadComponent: () => import('./documents/certificate-listing/certificate-listing').then((m) => m.CertificateListingComponent),
+    data: { type: 'leaving' },
+  },
+  {
+    path: 'documents/character',
+    loadComponent: () => import('./documents/certificate-listing/certificate-listing').then((m) => m.CertificateListingComponent),
+    data: { type: 'character' },
+  },
+  {
+    path: 'documents/certificates/:id',
+    loadComponent: () => import('./documents/certificate-print/certificate-print').then((m) => m.CertificatePrintComponent),
+  },
+  {
+    path: 'documents/admit-cards',
+    loadComponent: () => import('./documents/admit-cards/admit-cards').then((m) => m.AdmitCardsComponent),
+  },
+  {
+    path: 'documents/result-cards',
+    loadComponent: () => import('./documents/result-cards/result-cards').then((m) => m.ResultCardsComponent),
+  },
+  {
+    path: 'board-registration',
+    loadComponent: () => import('./board-registration/board-registration').then((m) => m.BoardRegistrationComponent),
+  },
   { path: 'announcements', component: AdminAnnouncementsComponent },
   { path: 'complaints/raise', component: RaiseComplaintComponent },
   { path: 'complaints', component: AdminComplaintsComponent },

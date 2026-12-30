@@ -25,3 +25,7 @@ export function normalizePakistanMobilePhone(value: string): string {
 export function toInternationalPhone(value: string): string {
   return `+92${value.replace(/\D/g, '').replace(/^(?:92|0)/, '')}`;
 }
+
+/** "0300-1234567" or "+923001234567" */
+export const isPakistanMobile = (value: string): boolean =>
+  /^(?:\+92|0)3\d{9}$/.test(value.replace(/[\s()-]/g, ''));

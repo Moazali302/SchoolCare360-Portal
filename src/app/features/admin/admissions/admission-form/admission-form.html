@@ -1,0 +1,98 @@
+<main class="page">
+  <header class="head">
+    <div>
+      <h1>{{ inquiryId ? 'Edit inquiry' : 'Add inquiry' }}</h1>
+      <p>A parent who asked about an admission</p>
+    </div>
+    <a class="back" routerLink="/admin/admissions"
+      ><span aria-hidden="true">‹</span> New admissions</a
+    >
+  </header>
+
+  <form class="card stack form" novalidate (ngSubmit)="save()">
+    <div class="fields">
+      <label class="field">
+        Child's name
+        <input
+          type="text"
+          name="studentName"
+          [maxlength]="nameMaxLength"
+          [(ngModel)]="studentName"
+        />
+      </label>
+      <label class="field">
+        Parent's name
+        <input
+          type="text"
+          name="guardianName"
+          [maxlength]="nameMaxLength"
+          [(ngModel)]="guardianName"
+        />
+      </label>
+    </div>
+    <div class="fields">
+      <label class="field">
+        Mobile number
+        <input
+          type="tel"
+          name="phone"
+          maxlength="20"
+          placeholder="0300-1234567"
+          [(ngModel)]="phone"
+        />
+      </label>
+      <label class="field">
+        Class they want
+        <select name="classId" [(ngModel)]="classId">
+          <option value="">Not decided</option>
+          @for (option of classes(); track option.id) {
+            <option [value]="option.id">{{ option.label }}</option>
+          }
+        </select>
+      </label>
+    </div>
+    <div class="fields">
+      <label class="field">
+        Previous school (optional)
+        <input
+          type="text"
+          name="previousSchool"
+          [maxlength]="nameMaxLength"
+          [(ngModel)]="previousSchool"
+        />
+      </label>
+      <label class="field">
+        How they found us
+        <select name="source" [(ngModel)]="source">
+          @for (option of sources; track option[0]) {
+            <option [value]="option[0]">{{ option[1] }}</option>
+          }
+        </select>
+      </label>
+    </div>
+    @if (!inquiryId) {
+      <div class="fields">
+        <label class="field">
+          Call them again on (optional)
+          <input type="date" name="nextFollowUp" [min]="today" [(ngModel)]="nextFollowUp" />
+        </label>
+      </div>
+      <label class="field">
+        Note (optional)
+        <textarea name="note" rows="3" [maxlength]="noteMaxLength" [(ngModel)]="note"></textarea>
+      </label>
+    }
+    <div class="actions">
+      <button
+        type="submit"
+        class="btn btn--gold"
+        [disabled]="!!problem() || saving.isBusy() || loading.isBusy()"
+      >
+        {{ saving.isBusy() ? 'Saving…' : 'Save inquiry' }}
+      </button>
+      @if (problem() && !loading.isBusy()) {
+        <p class="hint">{{ problem() }}</p>
+      }
+    </div>
+  </form>
+</main>

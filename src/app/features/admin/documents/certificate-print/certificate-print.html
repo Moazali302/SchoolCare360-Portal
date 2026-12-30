@@ -1,0 +1,104 @@
+<main class="page">
+  @if (certificate.data(); as item) {
+    @let student = item.data;
+    @let word = words();
+    <header class="head no-print">
+      <div>
+        <h1>{{ item.number }}</h1>
+        <p>{{ student.studentName }}</p>
+      </div>
+      <div class="actions">
+        <a class="back" [routerLink]="['/admin/documents', item.type]"
+          ><span aria-hidden="true">‹</span> All certificates</a
+        >
+        <button
+          type="button"
+          class="btn btn--primary"
+          [disabled]="item.isCancelled || !school.data()"
+          (click)="print()"
+        >
+          Print or save PDF
+        </button>
+      </div>
+    </header>
+
+    <article class="sheet" [class.is-cancelled]="item.isCancelled">
+      <app-document-head [heading]="titles[item.type]" [school]="school.data()" />
+      <p class="line">
+        <span
+          >No. <strong>{{ item.number }}</strong></span
+        >
+        <span
+          >Date: <strong>{{ item.issueDate | date: 'd MMMM y' }}</strong></span
+        >
+      </p>
+
+      @if (item.type === 'leaving') {
+        <dl>
+          <div>
+            <dt>Name of student</dt>
+            <dd>{{ student.studentName }}</dd>
+          </div>
+          <div>
+            <dt>Father's name</dt>
+            <dd>{{ student.fatherName }}</dd>
+          </div>
+          <div>
+            <dt>Date of birth</dt>
+            <dd>{{ student.dob | date: 'd MMMM y' }}</dd>
+          </div>
+          <div>
+            <dt>Class and roll number</dt>
+            <dd>{{ student.className ?? '—' }}, {{ student.rollNo }}</dd>
+          </div>
+          <div>
+            <dt>Date of admission</dt>
+            <dd>{{ student.admissionDate | date: 'd MMMM y' }}</dd>
+          </div>
+          <div>
+            <dt>Date of leaving</dt>
+            <dd>{{ student.leavingDate | date: 'd MMMM y' }}</dd>
+          </div>
+          <div>
+            <dt>Reason for leaving</dt>
+            <dd>{{ student.reason }}</dd>
+          </div>
+          <div>
+            <dt>Conduct</dt>
+            <dd>{{ student.conduct }}</dd>
+          </div>
+          @if (student.remarks) {
+            <div>
+              <dt>Remarks</dt>
+              <dd>{{ student.remarks }}</dd>
+            </div>
+          }
+        </dl>
+        <p class="text">Certified that the above details are according to the school record.</p>
+      } @else {
+        <p class="text">
+          This is to certify that <strong>{{ student.studentName }}</strong>, {{ word.child }}
+          <strong>{{ student.fatherName }}</strong>, born on {{ student.dob | date: 'd MMMM y' }},
+          has been a student of this school since {{ student.admissionDate | date: 'd MMMM y'
+          }}{{ student.className ? ', last in ' + classTitle(student.className) : '' }}, roll number
+          {{ student.rollNo }}.
+        </p>
+        <p class="text">
+          To the best of our knowledge, {{ word.his }} conduct has been
+          <strong>{{ student.conduct }}</strong>. We wish {{ word.him }} success in the future.
+        </p>
+        @if (student.remarks) {
+          <p class="text">{{ student.remarks }}</p>
+        }
+      }
+
+      <div class="signatures">
+        <span>Prepared by</span>
+        <span>School stamp</span>
+        <span>{{ school.data()?.principalName }}<br />Principal</span>
+      </div>
+    </article>
+  } @else {
+    <app-load-state [source]="certificate" what="this certificate" />
+  }
+</main>

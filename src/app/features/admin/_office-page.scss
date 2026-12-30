@@ -1,0 +1,172 @@
+// What the admissions, family, substitution, seating, certificate and board screens are made
+// of, in the look of the fee screens; each screen adds only what is its own.
+@use './fees/fees-theme' as theme;
+@use '../../shared/styles/portal-page' as portal;
+@forward './fees/fees-theme';
+@forward '../../shared/styles/portal-page' show facts, person;
+
+@mixin base {
+  .page {
+    @include theme.page;
+    @include theme.head;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .btn {
+    @include theme.button;
+
+    &--danger {
+      color: theme.$danger;
+    }
+  }
+
+  .link {
+    @include theme.link;
+
+    font-size: 14px;
+  }
+
+  .card {
+    @include theme.card;
+
+    &__head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+  }
+
+  /// A wide part with a narrower one beside it, which drops below on a small screen.
+  .columns {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 16px;
+
+    > * {
+      min-width: 0;
+      box-sizing: border-box;
+      flex: 3 1 440px;
+    }
+    > :nth-child(2) {
+      flex: 2 1 300px;
+    }
+  }
+
+  .stack {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+    align-items: end;
+    gap: 14px;
+  }
+
+  .field {
+    @include theme.field;
+  }
+
+  .hint {
+    margin: 0;
+    color: theme.$ink-soft;
+    font-size: 13px;
+  }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 14px;
+  }
+}
+
+/// Put it on the wrapper; `$min-width` keeps the columns readable on a phone.
+@mixin scroll-table($min-width) {
+  overflow-x: auto;
+
+  table {
+    @include theme.table;
+
+    min-width: $min-width;
+  }
+  td,
+  tbody th {
+    overflow-wrap: anywhere;
+  }
+  small {
+    display: block;
+    color: theme.$ink-soft;
+    font-size: 12px;
+    font-weight: 400;
+  }
+}
+
+/// A printable sheet: seen as paper on the screen, alone on the page in print.
+@mixin sheet {
+  .sheet {
+    width: 100%;
+    max-width: 820px;
+    box-sizing: border-box;
+    margin: 0 auto;
+    padding: 40px 44px;
+    background: #fff;
+    box-shadow: 0 1px 4px rgb(18 29 69 / 14%);
+
+    @media screen and (max-width: 640px) {
+      padding: 24px 18px;
+    }
+  }
+
+  @media print {
+    .page {
+      display: block;
+      min-height: 0;
+      margin: 0;
+      padding: 0;
+      background: #fff;
+    }
+    .sheet {
+      max-width: none;
+      padding: 0;
+      box-shadow: none;
+      print-color-adjust: exact;
+
+      + .sheet {
+        break-before: page;
+      }
+    }
+    .no-print {
+      display: none !important;
+    }
+  }
+}
+
+/// Lines to sign on, side by side.
+@mixin signatures {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  margin-top: 64px;
+
+  span {
+    min-width: 0;
+    flex: 0 1 200px;
+    padding-top: 6px;
+    border-top: 1px solid theme.$ink;
+    font-size: 13px;
+    text-align: center;
+  }
+}

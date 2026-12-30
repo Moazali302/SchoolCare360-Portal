@@ -1,0 +1,49 @@
+// The printed admit and result cards.
+@use '../office-page' as theme;
+@forward '../office-page';
+
+@mixin exam-card {
+  @include theme.base;
+  @include theme.sheet;
+
+  .cards {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+
+    @media print {
+      display: block;
+    }
+  }
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px 20px;
+    margin: 18px 0;
+    color: theme.$ink-soft;
+    font-size: 12px;
+
+    strong {
+      display: block;
+      color: theme.$ink;
+      font-size: 14px;
+      overflow-wrap: anywhere;
+    }
+  }
+  .table-wrap {
+    @include theme.scroll-table(440px);
+
+    @media print {
+      overflow: visible;
+    }
+  }
+  .signatures {
+    @include theme.signatures;
+
+    align-items: flex-end;
+  }
+
+  @page {
+    margin: 12mm;
+  }
+}

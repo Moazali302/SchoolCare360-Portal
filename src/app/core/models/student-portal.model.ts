@@ -27,6 +27,9 @@ export interface StudentPaper {
   totalMarks: number;
   /** What the school wrote for the paper, usually its syllabus. */
   instructions: string | null;
+  /** Null until the school has made the seating plan. */
+  roomName: string | null;
+  seatNo: number | null;
 }
 
 export interface NextPaper extends StudentPaper {
@@ -167,6 +170,16 @@ export interface StudentDashboard {
   lastResult: { examName: string; grade: string; percent: number } | null;
   periods: StudentPeriod[];
   announcements: ReceivedAnnouncement[];
+}
+
+/** The student and the brothers and sisters on the same family account. */
+export interface FamilyMember {
+  id: string;
+  name: string;
+  className: string | null;
+  isCurrent: boolean;
+  /** Still to be paid. */
+  balance: number;
 }
 
 export interface StudentProfile {
