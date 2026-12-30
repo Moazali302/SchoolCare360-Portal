@@ -1,0 +1,129 @@
+<main class="page">
+  <header class="head">
+    <div>
+      <h1>Exam Rooms</h1>
+      <p>Add each room once. The seating plan is made from their seats.</p>
+    </div>
+  </header>
+
+  @if (rooms.data(); as data) {
+    <div class="columns">
+      <section class="card" [attr.aria-busy]="rooms.isLoading()">
+        <div class="card__head">
+          <h2>Rooms</h2>
+          <span class="hint">{{ data.length }} rooms, {{ seats() }} seats</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Room</th>
+                <th scope="col">Rows × seats</th>
+                <th scope="col">Total</th>
+                <th scope="col"><span class="visually-hidden">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (room of data; track room.id) {
+                <tr>
+                  <th scope="row">{{ room.name }}</th>
+                  <td>{{ room.rows }} × {{ room.columns }}</td>
+                  <td>{{ room.capacity }}</td>
+                  <td>
+                    <div class="actions">
+                      <button
+                        type="button"
+                        class="btn btn--sm"
+                        [attr.aria-label]="'Edit ' + room.name"
+                        (click)="edit(room)"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn--sm btn--danger"
+                        [attr.aria-label]="'Delete ' + room.name"
+                        (click)="deleting.set(room)"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="4">No room yet. Add the first one.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <form class="card stack" novalidate (ngSubmit)="save()">
+        <h2>{{ editing() ? 'Edit ' + editing()?.name : 'Add room' }}</h2>
+        <label class="field">
+          Name
+          <input
+            type="text"
+            name="name"
+            placeholder="Hall 1"
+            [maxlength]="nameMaxLength"
+            [(ngModel)]="name"
+          />
+        </label>
+        <div class="fields">
+          <label class="field">
+            Rows, front to back
+            <input
+              type="number"
+              name="rows"
+              min="1"
+              inputmode="numeric"
+              [max]="maxRows"
+              [(ngModel)]="rows"
+            />
+          </label>
+          <label class="field">
+            Seats in a row
+            <input
+              type="number"
+              name="columns"
+              min="1"
+              inputmode="numeric"
+              [max]="maxColumns"
+              [(ngModel)]="columns"
+            />
+          </label>
+        </div>
+        <div class="actions">
+          <button type="submit" class="btn btn--gold" [disabled]="!!problem() || saving.isBusy()">
+            {{ saving.isBusy() ? 'Saving…' : 'Save room' }}
+          </button>
+          @if (editing()) {
+            <button type="button" class="btn" (click)="edit(null)">Cancel</button>
+          }
+        </div>
+        @if (problem()) {
+          <p class="hint">{{ problem() }}</p>
+        }
+      </form>
+    </div>
+  } @else {
+    <app-load-state [source]="rooms" what="the rooms" />
+  }
+
+  @if (deleting(); as room) {
+    <app-confirm-dialog
+      heading="Delete this room?"
+      confirmLabel="Delete"
+      busyLabel="Deleting…"
+      [isDanger]="true"
+      [isBusy]="removing.isBusy()"
+      (confirmed)="remove(room)"
+      (cancelled)="deleting.set(null)"
+    >
+      {{ room.name }} will no longer be offered for seating plans.
+    </app-confirm-dialog>
+  }
+</main>

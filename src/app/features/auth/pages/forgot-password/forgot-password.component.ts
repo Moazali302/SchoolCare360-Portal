@@ -23,6 +23,7 @@ export class ForgotPasswordComponent {
     private toaster: ToastrService,
   ) {
     this.forgotPasswordForm = this.fb.group({
+      schoolId: ['', [Validators.maxLength(255)]],
       email: ['', [Validators.required, Validators.email]],
     });
   }
@@ -30,14 +31,18 @@ export class ForgotPasswordComponent {
   onSubmit(): void {
     if (this.forgotPasswordForm.valid) {
       this.isSubmitting.set(true);
-      const email = this.forgotPasswordForm.value.email;
-      this.authService.forgotPassword(email).subscribe({
+      const { email, schoolId } = this.forgotPasswordForm.getRawValue() as {
+        email: string;
+        schoolId: string;
+      };
+      const account = { email, ...(schoolId.trim() ? { schoolId: schoolId.trim() } : {}) };
+      this.authService.forgotPassword(account).subscribe({
         next: (res) => {
           this.isSubmitting.set(false);
           if (res.success) {
             this.toaster.success(res.message ?? 'Enter the code we have emailed you.');
             this.router.navigate(['/auth/verify-otp'], {
-              state: { email, mode: 'reset', otpTiming: res.otpTiming },
+              state: { ...account, mode: 'reset', otpTiming: res.otpTiming },
             });
           }
         },

@@ -6,13 +6,14 @@ import { LoadStateComponent } from '@app/shared/components/load-state/load-state
 import { toDateKey } from '@app/shared/utlis/date.util';
 import { loadable } from '@app/shared/utlis/loadable.util';
 import { formatPkr } from '@app/shared/utlis/money.util';
+import { FamilyCardComponent } from '../../components/family-card/family-card';
 import { StatTileComponent } from '../../components/stat-tile/stat-tile';
 import { attendanceStat } from '../attendance/attendance.util';
 
 /** The student's day at a glance. */
 @Component({
   selector: 'app-parent-dashboard',
-  imports: [DatePipe, RouterLink, LoadStateComponent, StatTileComponent],
+  imports: [DatePipe, RouterLink, FamilyCardComponent, LoadStateComponent, StatTileComponent],
   templateUrl: './parent-dashboard.component.html',
   styleUrl: './parent-dashboard.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

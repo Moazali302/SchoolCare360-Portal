@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { AuthService, OtpTiming } from '@core/auth/auth.service';
+import { AccountKey, AuthService, OtpTiming } from '@core/auth/auth.service';
 import { ToastrService } from 'ngx-toastr';
 import { createCountdown, formatCountdown } from '@app/shared/utlis/countdown.util';
 import { LogoMarkComponent } from '@app/shared/components/logo-mark/logo-mark';
@@ -27,6 +27,7 @@ export class VerifyOtpComponent implements OnInit {
   readonly formatTime = formatCountdown;
 
   email: string = '';
+  private schoolId?: string;
   mode: string = 'login';
   flow: 'login' | 'reset' = 'login';
   role!: string;
@@ -52,6 +53,7 @@ export class VerifyOtpComponent implements OnInit {
     }
 
     this.email = state['email'];
+    this.schoolId = state['schoolId'] || undefined;
     this.mode = state['mode'] || 'login';
     this.flow = this.mode === 'reset' ? 'reset' : 'login';
     this.startCountdowns(state['otpTiming']);
@@ -71,6 +73,10 @@ export class VerifyOtpComponent implements OnInit {
     this.route.queryParams.subscribe((params) => {
       this.role = params['role'];
     });
+  }
+
+  private get account(): AccountKey {
+    return { email: this.email, ...(this.schoolId ? { schoolId: this.schoolId } : {}) };
   }
 
   private startCountdowns(timing?: OtpTiming): void {
@@ -94,7 +100,7 @@ export class VerifyOtpComponent implements OnInit {
   onResendOtp(): void {
     this.authService
       .resendOtp({
-        email: this.email,
+        ...this.account,
         mode: this.flow,
       })
       .subscribe({
@@ -119,14 +125,14 @@ export class VerifyOtpComponent implements OnInit {
     const otp = Object.values(this.otpForm.value).join('');
 
     if (this.flow === 'reset') {
-      this.authService.verifyResetOtp({ email: this.email, otp }).subscribe({
+      this.authService.verifyResetOtp({ ...this.account, otp }).subscribe({
         next: (result) => {
           this.isSubmitting.set(false);
 
           if (result?.success) {
             this.toaster.success('OTP verified successfully');
             this.router.navigate(['/auth/reset-password'], {
-              state: { email: this.email, otp },
+              state: { ...this.account, otp },
             });
           }
         },
@@ -134,7 +140,7 @@ export class VerifyOtpComponent implements OnInit {
         error: () => this.isSubmitting.set(false),
       });
     } else {
-      this.authService.verifyOtp({ email: this.email, otp }).subscribe({
+      this.authService.verifyOtp({ ...this.account, otp }).subscribe({
         next: (result) => {
           this.isSubmitting.set(false);
 

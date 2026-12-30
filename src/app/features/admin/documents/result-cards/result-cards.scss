@@ -1,0 +1,21 @@
+@use '../exam-card' as card;
+
+@include card.exam-card;
+
+.is-failed {
+  color: card.$danger;
+  font-weight: 600;
+}
+tfoot > tr > * {
+  border-top: 1px solid card.$line;
+  background: #f5f7fd;
+  font-weight: 600;
+}
+.notice {
+  margin: 0;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: #fdedb8;
+  color: card.$navy-deep;
+  font-size: 14px;
+}

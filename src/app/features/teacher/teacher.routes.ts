@@ -25,6 +25,10 @@ export const teacherRoutes: Routes = [
       import('./pages/leaves/teacher-leaves.component').then((m) => m.TeacherLeavesComponent),
   },
   { path: 'exams', component: TeacherExamsComponent },
+  {
+    path: 'duties',
+    loadComponent: () => import('./pages/duties/teacher-duties').then((m) => m.TeacherDutiesComponent),
+  },
   { path: 'exams/:paperId', component: PaperMarksComponent },
   {
     path: 'announcements',

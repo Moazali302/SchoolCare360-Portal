@@ -26,6 +26,9 @@
                     <th scope="col">Date</th>
                     <th scope="col">Subject</th>
                     <th scope="col">Starts</th>
+                    @if (hasSeats(exam)) {
+                      <th scope="col">Your seat</th>
+                    }
                     @if (!total) {
                       <th scope="col">Marks</th>
                     }
@@ -38,6 +41,9 @@
                       <th scope="row">{{ paper.examDate | date: 'EEE, MMM d' }}</th>
                       <td>{{ paper.subject }}</td>
                       <td>{{ paper.startTime }}</td>
+                      @if (hasSeats(exam)) {
+                        <td>{{ paper.roomName ? paper.roomName + ', seat ' + paper.seatNo : '—' }}</td>
+                      }
                       @if (!total) {
                         <td>{{ paper.totalMarks }}</td>
                       }
@@ -61,6 +67,9 @@
             <p>Next exam</p>
             <h2>{{ paper.subject }}</h2>
             <p>{{ paper.examDate | date: 'EEEE, MMM d' }}, {{ paper.startTime }}</p>
+            @if (paper.roomName) {
+              <p>{{ paper.roomName }}, seat {{ paper.seatNo }}</p>
+            }
             <p class="next__days">
               @if (paper.daysToGo) {
                 <strong>{{ paper.daysToGo }}</strong>

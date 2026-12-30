@@ -26,6 +26,7 @@ export class ResetPasswordComponent {
   showConfirmPassword = signal(false);
 
   private email: string = '';
+  private schoolId?: string;
   private otp: string = '';
 
   constructor(
@@ -39,6 +40,7 @@ export class ResetPasswordComponent {
       this.router.navigate(['/auth/forgot-password']);
     }
     this.email = state?.['email'] || '';
+    this.schoolId = state?.['schoolId'] || undefined;
     this.otp = state?.['otp'] || '';
 
     this.resetPasswordForm = this.fb.group(
@@ -80,6 +82,7 @@ export class ResetPasswordComponent {
       this.authService
         .resetPassword({
           email: this.email,
+          ...(this.schoolId ? { schoolId: this.schoolId } : {}),
           otp: this.otp,
           newPassword: this.resetPasswordForm.value.newPassword,
         })

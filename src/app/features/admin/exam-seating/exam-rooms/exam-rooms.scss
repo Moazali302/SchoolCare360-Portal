@@ -1,0 +1,14 @@
+@use '../../office-page' as theme;
+
+@include theme.base;
+
+.table-wrap {
+  @include theme.scroll-table(460px);
+}
+.visually-hidden {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}

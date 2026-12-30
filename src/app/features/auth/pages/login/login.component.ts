@@ -98,7 +98,7 @@ readonly features = [
           if (result.requiresOtp) {
             this.toaster.success('Login successful! Please verify the OTP sent to your email.');
             this.router.navigate(['/auth/verify-otp'], {
-              state: { email, otpTiming: result.otpTiming },
+              state: { email, schoolId, otpTiming: result.otpTiming },
             });
             return;
           }
