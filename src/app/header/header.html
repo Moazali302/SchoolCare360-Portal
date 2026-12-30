@@ -63,18 +63,7 @@
       }
     </div>
 
-    <button
-      type="button"
-      class="app-header__icon-btn"
-      [attr.aria-label]="unreadNotifications > 0 ? 'Notifications, ' + unreadNotifications + ' unread' : 'Notifications'"
-    >
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M18 9a6 6 0 0 0-12 0c0 5-2 6-2 7.5h16C20 15 18 14 18 9zM10 20h4" />
-      </svg>
-      @if (unreadNotifications > 0) {
-        <span class="app-header__unread" aria-hidden="true"></span>
-      }
-    </button>
+    <app-notification-bell [role]="currentUser.role" />
 
     <div class="app-header__profile">
       <button

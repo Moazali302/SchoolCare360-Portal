@@ -23,6 +23,7 @@ import { CurrentSchoolService } from '../core/services/current-school.service';
 import { CurrentUserService } from '../core/services/current-user.service';
 import { SidebarService } from '../core/services/sidebar.service';
 import { User, LanguageOption, UserProfile } from '../core/models/user.model';
+import { NotificationBellComponent } from '../shared/components/notification-bell/notification-bell';
 import { getHttpErrorMessage } from '../shared/utlis/http-error.util';
 
 type ProfileState = 'idle' | 'loading' | 'error' | 'ready';
@@ -30,7 +31,7 @@ type ProfileState = 'idle' | 'loading' | 'error' | 'ready';
 @Component({
   selector: 'app-header',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, NotificationBellComponent],
   templateUrl: './header.html',
   styleUrl: './header.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -53,8 +54,6 @@ export class HeaderComponent implements OnInit, OnDestroy {
 
   /** Set to true on pages that need the search input; hidden by default to match this layout */
   @Input() showSearch = false;
-  @Input() unreadNotifications = 0;
-  @Output() notificationsClick = new EventEmitter<void>();
   @Output() searchChange = new EventEmitter<string>();
   @Output() languageChange = new EventEmitter<string>();
 

@@ -202,6 +202,12 @@ export const API = {
     WITHDRAW: (id: string) => `/complaints/WithdrawMyComplaint/${encodeURIComponent(id)}`,
     MESSAGES: (id: string) => `/complaints/GetComplaintMessages/${encodeURIComponent(id)}`
   },
+  NOTIFICATIONS: {
+    MINE: '/notifications/GetMyNotifications',
+    UNREAD_COUNT: '/notifications/GetUnreadCount',
+    MARK_READ: (id: number) => `/notifications/MarkNotificationRead/${id}`,
+    MARK_ALL_READ: '/notifications/MarkAllNotificationsRead'
+  },
   LEAVES: {
     LIST: '/leaves/GetAllLeaveRequests',
     CREATE: '/leaves/CreateLeaveRequest',

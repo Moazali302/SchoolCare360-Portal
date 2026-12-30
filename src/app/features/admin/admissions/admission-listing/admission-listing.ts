@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { of } from 'rxjs';
 import {
   ADMISSION_NOTE_MAX_LENGTH,
@@ -89,7 +89,10 @@ export class AdmissionListingComponent {
     'Unable to load the numbers.',
   );
 
-  readonly selectedId = signal<number | null>(null);
+  /** A notification opens its inquiry with `?inquiry=`. */
+  readonly selectedId = signal<number | null>(
+    Number(inject(ActivatedRoute).snapshot.queryParamMap.get('inquiry')) || null,
+  );
   readonly selected = loadable<InquiryDetail | null>(() => {
     const id = this.selectedId();
     return id === null ? of(null) : this.admissionsService.get(id);

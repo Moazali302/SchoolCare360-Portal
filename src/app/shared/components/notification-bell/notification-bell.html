@@ -1,0 +1,61 @@
+<button
+  #trigger
+  type="button"
+  class="bell"
+  aria-haspopup="dialog"
+  [attr.aria-expanded]="isOpen()"
+  [attr.aria-label]="label()"
+  (click)="toggle()"
+>
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M18 9a6 6 0 0 0-12 0c0 5-2 6-2 7.5h16C20 15 18 14 18 9zM10 20h4" />
+  </svg>
+  @if (unread()) {
+    <span class="bell__count" aria-hidden="true">{{ badge() }}</span>
+  }
+</button>
+
+@if (isOpen()) {
+  <section class="panel" role="dialog" aria-label="Notifications">
+    <header class="panel__head">
+      <h2>Notifications</h2>
+      @if (unread()) {
+        <button type="button" class="panel__link" (click)="markAllRead()">Mark all as read</button>
+      }
+    </header>
+
+    <div class="panel__body">
+      @if (items().length) {
+        <ul>
+          @for (item of items(); track item.id) {
+            <li>
+              <button type="button" class="item" [class.is-unread]="!item.isRead" (click)="open(item)">
+                <span class="item__title">
+                  {{ item.title }}
+                  @if (!item.isRead) {
+                    <span class="sr-only">(unread)</span>
+                  }
+                </span>
+                <span class="item__message">{{ item.message }}</span>
+                <time [attr.datetime]="item.createdAt">{{ item.createdAt | timeAgo }}</time>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+
+      @if (error(); as message) {
+        <p class="panel__state" role="alert">{{ message }}</p>
+        <button type="button" class="panel__more" (click)="load()">Try again</button>
+      } @else if (isLoading() && !items().length) {
+        <p class="panel__state" role="status">Loading notifications…</p>
+      } @else if (!items().length) {
+        <p class="panel__state" role="status">You have no notifications yet.</p>
+      } @else if (hasMore()) {
+        <button type="button" class="panel__more" [disabled]="isLoading()" (click)="loadOlder()">
+          {{ isLoading() ? 'Loading…' : 'Show older' }}
+        </button>
+      }
+    </div>
+  </section>
+}

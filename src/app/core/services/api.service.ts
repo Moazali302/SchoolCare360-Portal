@@ -47,8 +47,9 @@ export class ApiService {
     });
   }
 
-  patch<T>(path: string, body: any = {}): Observable<ApiResponse<T>> {
+  patch<T>(path: string, body: any = {}, context?: HttpContext): Observable<ApiResponse<T>> {
     return this.http.patch<ApiResponse<T>>(`${this.baseUrl}${path}`, body, {
+      context,
       withCredentials: true,
     });
   }

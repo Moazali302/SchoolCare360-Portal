@@ -7,6 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { ActivatedRoute } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
@@ -57,7 +58,10 @@ export class TeacherLeavesComponent {
     { value: 'mine', label: 'My leaves' },
     { value: 'students', label: 'Student requests' },
   ];
-  readonly view = signal<LeaveView>('mine');
+  /** A notification about a student's request links here with `?view=students`. */
+  readonly view = signal<LeaveView>(
+    inject(ActivatedRoute).snapshot.queryParamMap.get('view') === 'students' ? 'students' : 'mine',
+  );
 
   readonly types = Object.entries(LEAVE_TYPE_LABELS) as [LeaveType, string][];
   readonly typeLabels = LEAVE_TYPE_LABELS;

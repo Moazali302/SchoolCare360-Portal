@@ -6,7 +6,7 @@ import {
   signal,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Subject, Subscription, debounceTime, distinctUntilChanged, finalize, map } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -57,7 +57,10 @@ export class AdminComplaintsComponent {
   readonly totalPages = signal(1);
   readonly isLoading = signal(false);
   readonly errorMessage = signal('');
-  readonly activeTab = signal<ComplaintTab>('received');
+  /** A notification about the own complaints links here with `?tab=mine`. */
+  readonly activeTab = signal<ComplaintTab>(
+    inject(ActivatedRoute).snapshot.queryParamMap.get('tab') === 'mine' ? 'mine' : 'received',
+  );
   readonly requesterFilter = signal<ComplaintRequester | ''>('');
   readonly statusFilter = signal<ComplaintStatus | ''>('');
   readonly selectedComplaint = signal<Complaint | null>(null);

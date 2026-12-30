@@ -1,8 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { of } from 'rxjs';
+import { NEVER, of } from 'rxjs';
 import { AuthService } from '../core/auth/auth.service';
 import { User } from '../core/models/user.model';
+import { NotificationsService } from '../core/services/notifications.service';
 import { HeaderComponent } from './header';
 
 describe('HeaderComponent', () => {
@@ -39,6 +40,7 @@ describe('HeaderComponent', () => {
       providers: [
         { provide: AuthService, useValue: authService },
         { provide: Router, useValue: router },
+        { provide: NotificationsService, useValue: { getUnreadCount: () => NEVER } },
       ],
     }).compileComponents();
 

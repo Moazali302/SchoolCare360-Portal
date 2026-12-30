@@ -8,6 +8,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { LeaveSummary } from '@app/core/models/leave-request.model';
 import { LeaveRequestsService } from '@app/core/services/leave-requests.service';
@@ -46,6 +47,9 @@ const TABS: { value: AttendanceTab; label: string; report?: string; subtitle: st
   },
 ];
 
+const linkedTab = (tab: string | null): AttendanceTab =>
+  TABS.find(({ value }) => value === tab)?.value ?? 'classes';
+
 @Component({
   selector: 'app-admin-attendance',
   imports: [
@@ -65,7 +69,10 @@ export class AdminAttendanceComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly tabs = TABS;
-  readonly activeTab = signal<AttendanceTab>('classes');
+  /** Notifications link to a tab with `?tab=`. */
+  readonly activeTab = signal<AttendanceTab>(
+    linkedTab(inject(ActivatedRoute).snapshot.queryParamMap.get('tab')),
+  );
   readonly tab = computed(() => TABS.find(({ value }) => value === this.activeTab()) ?? TABS[0]);
   readonly selectedDate = signal(new Date());
   /** Leave requests are not about one day. */

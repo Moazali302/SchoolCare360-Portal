@@ -77,7 +77,6 @@
     text-transform: uppercase;
   }
 
-  &__icon-btn,
   &__language-trigger {
     position: relative;
     display: flex;
@@ -94,17 +93,6 @@
 
     &:hover { border-color: #cbd4e8; background: #f7f8fc; }
     &:focus-visible { outline: 3px solid rgb(23 48 111 / 20%); outline-offset: 2px; }
-  }
-
-  &__unread {
-    position: absolute;
-    top: 9px;
-    right: 10px;
-    width: 10px;
-    height: 10px;
-    border: 2px solid #fff;
-    border-radius: 50%;
-    background: #e04a3a;
   }
 
   &__search {
@@ -443,7 +431,6 @@
     }
     &__identity span { font-size: 9px; }
     &__actions { gap: 7px; }
-    &__icon-btn,
     &__language-trigger { width: 40px; height: 40px; }
     &__profile-trigger { min-height: 48px; gap: 7px; padding: 4px 6px; }
     &__avatar { width: 34px; height: 34px; font-size: 11px; }
