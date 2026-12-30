@@ -1,0 +1,38 @@
+@use '../office-page' as theme;
+
+@include theme.base;
+
+.class {
+  flex: 0 1 260px;
+}
+.table-wrap {
+  @include theme.scroll-table(420px);
+
+  .is-selected > * {
+    background: #f5f7fd;
+  }
+}
+.missing {
+  color: theme.$danger;
+  font-size: 13px;
+}
+.photo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+
+  img,
+  > span {
+    display: grid;
+    width: 84px;
+    height: 104px;
+    flex: none;
+    place-items: center;
+    border: 1px solid theme.$line;
+    border-radius: 8px;
+    background: #f5f7fd;
+    color: theme.$ink-soft;
+    font-size: 12px;
+    object-fit: cover;
+  }
+}

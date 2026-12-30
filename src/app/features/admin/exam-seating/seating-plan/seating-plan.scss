@@ -1,0 +1,103 @@
+@use '../../office-page' as theme;
+
+@include theme.base;
+
+.exam {
+  flex: 0 1 280px;
+}
+
+.choices {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin-bottom: 8px;
+    padding: 0;
+    font-size: 13px;
+    font-weight: 600;
+  }
+}
+.choice {
+  display: inline-flex;
+  min-height: 40px;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border: 1px solid theme.$line;
+  border-radius: 10px;
+  background: #fff;
+  font-size: 14px;
+  cursor: pointer;
+
+  &:has(:checked) {
+    border-color: theme.$brand;
+    background: #f5f7fd;
+  }
+  input {
+    width: 17px;
+    height: 17px;
+    accent-color: theme.$brand;
+  }
+}
+small {
+  color: theme.$ink-soft;
+  font-size: 12px;
+}
+.is-short {
+  color: theme.$danger;
+  font-weight: 600;
+}
+.notice {
+  margin: 0;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: #fdedb8;
+  color: theme.$navy-deep;
+  font-size: 14px;
+}
+
+.rooms {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto;
+    align-items: center;
+    gap: 8px 16px;
+    padding: 12px 0;
+    border-top: 1px solid theme.$line;
+    font-size: 14px;
+
+    @media (max-width: 760px) {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+
+      > .actions {
+        grid-column: 1 / -1;
+      }
+    }
+  }
+  span {
+    overflow-wrap: anywhere;
+  }
+  span > small {
+    display: block;
+  }
+}
+.duty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  grid-column: 1 / -1;
+  padding: 14px;
+  border-radius: 12px;
+  background: #f5f7fd;
+}

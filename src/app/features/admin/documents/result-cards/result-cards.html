@@ -1,0 +1,112 @@
+<main class="page">
+  <header class="head no-print">
+    <div>
+      <h1>Result Cards</h1>
+      <p>Approved marks, grade and position of every student, with the school logo</p>
+    </div>
+    @if (sheet.data()?.cards?.length) {
+      <button type="button" class="btn btn--primary" [disabled]="!school.data()" (click)="print()">
+        Print {{ sheet.data()?.cards?.length }}
+        {{ sheet.data()?.cards?.length === 1 ? 'card' : 'cards' }}
+      </button>
+    }
+  </header>
+
+  <app-card-filters (chosen)="choice.set($event)" />
+
+  @if (sheet.error() || (choice() && sheet.isLoading())) {
+    <app-load-state [source]="sheet" what="the result cards" />
+  } @else if (sheet.data(); as data) {
+    @if (data.pendingPapers) {
+      <p class="notice no-print" role="status">
+        {{ data.pendingPapers }} {{ data.pendingPapers === 1 ? 'paper is' : 'papers are' }} not
+        approved yet. {{ data.pendingPapers === 1 ? 'It is' : 'They are' }} left out, and there is
+        no position until then.
+      </p>
+    }
+    <div class="cards">
+      @for (card of data.cards; track card.studentId) {
+        <article class="sheet">
+          <app-document-head heading="Result Card" [school]="school.data()" />
+          <div class="facts">
+            <span
+              >Name<strong>{{ card.studentName }}</strong></span
+            >
+            <span
+              >Father's name<strong>{{ card.fatherName }}</strong></span
+            >
+            <span
+              >Class<strong>{{ data.className }}</strong></span
+            >
+            <span
+              >Roll number<strong>{{ card.rollNo }}</strong></span
+            >
+            <span
+              >Exam<strong>{{ data.examName }}</strong></span
+            >
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Subject</th>
+                  <th scope="col">Total</th>
+                  <th scope="col">To pass</th>
+                  <th scope="col">Marks</th>
+                  <th scope="col">Grade</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (subject of card.subjects; track subject.subject) {
+                  <tr>
+                    <th scope="row">{{ subject.subject }}</th>
+                    <td>{{ subject.totalMarks }}</td>
+                    <td>{{ subject.passMarks }}</td>
+                    <td [class.is-failed]="!subject.isPassed">
+                      {{ subject.isAbsent ? 'Absent' : subject.marks }}
+                    </td>
+                    <td [class.is-failed]="!subject.isPassed">{{ subject.grade }}</td>
+                  </tr>
+                }
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th scope="row">Total</th>
+                  <td>{{ card.totalMarks }}</td>
+                  <td></td>
+                  <td>{{ card.marks }}</td>
+                  <td>{{ card.grade }}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          <div class="facts outcome">
+            <span
+              >Percentage<strong>{{ card.percent }}%</strong></span
+            >
+            <span
+              >Result<strong>{{ card.isPassed ? 'Passed' : 'Failed' }}</strong></span
+            >
+            <span
+              >Position<strong>{{
+                card.position ? ordinal(card.position) + ' of ' + card.students : '—'
+              }}</strong></span
+            >
+            <span
+              >Date<strong>{{ today | date: 'd MMM y' }}</strong></span
+            >
+          </div>
+          <div class="signatures">
+            <span>Class teacher</span>
+            <span>Parent</span>
+            <span>{{ school.data()?.principalName }}<br />Principal</span>
+          </div>
+        </article>
+      } @empty {
+        <section class="card no-print">
+          <p class="hint">No approved result for this class yet.</p>
+        </section>
+      }
+    </div>
+  }
+</main>

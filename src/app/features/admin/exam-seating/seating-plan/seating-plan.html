@@ -1,0 +1,218 @@
+<main class="page">
+  <header class="head">
+    <div>
+      <h1>Seating &amp; Duties</h1>
+      <p>The system mixes the classes in the rooms and gives each room its teachers</p>
+    </div>
+    @if (exams.data()?.length) {
+      <label class="field exam">
+        Exam
+        <select [ngModel]="examId()" (ngModelChange)="examId.set(+$event)">
+          @for (exam of exams.data(); track exam.id) {
+            <option [value]="exam.id">
+              {{ exam.name }}{{ exam.status === 'draft' ? ' (Draft)' : '' }}
+            </option>
+          }
+        </select>
+      </label>
+    }
+  </header>
+
+  @if (!exams.data()) {
+    <app-load-state [source]="exams" what="the exams" />
+  } @else if (examId() === null) {
+    <section class="card stack">
+      <p class="hint">Create an exam with its papers first.</p>
+      <a class="btn" routerLink="/admin/exams/create">Create exam</a>
+    </section>
+  } @else if (!rooms.data()) {
+    <app-load-state [source]="rooms" what="the rooms" />
+  } @else if (plan.data(); as data) {
+    <section class="card stack">
+      <div class="card__head">
+        <div>
+          <h2>{{ isPlanned() ? 'Make the plan again' : 'Make the plan' }}</h2>
+          <p class="hint">
+            Papers from today on. Two students of one class do not sit together if there is room.
+          </p>
+        </div>
+        @if (isPlanned()) {
+          <button
+            type="button"
+            class="btn btn--sm btn--danger"
+            (click)="isConfirming.set('delete')"
+          >
+            Delete plan
+          </button>
+        }
+      </div>
+      @if (rooms.data()?.length) {
+        <fieldset class="choices">
+          <legend>Rooms</legend>
+          @for (room of rooms.data(); track room.id) {
+            <label class="choice">
+              <input
+                type="checkbox"
+                [checked]="roomIds().has(room.id)"
+                (change)="toggleRoom(room.id)"
+              />
+              {{ room.name }}<small>{{ room.capacity }} seats</small>
+            </label>
+          }
+        </fieldset>
+        <div class="fields">
+          <label class="field">
+            Teachers in each room
+            <select [ngModel]="teachersPerRoom()" (ngModelChange)="teachersPerRoom.set(+$event)">
+              @for (count of teacherCounts; track count) {
+                <option [value]="count">{{ count || 'I will choose them' }}</option>
+              }
+            </select>
+          </label>
+          <button
+            type="button"
+            class="btn btn--gold"
+            [disabled]="!roomIds().size || seats() < seatsNeeded() || generating.isBusy()"
+            (click)="askGenerate()"
+          >
+            {{ generating.isBusy() ? 'Working…' : 'Make seating plan' }}
+          </button>
+        </div>
+        <p class="hint" [class.is-short]="seats() < seatsNeeded()">
+          {{ seats() }} seats chosen, up to {{ seatsNeeded() }} students write at the same time.
+          @if (seats() < seatsNeeded()) {
+            Choose or add more rooms.
+          }
+        </p>
+      } @else {
+        <p class="hint">Add the exam rooms first.</p>
+        <a class="btn btn--primary" routerLink="/admin/exam-seating/rooms">Add rooms</a>
+      }
+    </section>
+
+    @if (isPlanned() && unseated()) {
+      <p class="notice" role="status">
+        {{ unseated() }} {{ unseated() === 1 ? 'seat is' : 'seats are' }} missing: a new student
+        came or a paper was moved. Make the plan again.
+      </p>
+    }
+
+    @for (slot of data.slots; track slot.date + slot.startTime) {
+      <section class="card">
+        <div class="card__head">
+          <div>
+            <h2>{{ slot.date | date: 'EEEE, d MMMM' }}, {{ slot.startTime }}</h2>
+            <p class="hint">
+              @for (paper of slot.papers; track paper.paperId) {
+                {{ paper.className }} {{ paper.subject }}{{ $last ? '' : ' · ' }}
+              }
+            </p>
+          </div>
+          <div class="actions">
+            <app-badge>{{ slot.students }} students</app-badge>
+            @if (slot.neighbours) {
+              <app-badge tone="warning">{{ slot.neighbours }} classmates side by side</app-badge>
+            }
+          </div>
+        </div>
+        <ul class="rooms">
+          @for (room of slot.rooms; track room.roomId) {
+            <li>
+              <span
+                ><strong>{{ room.name }}</strong
+                ><small>{{ room.students }} of {{ room.capacity }} seats</small></span
+              >
+              <span [class.is-short]="!room.teachers.length">
+                @for (teacher of room.teachers; track teacher.id) {
+                  {{ teacher.name }}{{ $last ? '' : ', ' }}
+                } @empty {
+                  No teacher yet
+                }
+              </span>
+              <div class="actions">
+                <button
+                  type="button"
+                  class="btn btn--sm"
+                  [attr.aria-label]="'Change the teachers in ' + room.name"
+                  (click)="isEditing(slot, room) ? editing.set(null) : editDuty(slot, room)"
+                >
+                  {{ isEditing(slot, room) ? 'Close' : 'Duty' }}
+                </button>
+                <a
+                  class="btn btn--sm"
+                  routerLink="/admin/exam-seating/chart"
+                  [queryParams]="{
+                    exam: data.examId,
+                    date: slot.date,
+                    time: slot.startTime,
+                    room: room.roomId,
+                  }"
+                  [attr.aria-label]="'Seat chart of ' + room.name"
+                  >Seat chart</a
+                >
+              </div>
+              @if (isEditing(slot, room)) {
+                <div class="duty">
+                  @if (dutyTeachers.isLoading()) {
+                    <p class="hint" role="status">Loading the free teachers…</p>
+                  } @else {
+                    <fieldset class="choices">
+                      <legend>Teachers in {{ room.name }}, up to {{ maxTeachers }}</legend>
+                      @for (teacher of dutyChoices(room); track teacher.id) {
+                        <label class="choice">
+                          <input
+                            type="checkbox"
+                            [checked]="dutyIds().has(teacher.id)"
+                            [disabled]="!dutyIds().has(teacher.id) && dutyIds().size >= maxTeachers"
+                            (change)="toggleDuty(teacher.id)"
+                          />
+                          {{ teacher.name }}
+                          @if (teacher.note) {
+                            <small>{{ teacher.note }}</small>
+                          }
+                        </label>
+                      } @empty {
+                        <p class="hint">No teacher is free at this time.</p>
+                      }
+                    </fieldset>
+                    <button
+                      type="button"
+                      class="btn btn--sm btn--primary"
+                      [disabled]="savingDuty.isBusy()"
+                      (click)="saveDuty()"
+                    >
+                      {{ savingDuty.isBusy() ? 'Saving…' : 'Save duty' }}
+                    </button>
+                  }
+                </div>
+              }
+            </li>
+          } @empty {
+            <li class="hint">No seats yet.</li>
+          }
+        </ul>
+      </section>
+    } @empty {
+      <section class="card">
+        <p class="hint">This exam has no papers.</p>
+      </section>
+    }
+  } @else {
+    <app-load-state [source]="plan" what="the seating plan" />
+  }
+
+  @if (isConfirming(); as action) {
+    <app-confirm-dialog
+      [heading]="action === 'delete' ? 'Delete the seating plan?' : 'Make the plan again?'"
+      [confirmLabel]="action === 'delete' ? 'Delete' : 'Make again'"
+      busyLabel="Working…"
+      [isDanger]="action === 'delete'"
+      [isBusy]="generating.isBusy()"
+      (confirmed)="action === 'delete' ? removePlan() : generate()"
+      (cancelled)="isConfirming.set(null)"
+    >
+      Seats and duties from today on will {{ action === 'delete' ? 'be removed' : 'change' }}. Print
+      the charts and admit cards again afterwards.
+    </app-confirm-dialog>
+  }
+</main>

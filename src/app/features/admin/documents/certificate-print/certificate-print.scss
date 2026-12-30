@@ -1,0 +1,48 @@
+@use '../../office-page' as theme;
+
+@include theme.base;
+@include theme.sheet;
+
+.sheet {
+  position: relative;
+
+  &.is-cancelled::after {
+    position: absolute;
+    top: 45%;
+    left: 0;
+    width: 100%;
+    color: rgb(169 42 20 / 30%);
+    content: 'CANCELLED';
+    font-size: clamp(40px, 10vw, 84px);
+    font-weight: 800;
+    pointer-events: none;
+    text-align: center;
+    transform: rotate(-18deg);
+  }
+}
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 22px 0;
+  font-size: 14px;
+}
+dl {
+  @include theme.facts;
+}
+.text {
+  margin: 22px 0 0;
+  font-size: 16px;
+  line-height: 2;
+}
+.signatures {
+  @include theme.signatures;
+
+  align-items: flex-end;
+  margin-top: 90px;
+}
+
+@page {
+  margin: 14mm;
+}

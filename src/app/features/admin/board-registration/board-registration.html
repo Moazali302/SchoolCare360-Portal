@@ -1,0 +1,214 @@
+<main class="page">
+  <header class="head">
+    <div>
+      <h1>Board Registration</h1>
+      <p>Complete the details of a class, then download one Excel file for the board</p>
+    </div>
+    <label class="field class">
+      Class
+      <select [(ngModel)]="classId">
+        <option value="">Choose a class</option>
+        @for (option of classes(); track option.id) {
+          <option [value]="option.id">{{ option.label }}</option>
+        }
+      </select>
+    </label>
+  </header>
+
+  @if (!classId()) {
+    <section class="card"><p class="hint">Choose a class, usually 9 to 12.</p></section>
+  } @else if (
+    boardClass.error() || (boardClass.isLoading() && boardClass.data()?.students === undefined)
+  ) {
+    <app-load-state [source]="boardClass" what="this class" />
+  } @else if (boardClass.data(); as data) {
+    <div class="columns">
+      <section class="card" [attr.aria-busy]="boardClass.isLoading()">
+        <div class="card__head">
+          <div>
+            <h2>{{ ready() }} of {{ students().length }} complete</h2>
+            <p class="hint">
+              Each board has its own form. Match these columns with the one of your board.
+            </p>
+          </div>
+          <button
+            type="button"
+            class="btn btn--primary"
+            [disabled]="!students().length"
+            (click)="exportFile()"
+          >
+            Download file
+          </button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Student</th>
+                <th scope="col">Missing</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (student of data.students; track student.id) {
+                <tr [class.is-selected]="student.id === selectedId()">
+                  <th scope="row">
+                    <button type="button" class="link" (click)="selectedId.set(student.id)">
+                      {{ student.name }}
+                    </button>
+                    <small>Roll {{ student.rollNo }}, {{ student.fatherName }}</small>
+                  </th>
+                  <td>
+                    @if (student.missing.length) {
+                      <span class="missing">
+                        @for (field of student.missing; track field) {
+                          {{ fieldLabels[field] }}{{ $last ? '' : ', ' }}
+                        }
+                      </span>
+                    } @else {
+                      <app-badge tone="success">Complete</app-badge>
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="2">No students in this class.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      @if (selected(); as student) {
+        @if (details(); as form) {
+          <form class="card stack" novalidate (ngSubmit)="save()">
+            <h2>{{ student.name }}</h2>
+            <div class="photo">
+              @if (photoUrl(); as url) {
+                <img [src]="url" [alt]="'Photo of ' + student.name" />
+              } @else {
+                <span>No photo</span>
+              }
+              <div class="actions">
+                <input
+                  #photoInput
+                  type="file"
+                  hidden
+                  [accept]="photoTypes"
+                  (change)="uploadPhoto(photoInput)"
+                />
+                <button
+                  type="button"
+                  class="btn btn--sm"
+                  [disabled]="savingPhoto.isBusy()"
+                  (click)="photoInput.click()"
+                >
+                  {{
+                    savingPhoto.isBusy()
+                      ? 'Saving…'
+                      : student.hasPhoto
+                        ? 'Change photo'
+                        : 'Add photo'
+                  }}
+                </button>
+                @if (student.hasPhoto) {
+                  <button
+                    type="button"
+                    class="btn btn--sm btn--danger"
+                    [disabled]="savingPhoto.isBusy()"
+                    (click)="removePhoto()"
+                  >
+                    Remove
+                  </button>
+                }
+              </div>
+            </div>
+            <label class="field">
+              B-Form number
+              <input
+                type="text"
+                name="bForm"
+                maxlength="15"
+                placeholder="35202-1234567-1"
+                [ngModel]="form.bForm"
+                (ngModelChange)="change('bForm', $event)"
+              />
+            </label>
+            <label class="field">
+              Father's CNIC
+              <input
+                type="text"
+                name="fatherCnic"
+                maxlength="15"
+                placeholder="35202-1234567-1"
+                [ngModel]="form.fatherCnic"
+                (ngModelChange)="change('fatherCnic', $event)"
+              />
+            </label>
+            <label class="field">
+              Mother's name
+              <input
+                type="text"
+                name="motherName"
+                [maxlength]="textMaxLength"
+                [ngModel]="form.motherName"
+                (ngModelChange)="change('motherName', $event)"
+              />
+            </label>
+            <div class="fields">
+              <label class="field">
+                Religion
+                <input
+                  type="text"
+                  name="religion"
+                  [maxlength]="textMaxLength"
+                  [ngModel]="form.religion"
+                  (ngModelChange)="change('religion', $event)"
+                />
+              </label>
+              <label class="field">
+                Group
+                <select
+                  name="group"
+                  [ngModel]="form.group"
+                  (ngModelChange)="change('group', $event)"
+                >
+                  <option value="">Choose a group</option>
+                  @for (option of groups; track option[0]) {
+                    <option [value]="option[0]">{{ option[1] }}</option>
+                  }
+                </select>
+              </label>
+            </div>
+            <label class="field">
+              Identification mark (optional)
+              <input
+                type="text"
+                name="identificationMark"
+                [maxlength]="textMaxLength"
+                [ngModel]="form.identificationMark"
+                (ngModelChange)="change('identificationMark', $event)"
+              />
+            </label>
+            <label class="field">
+              Board registration number (optional)
+              <input
+                type="text"
+                name="registrationNo"
+                maxlength="50"
+                [ngModel]="form.registrationNo"
+                (ngModelChange)="change('registrationNo', $event)"
+              />
+            </label>
+            <button type="submit" class="btn btn--gold" [disabled]="saving.isBusy()">
+              {{ saving.isBusy() ? 'Saving…' : 'Save details' }}
+            </button>
+            <p class="hint">Name, date of birth, phone and address come from the student record.</p>
+          </form>
+        }
+      } @else {
+        <section class="card"><p class="hint">Choose a student to fill in the details.</p></section>
+      }
+    </div>
+  }
+</main>
