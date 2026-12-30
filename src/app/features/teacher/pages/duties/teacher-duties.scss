@@ -1,0 +1,12 @@
+@use '../../../../shared/styles/portal-page' as theme;
+
+@include theme.base;
+
+.link {
+  @include theme.link;
+
+  font-size: 14px;
+}
+.table-wrap {
+  @include theme.scroll-table(480px);
+}

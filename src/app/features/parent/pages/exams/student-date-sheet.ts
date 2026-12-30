@@ -28,6 +28,11 @@ export class StudentDateSheetComponent {
 
   protected readonly sameTotal = sameTotal;
 
+  /** The column shows up with the seating plan. */
+  hasSeats({ papers }: StudentExam): boolean {
+    return papers.some(({ roomName }) => roomName);
+  }
+
   examTitle({ name, startDate, endDate }: StudentExam): string {
     return `${name}, ${formatDayRange(startDate, endDate)}`;
   }

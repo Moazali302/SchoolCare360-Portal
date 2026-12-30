@@ -1,0 +1,83 @@
+<main class="page">
+  <header class="head">
+    <div>
+      <h1>My Duties</h1>
+      <p>Classes you take for a colleague, and your exam rooms</p>
+    </div>
+  </header>
+
+  @if (substitutions.data(); as classes) {
+    <section class="card">
+      <div class="card__head">
+        <h2>Classes for a colleague</h2>
+        <a class="link" routerLink="/teacher/attendance">Take attendance</a>
+      </div>
+      @if (classes.length) {
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Day</th>
+                <th scope="col">Time</th>
+                <th scope="col">Class</th>
+                <th scope="col">In place of</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of classes; track item.id) {
+                <tr>
+                  <th scope="row">
+                    {{ item.date === today ? 'Today' : (item.date | date: 'EEE, d MMM') }}
+                  </th>
+                  <td>{{ item.startTime }} – {{ item.endTime }}</td>
+                  <td>{{ item.className }}, {{ item.subject }}</td>
+                  <td>{{ item.absentTeacherName }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p class="text">You have no extra class.</p>
+      }
+    </section>
+  } @else {
+    <app-load-state [source]="substitutions" what="your substitutions" />
+  }
+
+  @if (examDuties.data(); as duties) {
+    <section class="card">
+      <div class="card__head"><h2>Exam rooms</h2></div>
+      @if (duties.length) {
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Day</th>
+                <th scope="col">Starts</th>
+                <th scope="col">Room</th>
+                <th scope="col">Exam</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (duty of duties; track duty.id) {
+                <tr>
+                  <th scope="row">
+                    {{ duty.date === today ? 'Today' : (duty.date | date: 'EEE, d MMM') }}
+                  </th>
+                  <td>{{ duty.startTime }}</td>
+                  <td>{{ duty.roomName }}</td>
+                  <td>{{ duty.examName }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p class="text">You have no exam duty.</p>
+      }
+    </section>
+  } @else {
+    <app-load-state [source]="examDuties" what="your exam duties" />
+  }
+</main>

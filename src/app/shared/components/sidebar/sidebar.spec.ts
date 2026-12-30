@@ -45,6 +45,15 @@ describe('SidebarComponent', () => {
     expect(children()).toEqual([]);
   });
 
+  it('links to pages with more than one part in their address', () => {
+    expect(render('/admin/documents/leaving', Role.ADMIN).children()).toEqual([
+      '/admin/documents/leaving',
+      '/admin/documents/character',
+      '/admin/documents/admit-cards',
+      '/admin/documents/result-cards',
+    ]);
+  });
+
   it('closes the drawer on the close button, Escape and navigation', async () => {
     const { fixture } = render('/super-admin/dashboard');
     const { isOpen } = TestBed.inject(SidebarService);

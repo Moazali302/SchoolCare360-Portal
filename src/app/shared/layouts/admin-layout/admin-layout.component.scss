@@ -22,3 +22,21 @@
   flex: 1;
   padding: 24px 32px;
 }
+
+// A printed certificate or card is only the page itself.
+@media print {
+  app-sidebar,
+  :host ::ng-deep app-header {
+    display: none !important;
+  }
+
+  .admin-layout__main {
+    min-height: 0;
+    margin-left: 0;
+    background: #ffffff;
+  }
+
+  .admin-layout__content {
+    padding: 0;
+  }
+}

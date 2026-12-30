@@ -1,0 +1,50 @@
+<main class="page">
+  <header class="head no-print">
+    <div>
+      <h1>Seat chart</h1>
+      <p>Hang it on the door and give a copy to the teacher on duty</p>
+    </div>
+    <div class="actions">
+      <a class="back" routerLink="/admin/exam-seating/plan"
+        ><span aria-hidden="true">‹</span> Seating plan</a
+      >
+      <button type="button" class="btn btn--primary" [disabled]="!chart.data()" (click)="print()">
+        Print or save PDF
+      </button>
+    </div>
+  </header>
+
+  @if (chart.data(); as data) {
+    <article class="sheet">
+      <app-document-head [heading]="data.room.name" [school]="school.data()" />
+      <div class="facts">
+        <strong>{{ data.examName }}</strong>
+        <span>{{ data.date | date: 'EEEE, d MMMM y' }}, {{ data.startTime }}</span>
+        <span>{{ papers().join(' · ') }}</span>
+        <span>Teachers: {{ data.teachers.join(', ') || '________________' }}</span>
+      </div>
+      <p class="board">Board</p>
+      <div class="chart">
+        <table>
+          <tbody>
+            @for (row of rows(); track $index) {
+              <tr>
+                @for (cell of row; track cell.seatNo) {
+                  <td [class.is-empty]="!cell.seat">
+                    <b>{{ cell.seatNo }}</b>
+                    @if (cell.seat; as seat) {
+                      {{ seat.studentName }}
+                      <small>{{ seat.className }}, roll {{ seat.rollNo }}</small>
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </article>
+  } @else {
+    <app-load-state [source]="chart" what="the seat chart" />
+  }
+</main>
