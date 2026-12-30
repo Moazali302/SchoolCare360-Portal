@@ -1,0 +1,35 @@
+@use '../../office-page' as theme;
+
+@include theme.base;
+
+h3 {
+  margin: 4px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.people {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 0;
+    border-top: 1px solid theme.$line;
+    font-size: 14px;
+  }
+  span {
+    min-width: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  small {
+    display: block;
+    color: theme.$ink-soft;
+    font-weight: 400;
+  }
+}

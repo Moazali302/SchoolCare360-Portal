@@ -1,0 +1,72 @@
+@use '../office-page' as theme;
+
+@include theme.base;
+
+.date {
+  display: flex;
+  gap: 8px;
+}
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.periods {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: grid;
+    grid-template-columns: 130px minmax(0, 1fr) minmax(0, 1.2fr) auto;
+    align-items: center;
+    gap: 8px 16px;
+    padding: 12px 0;
+    border-top: 1px solid theme.$line;
+    font-size: 14px;
+
+    @media (max-width: 760px) {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+
+      > strong,
+      > .actions {
+        grid-column: 1 / -1;
+      }
+    }
+  }
+  span {
+    overflow-wrap: anywhere;
+  }
+  small {
+    display: block;
+    color: theme.$ink-soft;
+    font-size: 12px;
+  }
+}
+.is-open {
+  color: theme.$danger;
+  font-weight: 600;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  grid-column: 1 / -1;
+  padding: 12px;
+  border-radius: 12px;
+  background: #f5f7fd;
+
+  .btn {
+    height: auto;
+    flex-direction: column;
+    gap: 0;
+    padding: 6px 14px;
+  }
+  small {
+    font-weight: 400;
+  }
+}

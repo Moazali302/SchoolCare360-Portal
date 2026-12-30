@@ -1,0 +1,160 @@
+<main class="page">
+  <header class="head">
+    <div>
+      <h1>Substitutions</h1>
+      <p>
+        Classes of teachers on leave get a free teacher by themselves. Change it here if needed.
+      </p>
+    </div>
+    <div class="date" role="group" aria-label="Day">
+      <button type="button" class="btn" aria-label="Previous day" (click)="changeDate(-1)">
+        ‹
+      </button>
+      <label class="field">
+        <input
+          #dateBox
+          type="date"
+          aria-label="Date"
+          [value]="date()"
+          (change)="pickDate(dateBox.value)"
+        />
+      </label>
+      <button type="button" class="btn" aria-label="Next day" (click)="changeDate(1)">›</button>
+    </div>
+  </header>
+
+  @if (day.data(); as data) {
+    <section class="card summary">
+      <div>
+        <h2>{{ data.date | date: 'EEEE, d MMMM y' }}</h2>
+        <p class="hint">
+          @if (data.totals.periods) {
+            {{ data.totals.covered }} of {{ data.totals.periods }} classes have a substitute
+          } @else {
+            No class needs a substitute
+          }
+        </p>
+      </div>
+      @if (!isPast() && data.totals.covered < data.totals.periods) {
+        <button
+          type="button"
+          class="btn btn--primary"
+          [disabled]="saving.isBusy()"
+          (click)="autoAssign()"
+        >
+          {{ saving.isBusy() ? 'Working…' : 'Find teachers for all on leave' }}
+        </button>
+      }
+    </section>
+
+    @for (teacher of data.teachers; track teacher.teacherId) {
+      <section class="card" [attr.aria-busy]="day.isLoading()">
+        <div class="card__head">
+          <div>
+            <h2>{{ teacher.name }}</h2>
+            <p class="hint">{{ teacher.subject || 'Teacher' }}</p>
+          </div>
+          <div class="actions">
+            <app-badge [tone]="teacher.reason === 'not_marked' ? 'neutral' : 'warning'">
+              {{ reasonLabels[teacher.reason]
+              }}{{ teacher.leaveType ? ' · ' + leaveLabels[teacher.leaveType] : '' }}
+            </app-badge>
+            @if (!isPast() && hasOpenPeriods(teacher)) {
+              <button
+                type="button"
+                class="btn btn--sm"
+                [disabled]="saving.isBusy()"
+                [attr.aria-label]="'Find teachers for the classes of ' + teacher.name"
+                (click)="autoAssign(teacher)"
+              >
+                Find teachers
+              </button>
+            }
+          </div>
+        </div>
+        <ul class="periods">
+          @for (period of teacher.periods; track period.classId + period.startTime) {
+            <li>
+              <strong>{{ period.startTime }} – {{ period.endTime }}</strong>
+              <span
+                >{{ period.className }}<small>{{ period.subject }}</small></span
+              >
+              <span [class.is-open]="!period.substitute">
+                {{ period.substitute?.name ?? 'No substitute yet' }}
+                @if (period.substitute?.isAutomatic) {
+                  <small>Chosen by the system</small>
+                }
+              </span>
+              <div class="actions">
+                @if (period.isRegisterSubmitted) {
+                  <app-badge tone="success">Class taken</app-badge>
+                } @else if (!isPast()) {
+                  @if (isEditing(period)) {
+                    <button type="button" class="btn btn--sm" (click)="editing.set(null)">
+                      Close
+                    </button>
+                  } @else {
+                    <button
+                      type="button"
+                      class="btn btn--sm"
+                      [attr.aria-label]="
+                        'Choose a teacher for ' + period.className + ' at ' + period.startTime
+                      "
+                      (click)="editing.set(period)"
+                    >
+                      {{ period.substitute ? 'Change' : 'Choose' }}
+                    </button>
+                  }
+                  @if (period.substitute; as substitute) {
+                    <button
+                      type="button"
+                      class="btn btn--sm btn--danger"
+                      [disabled]="saving.isBusy()"
+                      [attr.aria-label]="'Remove ' + substitute.name"
+                      (click)="remove(substitute.substitutionId)"
+                    >
+                      Remove
+                    </button>
+                  }
+                }
+              </div>
+              @if (isEditing(period)) {
+                <div class="choices">
+                  @if (freeTeachers.isLoading()) {
+                    <p class="hint" role="status">Loading the free teachers…</p>
+                  } @else if (freeTeachers.error(); as error) {
+                    <p class="hint" role="alert">{{ error }}</p>
+                  } @else {
+                    @for (option of freeTeachers.data(); track option.id) {
+                      <button
+                        type="button"
+                        class="btn btn--sm"
+                        [disabled]="saving.isBusy()"
+                        (click)="assign(period, option.id)"
+                      >
+                        {{ option.name }}
+                        <small
+                          >{{ option.teachesSubject ? 'same subject, ' : ''
+                          }}{{ option.periodsToday }}
+                          {{ option.periodsToday === 1 ? 'class' : 'classes' }} that day</small
+                        >
+                      </button>
+                    } @empty {
+                      <p class="hint">No teacher is free at this time.</p>
+                    }
+                  }
+                </div>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    } @empty {
+      <section class="card">
+        <p class="hint">No teacher with classes is away on this day.</p>
+      </section>
+    }
+  } @else {
+    <app-load-state [source]="day" what="the absent teachers" />
+  }
+</main>

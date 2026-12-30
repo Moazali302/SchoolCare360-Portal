@@ -1,0 +1,144 @@
+<main class="page">
+  @if (family.data(); as data) {
+    <header class="head">
+      <div>
+        <h1>{{ data.guardianName }}</h1>
+        <p>{{ data.phone }}{{ data.address ? ' · ' + data.address : '' }}</p>
+      </div>
+      <div class="actions">
+        <a class="back" routerLink="/admin/families"
+          ><span aria-hidden="true">‹</span> All families</a
+        >
+        <a class="btn" [routerLink]="['/admin/families', data.id, 'edit']">Edit</a>
+        <button type="button" class="btn btn--danger" (click)="isConfirmingDelete.set(true)">
+          Delete
+        </button>
+      </div>
+    </header>
+
+    <div class="columns">
+      <div class="stack">
+        @for (child of data.children; track child.id) {
+          <section class="card">
+            <div class="card__head">
+              <div>
+                <h2>
+                  <a class="name" [routerLink]="['/admin/students', child.id]">{{ child.name }}</a>
+                </h2>
+                <p class="hint">{{ child.className ?? 'No class' }}, roll {{ child.rollNo }}</p>
+              </div>
+              <div class="actions">
+                @if (!child.isActive) {
+                  <app-badge>Left school</app-badge>
+                } @else if (!child.hasLogin) {
+                  <app-badge tone="warning">No login</app-badge>
+                }
+                <strong>{{ formatPkr(child.balance) }}</strong>
+              </div>
+            </div>
+            @if (child.bills.length) {
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Month</th>
+                      <th scope="col">Due</th>
+                      <th scope="col">Status</th>
+                      <th scope="col" class="amount">To pay</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (bill of child.bills; track bill.id) {
+                      <tr>
+                        <th scope="row">
+                          <a class="link" [routerLink]="['/admin/fees', bill.id]">{{
+                            monthName(bill.month)
+                          }}</a>
+                        </th>
+                        <td>{{ bill.dueDate | date: 'd MMM y' }}</td>
+                        <td><app-fee-status [status]="bill.status" /></td>
+                        <td class="amount">{{ formatPkr(bill.balance) }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            } @else {
+              <p class="hint">Nothing to pay.</p>
+            }
+          </section>
+        }
+      </div>
+
+      <section class="card stack">
+        <div>
+          <p class="hint">The family has to pay</p>
+          <strong class="total">{{ formatPkr(data.balance) }}</strong>
+        </div>
+        @if (paid(); as parts) {
+          <div class="done" role="status">
+            <strong>Payment saved</strong>
+            @for (part of parts; track part.name) {
+              <p>{{ part.name }}: {{ formatPkr(part.amount) }}</p>
+            }
+          </div>
+        }
+        @if (data.balance > 0) {
+          <form class="stack" novalidate (ngSubmit)="pay()">
+            <label class="field">
+              Amount received (PKR)
+              <input
+                type="number"
+                name="amount"
+                min="0.01"
+                step="0.01"
+                inputmode="decimal"
+                [(ngModel)]="amount"
+              />
+            </label>
+            <label class="field">
+              Paid by
+              <select name="method" [(ngModel)]="method">
+                @for (option of methods; track option[0]) {
+                  <option [value]="option[0]">{{ option[1] }}</option>
+                }
+              </select>
+            </label>
+            <label class="field">
+              Date received
+              <input type="date" name="receivedOn" [max]="today" [(ngModel)]="receivedOn" />
+            </label>
+            <button type="submit" class="btn btn--gold" [disabled]="!!problem() || paying.isBusy()">
+              {{ paying.isBusy() ? 'Saving…' : 'Receive payment' }}
+            </button>
+            <p class="hint" aria-live="polite">
+              {{ problem() || 'The oldest bills of all children are paid first.' }}
+            </p>
+          </form>
+        }
+      </section>
+    </div>
+
+    @if (isConfirmingDelete()) {
+      <app-confirm-dialog
+        heading="Delete this family account?"
+        confirmLabel="Delete"
+        busyLabel="Deleting…"
+        [isDanger]="true"
+        [isBusy]="deleting.isBusy()"
+        (confirmed)="remove()"
+        (cancelled)="isConfirmingDelete.set(false)"
+      >
+        The students, their fees and payments stay as they are.
+      </app-confirm-dialog>
+    }
+  } @else {
+    <header class="head">
+      <h1>Family</h1>
+      <a class="back" routerLink="/admin/families"
+        ><span aria-hidden="true">‹</span> All families</a
+      >
+    </header>
+    <app-load-state [source]="family" what="this family" />
+  }
+</main>

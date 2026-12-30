@@ -1,0 +1,92 @@
+<main class="page">
+  <header class="head">
+    <div>
+      <h1>{{ familyId ? 'Edit family' : 'Add family' }}</h1>
+      <p>The children keep their own fees and records</p>
+    </div>
+    <a class="back" [routerLink]="backLink"><span aria-hidden="true">‹</span> Back</a>
+  </header>
+
+  <form class="columns" novalidate (ngSubmit)="save()">
+    <section class="card stack">
+      <h2>Children</h2>
+      <label class="field">
+        Find a student
+        <input
+          type="search"
+          name="search"
+          autocomplete="off"
+          maxlength="100"
+          placeholder="Name, roll number or parent phone"
+          [(ngModel)]="searchText"
+        />
+      </label>
+      @if (choices(); as found) {
+        <ul class="people">
+          @for (child of found; track child.id) {
+            <li>
+              <span
+                >{{ child.name }}<small>{{ child.note }}</small></span
+              >
+              <button type="button" class="btn btn--sm" (click)="add(child)">Add</button>
+            </li>
+          } @empty {
+            <li>No other student matches.</li>
+          }
+        </ul>
+      }
+      @if (children().length) {
+        <h3>In this family</h3>
+        <ul class="people">
+          @for (child of children(); track child.id) {
+            <li>
+              <span
+                >{{ child.name }}<small>{{ child.note }}</small></span
+              >
+              <button
+                type="button"
+                class="btn btn--sm btn--danger"
+                [attr.aria-label]="'Remove ' + child.name"
+                (click)="remove(child.id)"
+              >
+                Remove
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section class="card stack">
+      <h2>Parent</h2>
+      <label class="field">
+        Name
+        <input type="text" name="guardianName" maxlength="255" [(ngModel)]="guardianName" />
+      </label>
+      <label class="field">
+        Mobile number
+        <input
+          type="tel"
+          name="phone"
+          maxlength="20"
+          placeholder="0300-1234567"
+          [(ngModel)]="phone"
+        />
+      </label>
+      <label class="field">
+        Address (optional)
+        <textarea name="address" rows="2" maxlength="1000" [(ngModel)]="address"></textarea>
+      </label>
+      <button
+        type="submit"
+        class="btn btn--gold"
+        [disabled]="!!problem() || saving.isBusy() || loading.isBusy()"
+      >
+        {{ saving.isBusy() ? 'Saving…' : 'Save family' }}
+      </button>
+      @if (problem() && !loading.isBusy()) {
+        <p class="hint">{{ problem() }}</p>
+      }
+    </section>
+  </form>
+</main>
