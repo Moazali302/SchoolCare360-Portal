@@ -11,6 +11,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { Subscription, finalize } from 'rxjs';
+import { CurrentPlanService } from '@app/core/services/current-plan.service';
 import { StudentAttendanceService } from '@app/core/services/student-attendance.service';
 import { ToastService } from '@app/core/services/toast.service';
 import {
@@ -62,7 +63,9 @@ export class TeacherAttendanceComponent {
   readonly tabs: { value: AttendanceTab; label: string }[] = [
     { value: 'register', label: 'Class Register' },
     { value: 'submitted', label: 'Submitted Registers' },
-    { value: 'mine', label: 'My Attendance' },
+    ...(inject(CurrentPlanService).isOpen('teacher_check_in')
+      ? [{ value: 'mine' as const, label: 'My Attendance' }]
+      : []),
   ];
   private readonly queryParams = toSignal(this.route.queryParamMap, {
     initialValue: this.route.snapshot.queryParamMap,

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, OnDestroy, inject } from '@angular/
 import { RouterOutlet } from '@angular/router';
 import { SidebarComponent } from '@shared/components/sidebar/sidebar';
 import { HeaderComponent } from '@app/header/header';
+import { PlanBannerComponent } from '@shared/components/plan-banner/plan-banner';
 import { User, LanguageOption } from '../../../core/models/user.model';
 import { AuthService } from '../../../core/auth/auth.service';
 import { SchoolLogoService } from '../../../core/services/school-logo.service';
@@ -9,7 +10,7 @@ import { SchoolLogoService } from '../../../core/services/school-logo.service';
 @Component({
   selector: 'app-admin-layout',
   standalone: true,
-  imports: [RouterOutlet, SidebarComponent, HeaderComponent],
+  imports: [RouterOutlet, SidebarComponent, HeaderComponent, PlanBannerComponent],
   templateUrl: './admin-layout.component.html',
   styleUrl: './admin-layout.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

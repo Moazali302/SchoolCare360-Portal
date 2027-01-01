@@ -6,6 +6,8 @@ import { filter } from 'rxjs';
 import { SidebarService } from '@core/services/sidebar.service';
 import { AuthService } from '@core/auth/auth.service';
 import { Role } from '@core/constants/roles.constants';
+import { CurrentPlanService } from '@core/services/current-plan.service';
+import { PlanFeature } from '@core/models/plan.model';
 import { SIDEBAR_MENUS } from './sidbar-menu.config';
 import { LogoMarkComponent } from '../logo-mark/logo-mark';
 import {SidebarConfig} from '@core/models/sidbar-menu.model';
@@ -34,10 +36,11 @@ export class SidebarComponent {
   readonly isOpen = inject(SidebarService).isOpen;
   /** Label of the open menu group. */
   readonly openGroup = signal<string | null>(null);
+  private readonly plan = inject(CurrentPlanService);
 
   constructor(private readonly authService: AuthService) {
-    const resolvedRole = this.role ?? (this.authService.getRole() as Role | null);
-    this.config = resolvedRole ? (SIDEBAR_MENUS[resolvedRole] ?? null) : null;
+    this.role ??= this.authService.getRole() as Role | null;
+    this.config = this.role ? (SIDEBAR_MENUS[this.role] ?? null) : null;
 
     const router = inject(Router);
     this.openGroup.set(this.groupOf(router.url));
@@ -47,6 +50,16 @@ export class SidebarComponent {
         takeUntilDestroyed(),
       )
       .subscribe(() => this.isOpen.set(false));
+  }
+
+  isLocked(feature?: PlanFeature): boolean {
+    return !!feature && !this.plan.isOpen(feature);
+  }
+
+  /** The admin sees what an upgrade would bring; for the others it would lead nowhere. */
+  isShown(feature?: PlanFeature): boolean {
+    if (this.role === Role.STUDENT) return this.plan.isOpen('student_portal');
+    return this.role === Role.ADMIN || !this.isLocked(feature);
   }
 
   toggleGroup(label: string): void {

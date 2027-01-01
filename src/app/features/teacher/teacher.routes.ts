@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { planLockedRoute, planRoutes } from '@core/routing/plan.routes';
 import { TeacherDashboardComponent } from './pages/dashboard/teacher-dashboard.component';
 import { TeacherClassesComponent } from './pages/classes/teacher-classes.component';
 import { TeacherExamsComponent } from './pages/exams/teacher-exams.component';
@@ -19,16 +20,21 @@ export const teacherRoutes: Routes = [
         (m) => m.TeacherAttendanceComponent,
       ),
   },
-  {
-    path: 'leaves',
-    loadComponent: () =>
-      import('./pages/leaves/teacher-leaves.component').then((m) => m.TeacherLeavesComponent),
-  },
+  planRoutes('leaves', [
+    {
+      path: 'leaves',
+      loadComponent: () =>
+        import('./pages/leaves/teacher-leaves.component').then((m) => m.TeacherLeavesComponent),
+    },
+  ]),
   { path: 'exams', component: TeacherExamsComponent },
-  {
-    path: 'duties',
-    loadComponent: () => import('./pages/duties/teacher-duties').then((m) => m.TeacherDutiesComponent),
-  },
+  // Its exam rooms are part of the same plan.
+  planRoutes('substitutions', [
+    {
+      path: 'duties',
+      loadComponent: () => import('./pages/duties/teacher-duties').then((m) => m.TeacherDutiesComponent),
+    },
+  ]),
   { path: 'exams/:paperId', component: PaperMarksComponent },
   {
     path: 'announcements',
@@ -38,21 +44,24 @@ export const teacherRoutes: Routes = [
       ),
     data: { viewer: 'teacher' },
   },
-  {
-    path: 'complaints',
-    loadComponent: () =>
-      import('../complaints/my-complaints').then((m) => m.MyComplaintsComponent),
-  },
-  {
-    path: 'complaints/:complaintId',
-    loadComponent: () =>
-      import('../complaints/complaint-detail').then((m) => m.ComplaintDetailComponent),
-  },
+  planRoutes('complaints', [
+    {
+      path: 'complaints',
+      loadComponent: () =>
+        import('../complaints/my-complaints').then((m) => m.MyComplaintsComponent),
+    },
+    {
+      path: 'complaints/:complaintId',
+      loadComponent: () =>
+        import('../complaints/complaint-detail').then((m) => m.ComplaintDetailComponent),
+    },
+  ]),
   {
     path: 'settings',
     loadComponent: () =>
       import('./pages/settings/teacher-settings').then((m) => m.TeacherSettingsComponent),
   },
+  planLockedRoute,
   // Unknown addresses land on the dashboard instead of the app-wide login redirect.
   { path: '**', redirectTo: 'dashboard' },
 ];

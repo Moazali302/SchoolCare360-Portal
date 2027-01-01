@@ -4,90 +4,92 @@
     <p class="dashboard__subtitle">Your day at a glance · {{ now() | date: 'EEEE, d MMM y' }}</p>
   </header>
 
-  <section class="dashboard__row dashboard__row--top">
-    <article class="attendance" aria-labelledby="my-attendance-title">
-      <h2 id="my-attendance-title" class="attendance__title">My Attendance</h2>
+  <section class="dashboard__row" [class.dashboard__row--top]="hasCheckIn">
+    @if (hasCheckIn) {
+      <article class="attendance" aria-labelledby="my-attendance-title">
+        <h2 id="my-attendance-title" class="attendance__title">My Attendance</h2>
 
-      @if (attendance(); as mine) {
-        @if (mine.checkIn; as checkIn) {
-          <p class="attendance__time">{{ formatTime(checkIn.markedAt) }}</p>
-          <p class="attendance__status">
-            <span
-              class="attendance__dot"
-              [class.attendance__dot--outside]="locationOf(checkIn) === 'outside'"
-              aria-hidden="true"
-            ></span>
-            Checked in ·
-            {{
-              locationOf(checkIn) === 'inside' ? 'location verified on campus' : 'outside campus'
-            }}
-          </p>
-          <a
-            class="attendance__button"
-            routerLink="/teacher/attendance"
-            [queryParams]="{ tab: 'mine' }"
-          >
-            {{ dayStatusLabel(mine.status, checkIn) }} · View details
-          </a>
+        @if (attendance(); as mine) {
+          @if (mine.checkIn; as checkIn) {
+            <p class="attendance__time">{{ formatTime(checkIn.markedAt) }}</p>
+            <p class="attendance__status">
+              <span
+                class="attendance__dot"
+                [class.attendance__dot--outside]="locationOf(checkIn) === 'outside'"
+                aria-hidden="true"
+              ></span>
+              Checked in ·
+              {{
+                locationOf(checkIn) === 'inside' ? 'location verified on campus' : 'outside campus'
+              }}
+            </p>
+            <a
+              class="attendance__button"
+              routerLink="/teacher/attendance"
+              [queryParams]="{ tab: 'mine' }"
+            >
+              {{ dayStatusLabel(mine.status, checkIn) }} · View details
+            </a>
+          } @else {
+            <p class="attendance__time attendance__time--pending">--:--</p>
+            <p class="attendance__status">
+              {{ mine.status === 'on_leave' ? 'On approved leave today' : 'Not checked in yet' }}
+            </p>
+            <a
+              class="attendance__button"
+              routerLink="/teacher/attendance"
+              [queryParams]="{ tab: 'mine' }"
+              >Mark My Attendance</a
+            >
+          }
+
+          <div class="attendance__month">
+            <div class="attendance__month-head">
+              <span>This month</span>
+              <span>{{
+                mine.month.attendancePercent === null
+                  ? 'No school days yet'
+                  : mine.month.attendancePercent + '% attendance'
+              }}</span>
+            </div>
+            <div
+              class="attendance__progress"
+              role="progressbar"
+              aria-label="Attendance this month"
+              [attr.aria-valuenow]="mine.month.attendancePercent ?? 0"
+              aria-valuemin="0"
+              aria-valuemax="100"
+            >
+              <span [style.width.%]="mine.month.attendancePercent ?? 0"></span>
+            </div>
+          </div>
+
+          <dl class="attendance__counts">
+            <div>
+              <dt>Present</dt>
+              <dd>{{ mine.month.present }}</dd>
+            </div>
+            <div>
+              <dt>Late</dt>
+              <dd>{{ mine.month.late }}</dd>
+            </div>
+            <div>
+              <dt>Absent</dt>
+              <dd>{{ mine.month.absent }}</dd>
+            </div>
+          </dl>
+        } @else if (hasAttendanceError()) {
+          <p class="attendance__time attendance__time--pending">--:--</p>
+          <p class="attendance__status" role="alert">Your attendance could not be loaded.</p>
+          <button type="button" class="attendance__button" (click)="loadAttendance()">
+            Try again
+          </button>
         } @else {
           <p class="attendance__time attendance__time--pending">--:--</p>
-          <p class="attendance__status">
-            {{ mine.status === 'on_leave' ? 'On approved leave today' : 'Not checked in yet' }}
-          </p>
-          <a
-            class="attendance__button"
-            routerLink="/teacher/attendance"
-            [queryParams]="{ tab: 'mine' }"
-            >Mark My Attendance</a
-          >
+          <p class="attendance__status" role="status">Loading your attendance…</p>
         }
-
-        <div class="attendance__month">
-          <div class="attendance__month-head">
-            <span>This month</span>
-            <span>{{
-              mine.month.attendancePercent === null
-                ? 'No school days yet'
-                : mine.month.attendancePercent + '% attendance'
-            }}</span>
-          </div>
-          <div
-            class="attendance__progress"
-            role="progressbar"
-            aria-label="Attendance this month"
-            [attr.aria-valuenow]="mine.month.attendancePercent ?? 0"
-            aria-valuemin="0"
-            aria-valuemax="100"
-          >
-            <span [style.width.%]="mine.month.attendancePercent ?? 0"></span>
-          </div>
-        </div>
-
-        <dl class="attendance__counts">
-          <div>
-            <dt>Present</dt>
-            <dd>{{ mine.month.present }}</dd>
-          </div>
-          <div>
-            <dt>Late</dt>
-            <dd>{{ mine.month.late }}</dd>
-          </div>
-          <div>
-            <dt>Absent</dt>
-            <dd>{{ mine.month.absent }}</dd>
-          </div>
-        </dl>
-      } @else if (hasAttendanceError()) {
-        <p class="attendance__time attendance__time--pending">--:--</p>
-        <p class="attendance__status" role="alert">Your attendance could not be loaded.</p>
-        <button type="button" class="attendance__button" (click)="loadAttendance()">
-          Try again
-        </button>
-      } @else {
-        <p class="attendance__time attendance__time--pending">--:--</p>
-        <p class="attendance__status" role="status">Loading your attendance…</p>
-      }
-    </article>
+      </article>
+    }
 
     <article class="card card--flush" aria-labelledby="today-timetable-title">
       <div class="card__head card__head--padded">
@@ -158,7 +160,7 @@
   </section>
 
   @if (dashboard(); as data) {
-    <section class="stats" aria-label="Summary">
+    <section class="stats" [class.stats--three]="stats().length === 3" aria-label="Summary">
       @for (stat of stats(); track stat.id) {
         <a
           class="stat-card"

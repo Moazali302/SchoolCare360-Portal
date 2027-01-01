@@ -15,6 +15,9 @@
     <label for="school_id">School <span>*</span></label>
     <select id="school_id" formControlName="school_id" (focus)="loadSchools()">
       <option [ngValue]="0" disabled>Select a school</option>
+      @if (subscription; as current) {
+        <option [ngValue]="current.school_id">{{ current.school_name }}</option>
+      }
       @if (schoolsLoading) {
         <option [ngValue]="0" disabled>Loading schools...</option>
       }
@@ -48,9 +51,25 @@
     </select>
   </div>
 
-  <p class="assign-package__price">
-    Amount <strong>PKR {{ amount | number }}</strong>
-  </p>
+  @if (pricesError(); as error) {
+    <p class="assign-package__error" role="alert">
+      {{ error }} <button type="button" (click)="loadPrices()">Try again</button>
+    </p>
+  } @else {
+    <p class="assign-package__price">
+      Students
+      <strong>
+        @if (selected; as plan) {
+          {{ plan.studentLimit === null ? 'Unlimited' : 'Up to ' + (plan.studentLimit | number) }}
+        } @else {
+          …
+        }
+      </strong>
+    </p>
+    <p class="assign-package__price">
+      Amount <strong>{{ selected ? 'PKR ' + (selected.amount | number) : '…' }}</strong>
+    </p>
+  }
 
   <div class="assign-package__actions">
     <button type="button" class="assign-package__btn assign-package__btn--ghost" (click)="onClose()">

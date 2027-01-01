@@ -138,6 +138,16 @@ export class SchoolEditComponent implements OnInit {
     this.cdr.markForCheck();
   }
 
+  /** The limit the school gets; its own one stays as long as the plan does. */
+  showPlanLimit(): void {
+    const { plan } = this.form.getRawValue();
+    const limit =
+      plan === this.school?.plan
+        ? this.toStudentLimit(this.school?.student_limit)
+        : this.schoolOptions()?.plans.find(({ value }) => value === plan)?.student_limit;
+    this.form.controls.student_limit.setValue(limit ?? null);
+  }
+
   isInvalid(controlName: string): boolean {
     const control = this.form.get(controlName);
     return !!control && control.invalid && (control.dirty || control.touched);

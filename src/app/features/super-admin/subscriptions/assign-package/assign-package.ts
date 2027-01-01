@@ -2,22 +2,29 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
+  DestroyRef,
   EventEmitter,
   Input,
   OnInit,
   Output,
+  inject,
+  signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
   AssignPackagePayload,
   BILLING_CYCLE_OPTIONS,
-  PLAN_PRICING_PKR,
   SUBSCRIPTION_PLAN_OPTIONS,
   SubscriptionListItem,
 } from '@app/core/models/subscription.model';
 import { SubscriptionsService } from '@app/core/services/subscriptions.service';
-import { SchoolListItem, SuperAdminService } from '@app/core/services/super-admin.service';
+import {
+  SchoolDropdownOptions,
+  SchoolListItem,
+  SuperAdminService,
+} from '@app/core/services/super-admin.service';
 import { ToastService } from '@app/core/services/toast.service';
 import { getHttpErrorMessage } from '@app/shared/utlis/http-error.util';
 
@@ -38,12 +45,16 @@ export class AssignPackageComponent implements OnInit {
 
   readonly planOptions = SUBSCRIPTION_PLAN_OPTIONS;
   readonly cycleOptions = BILLING_CYCLE_OPTIONS;
+  /** Prices and student limits of the backend; null until loaded. */
+  private readonly prices = signal<SchoolDropdownOptions['plans'] | null>(null);
+  readonly pricesError = signal('');
   schools: SchoolListItem[] = [];
   schoolsLoading = false;
   schoolsError = '';
   isSubmitting = false;
   private schoolsLoaded = false;
 
+  private readonly destroyRef = inject(DestroyRef);
   private readonly fb = new FormBuilder();
 
   readonly form = this.fb.nonNullable.group({
@@ -60,6 +71,7 @@ export class AssignPackageComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
+    this.loadPrices();
     if (this.subscription) {
       this.form.patchValue({
         school_id: this.subscription.school_id,
@@ -68,6 +80,17 @@ export class AssignPackageComponent implements OnInit {
       });
       this.form.controls.school_id.disable();
     }
+  }
+
+  loadPrices(): void {
+    this.pricesError.set('');
+    this.superAdminService
+      .getSchoolDropdownOptions()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ data }) => this.prices.set(data.plans),
+        error: (error: unknown) => this.pricesError.set(getHttpErrorMessage(error)),
+      });
   }
 
   loadSchools(): void {
@@ -102,10 +125,16 @@ export class AssignPackageComponent implements OnInit {
       : 'Pick a school and the plan it should be billed on';
   }
 
-  /** Live price preview for the selected plan + billing cycle. */
-  get amount(): number {
+  /** What the selected plan costs and allows; null until the prices are loaded. */
+  get selected(): { amount: number; studentLimit: number | null } | null {
     const { plan, billing_cycle } = this.form.getRawValue();
-    return PLAN_PRICING_PKR[plan][billing_cycle];
+    const value = plan === 'advanced' ? 'advance' : plan;
+    const price = this.prices()?.find((item) => item.value === value);
+    if (!price) return null;
+    return {
+      amount: billing_cycle === 'annual' ? price.yearly_amount : price.monthly_amount,
+      studentLimit: price.student_limit,
+    };
   }
 
   isInvalid(controlName: 'school_id' | 'plan' | 'billing_cycle'): boolean {
