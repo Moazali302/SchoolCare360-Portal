@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -13,6 +13,7 @@ import {
   StudentSortOrder,
 } from '@app/core/models/student.model';
 import { RowLinkDirective } from '@app/shared/directives/row-link.directive';
+import { CurrentPlanService } from '@app/core/services/current-plan.service';
 import { ToastService } from '@app/core/services/toast.service';
 import { getHttpErrorMessage } from '@app/shared/utlis/http-error.util';
 import { downloadCsv } from '@app/shared/utlis/csv-export.util';
@@ -29,6 +30,8 @@ export class StudentListingComponent implements OnInit, OnDestroy {
   students: StudentListItem[] = [];
   classes: StudentClassOption[] = [];
   summary: StudentSummary | null = null;
+  /** Active students the plan allows; null when unlimited. */
+  readonly studentLimit = inject(CurrentPlanService).plan()?.studentLimit ?? null;
   page = 1;
   limit = 20;
   total = 0;

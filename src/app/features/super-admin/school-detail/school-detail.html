@@ -119,11 +119,11 @@
         @if (renewalDays !== null) {
           <p class="school-detail__renewal">
             @if (renewalDays > 0) {
-              Renews in {{ renewalDays }} {{ renewalDays === 1 ? 'day' : 'days' }}
+              {{ isTrial ? 'Trial ends' : 'Renews' }} in {{ renewalDays }} {{ renewalDays === 1 ? 'day' : 'days' }}
             } @else if (renewalDays === 0) {
-              Renews today
+              {{ isTrial ? 'Trial ends' : 'Renews' }} today
             } @else {
-              Renewal date passed
+              {{ isTrial ? 'Trial has ended' : 'Renewal date passed' }}
             }
           </p>
         }
@@ -141,7 +141,7 @@
             </dd>
           </div>
           <div>
-            <dt>Renews</dt>
+            <dt>{{ isTrial ? 'Trial ends' : 'Renews' }}</dt>
             <dd>{{ detail.end_date ? (detail.end_date | date: 'MMM d, y') : 'Not provided' }}</dd>
           </div>
         </dl>

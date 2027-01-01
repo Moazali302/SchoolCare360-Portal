@@ -88,7 +88,7 @@
           <div class="school-edit__fields">
             <label class="school-edit__field">
               <span>Plan</span>
-              <select formControlName="plan" [attr.aria-invalid]="isInvalid('plan')" [attr.aria-busy]="optionsLoading">
+              <select formControlName="plan" (change)="showPlanLimit()" [attr.aria-invalid]="isInvalid('plan')" [attr.aria-busy]="optionsLoading">
                 @if (optionsLoading) {
                   <option [value]="school.plan ?? ''" disabled>Loading plans...</option>
                 }
@@ -115,8 +115,8 @@
             </label>
             <label class="school-edit__field">
               <span>Student limit</span>
-              <input type="number" min="0" formControlName="student_limit" />
-              @if (isInvalid('student_limit')) { <small>Student limit must be zero or more.</small> }
+              <!-- Follows from the plan; the backend takes no other. -->
+              <input type="number" formControlName="student_limit" placeholder="Unlimited" readonly />
             </label>
           </div>
         </section>

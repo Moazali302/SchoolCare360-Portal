@@ -32,7 +32,11 @@
       <app-school-profile />
     }
     @case ('campus') {
-      <app-campus-location />
+      @if (plan.isOpen('teacher_check_in')) {
+        <app-campus-location />
+      } @else {
+        <app-plan-locked feature="teacher_check_in" />
+      }
     }
     @case ('fee-account') {
       <app-school-fee-account />

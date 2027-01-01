@@ -97,6 +97,10 @@ export class SchoolDetailComponent implements OnInit {
       .toUpperCase();
   }
 
+  get isTrial(): boolean {
+    return this.school?.plan === 'free_trial';
+  }
+
   get studentUsagePercent(): number | null {
     const limit = this.school?.student_limit;
     if (!this.school || limit === null || limit === undefined || limit <= 0) return null;

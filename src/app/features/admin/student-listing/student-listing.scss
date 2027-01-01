@@ -71,6 +71,16 @@
       line-height: 1.2;
     }
 
+    small {
+      color: $muted;
+      font-size: 13px;
+    }
+
+    a {
+      color: $brand;
+      font-weight: 600;
+    }
+
     &--accent {
       @include accent(#f5b800);
     }

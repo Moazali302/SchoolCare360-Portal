@@ -5,6 +5,7 @@ import { TeacherLayoutComponent } from '@shared/layouts/teacher-layout/teacher-l
 import { ParentLayoutComponent } from '@shared/layouts/parent-layout/parent-layout.component';
 import { superAdminRoutes } from '@features/super-admin/super-admin.routes';
 import {SuperAdminDashboardComponent} from '@features/super-admin/super-admin-dashboard/super-admin-dashboard';
+import { planResolver } from '@core/routing/plan.routes';
 import { AuthGuard } from '@core/guards/auth.guard';
 import { RoleGuard } from '@core/guards/role.guard';
 import {SchoolsListingComponent} from '@features/super-admin/school-listing/school-listing';
@@ -22,6 +23,7 @@ export const routes: Routes = [
     component: AdminLayoutComponent,
     canActivate: [AuthGuard, RoleGuard],
     data: { role: 'admin' },
+    resolve: { plan: planResolver },
     loadChildren: () => import('@features/admin/admin.routes').then(m => m.adminRoutes)
   },
   {
@@ -29,6 +31,7 @@ export const routes: Routes = [
     component: TeacherLayoutComponent,
     canActivate: [AuthGuard, RoleGuard],
     data: { role: 'teacher' },
+    resolve: { plan: planResolver },
     loadChildren: () => import('@features/teacher/teacher.routes').then(m => m.teacherRoutes)
   },
   {
@@ -36,6 +39,7 @@ export const routes: Routes = [
     component: ParentLayoutComponent,
     canActivate: [AuthGuard, RoleGuard],
     data: { role: 'student' },
+    resolve: { plan: planResolver },
     loadChildren: () => import('@features/parent/parent.routes').then(m => m.parentRoutes)
   },
   {

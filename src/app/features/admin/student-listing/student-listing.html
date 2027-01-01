@@ -22,6 +22,19 @@
     <article class="student-listing__stat">
       <p>Active</p>
       <strong>{{ summary?.active ?? '—' }}</strong>
+      @if (studentLimit !== null) {
+        <small>
+          of {{ studentLimit | number }} in your plan
+          @if (summary && summary.active >= studentLimit) {
+            ·
+            <a
+              routerLink="/admin/complaints/raise"
+              [queryParams]="{ subject: 'Upgrade our plan for more students' }"
+              >Upgrade</a
+            >
+          }
+        </small>
+      }
     </article>
     <article class="student-listing__stat student-listing__stat--accent">
       <p>Inactive</p>
