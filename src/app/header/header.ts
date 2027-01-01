@@ -20,6 +20,7 @@ import { finalize, Subscription } from 'rxjs';
 import { AuthService } from '../core/auth/auth.service';
 import { Role } from '../core/constants/roles.constants';
 import { CurrentSchoolService } from '../core/services/current-school.service';
+import { CurrentPlanService } from '../core/services/current-plan.service';
 import { CurrentUserService } from '../core/services/current-user.service';
 import { SidebarService } from '../core/services/sidebar.service';
 import { User, LanguageOption, UserProfile } from '../core/models/user.model';
@@ -39,6 +40,7 @@ type ProfileState = 'idle' | 'loading' | 'error' | 'ready';
 export class HeaderComponent implements OnInit, OnDestroy {
   private readonly authService = inject(AuthService);
   private readonly currentSchool = inject(CurrentSchoolService);
+  private readonly currentPlan = inject(CurrentPlanService);
   private readonly userChanges = inject(CurrentUserService).changes;
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -94,6 +96,7 @@ export class HeaderComponent implements OnInit, OnDestroy {
   /** After logout the next user may belong to another school. */
   ngOnDestroy(): void {
     this.currentSchool.name.set(null);
+    this.currentPlan.plan.set(null);
     this.userChanges.set({});
   }
 

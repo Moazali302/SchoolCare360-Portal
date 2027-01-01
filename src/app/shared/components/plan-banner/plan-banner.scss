@@ -1,0 +1,37 @@
+@use '../../styles/portal-theme' as theme;
+
+aside {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+  padding: 10px 32px;
+  background: #fff6db;
+  color: #6b4e00;
+  font-size: 14px;
+  line-height: 1.5;
+
+  &.is-read-only {
+    background: #fdeaea;
+    color: #9b1c1c;
+  }
+
+  @media (max-width: 640px) {
+    padding: 10px 16px;
+  }
+  @media print {
+    display: none;
+  }
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  @include theme.link;
+
+  color: inherit;
+  white-space: nowrap;
+}

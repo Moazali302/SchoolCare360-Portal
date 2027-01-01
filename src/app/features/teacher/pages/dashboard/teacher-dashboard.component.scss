@@ -403,6 +403,10 @@ $row-border: #eef0f5;
   margin-bottom: 18px;
 }
 
+.stats--three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .stat-card {
   padding: 21px;
   border-top: 3px solid transparent;

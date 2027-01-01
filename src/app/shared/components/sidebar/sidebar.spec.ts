@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { SidebarService } from '@core/services/sidebar.service';
+import { SchoolPlan } from '@core/models/plan.model';
+import { CurrentPlanService } from '@core/services/current-plan.service';
 import { AuthService } from '@core/auth/auth.service';
 import { Role } from '@core/constants/roles.constants';
 import { SidebarComponent } from './sidebar';
@@ -85,6 +87,43 @@ describe('SidebarComponent', () => {
     const button = element.querySelector('.sidebar__footer-btn');
     expect(button?.getAttribute('href')).toBe('/parent/fees/voucher');
     expect(button?.textContent?.trim()).toBe('Download Voucher');
+  });
+
+  describe('on a plan without every feature', () => {
+    const links = (role: Role) => {
+      const { fixture } = render('/', role);
+      TestBed.inject(CurrentPlanService).plan.set({
+        plan: 'Basic',
+        features: ['student_portal', 'leaves', 'documents', 'teacher_check_in'].map((key) => ({
+          key,
+          label: key,
+          plan: 'Advanced',
+          isOpen: false,
+        })),
+      } as SchoolPlan);
+      fixture.detectChanges();
+      return [...(fixture.nativeElement as HTMLElement).querySelectorAll('a')].map((link) => ({
+        href: link.getAttribute('href'),
+        isLocked: !!link.querySelector('.sidebar__lock'),
+      }));
+    };
+
+    it('shows the admin what is locked, a whole menu as one link', () => {
+      const shown = links(Role.ADMIN);
+      expect(shown).toContainEqual({ href: '/admin/documents/leaving', isLocked: true });
+      expect(shown).toContainEqual({ href: '/admin/students', isLocked: false });
+    });
+
+    it('leaves it out for teachers, with the button at the bottom', () => {
+      const hrefs = links(Role.TEACHER).map(({ href }) => href);
+      expect(hrefs).toContain('/teacher/attendance');
+      expect(hrefs).not.toContain('/teacher/leaves');
+      expect(hrefs).not.toContain('/teacher/attendance?tab=mine');
+    });
+
+    it('is empty for students without their portal', () => {
+      expect(links(Role.STUDENT)).toEqual([]);
+    });
   });
 
   it('starts open on a page inside the menu', () => {

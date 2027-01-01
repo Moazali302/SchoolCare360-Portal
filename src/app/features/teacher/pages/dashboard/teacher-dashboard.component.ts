@@ -24,6 +24,7 @@ import {
 } from 'rxjs';
 import { MyAttendance } from '@app/core/models/teacher-attendance.model';
 import { TeacherDashboard } from '@app/core/models/teacher-dashboard.model';
+import { CurrentPlanService } from '@app/core/services/current-plan.service';
 import { TeacherAttendanceService } from '@app/core/services/teacher-attendance.service';
 import { TeacherDashboardService } from '@app/core/services/teacher-dashboard.service';
 import { formatTime } from '@app/features/admin/schedules/schedule.utils';
@@ -47,6 +48,7 @@ const REFRESH_MS = 60_000;
 export class TeacherDashboardComponent {
   private readonly attendanceService = inject(TeacherAttendanceService);
   private readonly dashboardService = inject(TeacherDashboardService);
+  private readonly plan = inject(CurrentPlanService);
   private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
   private readonly retries = new Subject<void>();
@@ -56,6 +58,7 @@ export class TeacherDashboardComponent {
   readonly dayStatusLabel = dayStatusLabel;
   readonly locationOf = locationOf;
 
+  readonly hasCheckIn = this.plan.isOpen('teacher_check_in');
   /** Null until loaded. */
   readonly attendance = signal<MyAttendance | null>(null);
   readonly hasAttendanceError = signal(false);
@@ -76,7 +79,9 @@ export class TeacherDashboardComponent {
   });
   readonly stats = computed(() => {
     const dashboard = this.dashboard();
-    return dashboard ? buildStats(dashboard) : [];
+    if (!dashboard) return [];
+    const stats = buildStats(dashboard);
+    return this.plan.isOpen('leaves') ? stats : stats.filter(({ id }) => id !== 'leaves');
   });
   readonly tasks = computed(() => {
     const dashboard = this.dashboard();
@@ -84,7 +89,7 @@ export class TeacherDashboardComponent {
   });
 
   constructor() {
-    this.loadAttendance();
+    if (this.hasCheckIn) this.loadAttendance();
 
     const backgroundRefreshes = merge(
       interval(REFRESH_MS),

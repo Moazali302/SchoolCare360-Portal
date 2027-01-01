@@ -147,6 +147,13 @@ $sidebar-gold: #f5b800;
   mask: var(--icon-url) center / contain no-repeat;
 }
 
+.sidebar__lock {
+  width: 15px;
+  height: 15px;
+  margin-left: auto;
+  opacity: 0.7;
+}
+
 // ---------- Footer action ----------
 .sidebar__footer-btn {
   display: flex;

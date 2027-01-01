@@ -16,53 +16,61 @@
     <nav class="sidebar__nav">
       <ul class="sidebar__list">
         @for (item of config.items; track item.label) {
-          <li>
-            @if ('children' in item) {
-              <button
-                type="button"
-                class="sidebar__link sidebar__group"
-                [attr.aria-expanded]="openGroup() === item.label"
-                (click)="toggleGroup(item.label)"
-              >
-                <span class="sidebar__icon" [style.--icon-url]="'url(' + item.icon + ')'" aria-hidden="true"></span>
-                <span>{{ item.label }}</span>
-                <span class="sidebar__chevron" aria-hidden="true"></span>
-              </button>
-              @if (openGroup() === item.label) {
-                <ul class="sidebar__list sidebar__sublist">
-                  @for (child of item.children; track child.route) {
-                    <li>
-                      <ng-container [ngTemplateOutlet]="link" [ngTemplateOutletContext]="{ $implicit: child }" />
-                    </li>
-                  }
-                </ul>
+          @if (isShown(item.feature)) {
+            <li>
+              @if ('children' in item && !isLocked(item.feature)) {
+                <button
+                  type="button"
+                  class="sidebar__link sidebar__group"
+                  [attr.aria-expanded]="openGroup() === item.label"
+                  (click)="toggleGroup(item.label)"
+                >
+                  <span class="sidebar__icon" [style.--icon-url]="'url(' + item.icon + ')'" aria-hidden="true"></span>
+                  <span>{{ item.label }}</span>
+                  <span class="sidebar__chevron" aria-hidden="true"></span>
+                </button>
+                @if (openGroup() === item.label) {
+                  <ul class="sidebar__list sidebar__sublist">
+                    @for (child of item.children; track child.route) {
+                      <li>
+                        <ng-container [ngTemplateOutlet]="link" [ngTemplateOutletContext]="{ $implicit: child }" />
+                      </li>
+                    }
+                  </ul>
+                }
+              } @else {
+                <ng-container [ngTemplateOutlet]="link" [ngTemplateOutletContext]="{ $implicit: item }" />
               }
-            } @else {
-              <ng-container [ngTemplateOutlet]="link" [ngTemplateOutletContext]="{ $implicit: item }" />
-            }
-          </li>
+            </li>
+          }
         }
       </ul>
     </nav>
 
     @if (config.footerAction; as action) {
-      <a [routerLink]="config.basePath + '/' + action.route" [queryParams]="action.queryParams" class="sidebar__footer-btn">
-        @if (action.icon) {
-          <span aria-hidden="true">+</span>
-        }
-        {{ action.label }}
-      </a>
+      @if (isShown(action.feature)) {
+        <a [routerLink]="config.basePath + '/' + action.route" [queryParams]="action.queryParams" class="sidebar__footer-btn">
+          @if (action.icon) {
+            <span aria-hidden="true">+</span>
+          }
+          {{ action.label }}
+        </a>
+      }
     }
   </aside>
 
+  <!-- A locked menu is one link to its first page, where PlanGuard looks whether the plan has changed. -->
   <ng-template #link let-item>
     <a
-      [routerLink]="config.basePath + '/' + item.route"
+      [routerLink]="config.basePath + '/' + (item.route ?? item.children[0].route)"
       routerLinkActive="sidebar__link--active"
       class="sidebar__link"
     >
       <span class="sidebar__icon" [style.--icon-url]="'url(' + item.icon + ')'" aria-hidden="true"></span>
       <span>{{ item.label }}</span>
+      @if (isLocked(item.feature)) {
+        <span class="sidebar__icon sidebar__lock" style="--icon-url: url(/svg/lock.svg)" role="img" aria-label="Not in your plan"></span>
+      }
     </a>
   </ng-template>
 }
