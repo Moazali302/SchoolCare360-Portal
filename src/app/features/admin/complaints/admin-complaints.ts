@@ -21,6 +21,7 @@ import {
   COMPLAINT_TEXT_MAX_LENGTH,
   complaintCategoryLabel,
 } from '@app/core/models/Complaint.model';
+import { CurrentPlanService } from '@app/core/services/current-plan.service';
 import { ComplaintsService } from '@app/core/services/complaint.service';
 import { ToastService } from '@app/core/services/toast.service';
 import { ChatMessage, MessageListComponent } from '@app/shared/components/message-list/message-list';
@@ -49,7 +50,8 @@ export class AdminComplaintsComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly pageSize = 10;
-  readonly tabs = COMPLAINT_TABS;
+  private readonly hasReceived = inject(CurrentPlanService).isOpen('complaints');
+  readonly tabs = COMPLAINT_TABS.filter(({ id }) => this.hasReceived || id !== 'received');
   readonly statusOptions = COMPLAINT_STATUS_OPTIONS;
   readonly complaints = signal<Complaint[]>([]);
   readonly page = signal(1);
@@ -59,7 +61,9 @@ export class AdminComplaintsComponent {
   readonly errorMessage = signal('');
   /** A notification about the own complaints links here with `?tab=mine`. */
   readonly activeTab = signal<ComplaintTab>(
-    inject(ActivatedRoute).snapshot.queryParamMap.get('tab') === 'mine' ? 'mine' : 'received',
+    this.hasReceived && inject(ActivatedRoute).snapshot.queryParamMap.get('tab') !== 'mine'
+      ? 'received'
+      : 'mine',
   );
   readonly requesterFilter = signal<ComplaintRequester | ''>('');
   readonly statusFilter = signal<ComplaintStatus | ''>('');

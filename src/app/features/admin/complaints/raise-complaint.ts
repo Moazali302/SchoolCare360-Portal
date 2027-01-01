@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
@@ -43,10 +43,16 @@ export class RaiseComplaintComponent {
   readonly submitError = signal('');
   readonly isSubmitting = signal(false);
 
+  /** The upgrade buttons open the form with a subject. */
+  private readonly planSubject = inject(ActivatedRoute).snapshot.queryParamMap.get('subject') ?? '';
+
   readonly form = this.formBuilder.nonNullable.group({
-    category: ['BUG_TECHNICAL' as ComplaintCategory, Validators.required],
-    module: ['ATTENDANCE' as ComplaintModule, Validators.required],
-    subject: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(255)]],
+    category: [
+      (this.planSubject ? 'BILLING_SUBSCRIPTION' : 'BUG_TECHNICAL') as ComplaintCategory,
+      Validators.required,
+    ],
+    module: [(this.planSubject ? 'OTHER' : 'ATTENDANCE') as ComplaintModule, Validators.required],
+    subject: [this.planSubject, [Validators.required, Validators.pattern(/\S/), Validators.maxLength(255)]],
     priority: ['LOW' as ComplaintPriority, Validators.required],
     description: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(5000)]],
     stepsToReproduce: ['', Validators.maxLength(5000)],

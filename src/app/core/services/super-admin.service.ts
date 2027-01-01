@@ -32,7 +32,10 @@ export interface SchoolDropdownOptions {
   statuses: CreateSchoolStatus[];
   plans: {
     value: CreateSchoolPlan;
+    /** Null when unlimited. */
     student_limit: number | null;
+    monthly_amount: number;
+    yearly_amount: number;
   }[];
   billing_cycles: string[];
 }

@@ -4,7 +4,7 @@
       <h1>Attendance</h1>
       <p class="attendance__subtitle">{{ tab().subtitle }}</p>
     </div>
-    @if (tab().report; as report) {
+    @if (!lockedFeature() && tab().report; as report) {
       <button type="button" class="attendance__primary-button" (click)="exportReport()">
         Download {{ report }} Report
       </button>
@@ -37,18 +37,22 @@
     }
   </div>
 
-  @switch (activeTab()) {
-    @case ('classes') {
-      <app-class-attendance [date]="dateKey()" />
-    }
-    @case ('teachers') {
-      <app-admin-teacher-attendance [date]="dateKey()" />
-    }
-    @case ('leaves') {
-      <app-leave-requests [summary]="leaveSummary()" (decided)="loadLeaveSummary()" />
-    }
-    @case ('student-leaves') {
-      <app-student-leave-review />
+  @if (lockedFeature(); as feature) {
+    <app-plan-locked [feature]="feature" />
+  } @else {
+    @switch (activeTab()) {
+      @case ('classes') {
+        <app-class-attendance [date]="dateKey()" />
+      }
+      @case ('teachers') {
+        <app-admin-teacher-attendance [date]="dateKey()" />
+      }
+      @case ('leaves') {
+        <app-leave-requests [summary]="leaveSummary()" (decided)="loadLeaveSummary()" />
+      }
+      @case ('student-leaves') {
+        <app-student-leave-review />
+      }
     }
   }
 </main>

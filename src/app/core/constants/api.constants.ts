@@ -202,6 +202,7 @@ export const API = {
     WITHDRAW: (id: string) => `/complaints/WithdrawMyComplaint/${encodeURIComponent(id)}`,
     MESSAGES: (id: string) => `/complaints/GetComplaintMessages/${encodeURIComponent(id)}`
   },
+  PLAN: '/plans/GetMyPlan',
   NOTIFICATIONS: {
     MINE: '/notifications/GetMyNotifications',
     UNREAD_COUNT: '/notifications/GetUnreadCount',
