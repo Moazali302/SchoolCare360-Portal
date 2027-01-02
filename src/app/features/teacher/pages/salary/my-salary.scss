@@ -1,0 +1,30 @@
+@use '../../../../shared/styles/portal-page' as theme;
+
+@include theme.base;
+
+.btn {
+  @include theme.button;
+}
+.link {
+  @include theme.link;
+
+  font-size: 14px;
+}
+.table-wrap {
+  @include theme.scroll-table(560px);
+}
+.latest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+
+  strong {
+    display: block;
+    margin: 2px 0 4px;
+    color: theme.$navy;
+    font-size: 30px;
+    line-height: 1.2;
+  }
+}

@@ -1,0 +1,14 @@
+@use '../accounts-page' as theme;
+
+@include theme.base;
+
+.table-wrap {
+  @include theme.scroll-table(520px);
+}
+.table-wrap tbody th,
+.table-wrap tbody td {
+  white-space: nowrap;
+}
+.table-wrap small {
+  white-space: normal;
+}

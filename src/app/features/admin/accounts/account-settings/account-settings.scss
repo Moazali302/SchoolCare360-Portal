@@ -1,0 +1,68 @@
+@use '../accounts-page' as theme;
+
+@include theme.base;
+
+h3 {
+  margin: 4px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.heading {
+  margin: 0;
+}
+.save,
+.add {
+  align-self: end;
+  justify-self: start;
+}
+.save {
+  align-self: flex-start;
+}
+fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+legend {
+  padding: 0 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.choice {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  cursor: pointer;
+
+  input {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    accent-color: theme.$brand;
+  }
+}
+.holidays {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 0;
+    border-top: 1px solid theme.$line;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+  small {
+    display: block;
+    color: theme.$ink-soft;
+  }
+}
