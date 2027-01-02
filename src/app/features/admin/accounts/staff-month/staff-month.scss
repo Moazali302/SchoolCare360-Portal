@@ -1,0 +1,9 @@
+@use '../accounts-page' as theme;
+
+@include theme.base;
+
+.table-wrap {
+  @include theme.scroll-table(380px);
+
+  margin-bottom: 12px;
+}

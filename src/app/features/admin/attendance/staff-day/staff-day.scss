@@ -1,0 +1,97 @@
+@use '../../office-page' as theme;
+
+@include theme.base;
+
+.totals,
+.people {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  color: theme.$ink-soft;
+  font-size: 14px;
+
+  strong {
+    color: theme.$ink;
+  }
+}
+.people li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 0;
+  border-top: 1px solid #e6eaf3;
+}
+.who {
+  min-width: 0;
+  flex: 1 1 200px;
+  overflow-wrap: anywhere;
+
+  small {
+    display: block;
+    color: theme.$ink-soft;
+    font-size: 13px;
+  }
+}
+.marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+
+  button {
+    min-height: 38px;
+    padding: 0 12px;
+    border: 1px solid #d5dbea;
+    border-radius: 9px;
+    background: #fff;
+    color: theme.$ink;
+    font:
+      500 13px 'Inter',
+      sans-serif;
+    cursor: pointer;
+
+    &:disabled {
+      cursor: not-allowed;
+    }
+    &:disabled:not([aria-pressed='true']) {
+      opacity: 0.55;
+    }
+    &:focus-visible {
+      outline: 2px solid theme.$navy;
+      outline-offset: 2px;
+    }
+    &[aria-pressed='true'] {
+      border-color: currentcolor;
+      font-weight: 700;
+
+      &[data-status='present'] {
+        background: #e5f6ec;
+        color: #08683a;
+      }
+      &[data-status='absent'] {
+        background: #fdeaea;
+        color: #a51d24;
+      }
+      &[data-status='late'],
+      &[data-status='half_day'] {
+        background: #fff3d1;
+        color: #7d5200;
+      }
+      &[data-status='leave'] {
+        background: #e8edfb;
+        color: #173583;
+      }
+    }
+  }
+}
+.problem {
+  margin: 0;
+  color: theme.$danger;
+  font-size: 14px;
+}

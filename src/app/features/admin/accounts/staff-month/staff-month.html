@@ -1,0 +1,57 @@
+<section class="card">
+  <div class="card__head">
+    <h2>Attendance</h2>
+    <label class="field">
+      <span class="visually-hidden">Month</span>
+      <input #monthBox type="month" [value]="month()" (change)="openMonth(monthBox.value)" />
+    </label>
+  </div>
+  @if (attendance.data(); as data) {
+    <div class="table-wrap" [attr.aria-busy]="attendance.isLoading()">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Day</th>
+            <th scope="col">Attendance</th>
+            <th scope="col"><span class="visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (mark of data.marks; track mark.date) {
+            <tr>
+              <th scope="row">{{ mark.date | date: 'EEE, d MMM y' }}</th>
+              <td>{{ mark.type ? leaveLabels[mark.type] : statusLabels[mark.status] }}</td>
+              <td>
+                <button
+                  type="button"
+                  class="btn btn--sm btn--danger"
+                  [disabled]="removing.isBusy()"
+                  [attr.aria-label]="'Mark present on ' + (mark.date | date: 'd MMMM y')"
+                  (click)="remove(mark.date)"
+                >
+                  Remove
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="3">Present on every school day.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="hint">
+      Leave taken in {{ data.month.slice(0, 4) }}:
+      @for (type of leaveTypes; track type[0]; let isLast = $last) {
+        {{ type[1].toLowerCase() }} {{ data.leaveUsed[type[0]] }} of
+        {{ data.paidLeave[type[0]] }} paid{{ isLast ? '.' : ',' }}
+      }
+      <a class="link" routerLink="/admin/attendance" [queryParams]="{ tab: 'staff' }"
+        >Mark attendance</a
+      >
+    </p>
+  } @else {
+    <app-load-state [source]="attendance" what="the attendance" />
+  }
+</section>

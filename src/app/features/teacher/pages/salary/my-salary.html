@@ -1,0 +1,68 @@
+<main class="page">
+  <header class="head">
+    <div>
+      <h1>My Salary</h1>
+      <p>Every salary you were paid, with its slip to print or save</p>
+    </div>
+  </header>
+
+  @if (slips.data(); as items) {
+    @if (latest(); as slip) {
+      <section class="card latest">
+        <div>
+          <p class="text">{{ slip.month | date: 'MMMM y' }}</p>
+          <strong>{{ formatPkr(slip.net) }}</strong>
+          @if (slip.payment; as payment) {
+            <p class="text">
+              {{ payment.methodName }} on {{ payment.paidOn | date: 'd MMMM y'
+              }}{{ payment.bankName ? ', ' + payment.bankName : '' }}
+              {{ payment.accountNumber }}
+            </p>
+          }
+        </div>
+        <a class="btn btn--gold" [routerLink]="['/teacher/salary', slip.id]">Open salary slip</a>
+      </section>
+    }
+    <section class="card">
+      <div class="card__head"><h2>All salaries</h2></div>
+      @if (items.length) {
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Month</th>
+                <th scope="col" class="amount">Gross</th>
+                <th scope="col" class="amount">Deductions</th>
+                <th scope="col" class="amount">Net salary</th>
+                <th scope="col">Paid</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (slip of items; track slip.id) {
+                <tr>
+                  <th scope="row">
+                    <a class="link" [routerLink]="['/teacher/salary', slip.id]">{{
+                      slip.month | date: 'MMM y'
+                    }}</a>
+                  </th>
+                  <td class="amount">{{ formatPkr(slip.gross) }}</td>
+                  <td class="amount">{{ formatPkr(slip.totalDeductions) }}</td>
+                  <td class="amount">
+                    <strong>{{ formatPkr(slip.net) }}</strong>
+                  </td>
+                  <td>
+                    {{ slip.payment?.paidOn | date: 'd MMM y' }}, {{ slip.payment?.methodName }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p class="text">Your salary shows here as soon as the school has paid it.</p>
+      }
+    </section>
+  } @else {
+    <app-load-state [source]="slips" what="your salaries" />
+  }
+</main>
