@@ -1,0 +1,8 @@
+@use '../../office-page' as theme;
+
+@include theme.base;
+@include theme.sheet;
+
+@page {
+  margin: 12mm;
+}

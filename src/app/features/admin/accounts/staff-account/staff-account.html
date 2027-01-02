@@ -1,0 +1,219 @@
+<main class="page">
+  @if (account.data(); as data) {
+    @let staff = data.staff;
+    <header class="head">
+      <div>
+        <h1>{{ staff.name }}</h1>
+        <p>{{ staff.designation }}{{ staff.phone ? ' · ' + staff.phone : '' }}</p>
+      </div>
+      <div class="actions">
+        <a class="back" routerLink="/admin/staff"><span aria-hidden="true">‹</span> All staff</a>
+        <a class="btn" [routerLink]="['/admin/staff', staff.id, 'edit']">Edit</a>
+      </div>
+    </header>
+
+    <section class="stats" aria-label="At a glance">
+      <div class="card stat">
+        <span>Monthly salary</span>
+        <strong>{{ formatPkr(staff.monthlySalary) }}</strong>
+        @for (line of staff.allowances; track $index) {
+          <small>+ {{ formatPkr(line.amount) }} {{ line.label }}</small>
+        }
+        @if (allowancesOf(staff); as allowances) {
+          <small>= {{ formatPkr(staff.monthlySalary + allowances) }} a month</small>
+        }
+        @if (staff.nextSalary; as next) {
+          <small>{{ formatPkr(next.amount) }} from {{ next.month | date: 'MMMM y' }}</small>
+        }
+      </div>
+      <div class="card stat">
+        <span>Advance still to take back</span>
+        <strong>{{ formatPkr(staff.advanceBalance) }}</strong>
+      </div>
+      <div class="card stat">
+        <span>Bank account</span>
+        @if (staff.accountNumber) {
+          <strong class="text">{{ staff.bankName || 'Saved' }}</strong>
+          <small>{{ staff.accountTitle }} {{ staff.accountNumber }}</small>
+        } @else {
+          <strong class="text">None</strong>
+          <a class="link" [routerLink]="['/admin/staff', staff.id, 'edit']">Add one</a>
+        }
+      </div>
+    </section>
+
+    <div class="columns">
+      <div class="stack">
+        <section class="card">
+          <div class="card__head"><h2>Salaries</h2></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Month</th>
+                  <th scope="col" class="amount">Gross</th>
+                  <th scope="col" class="amount">Deductions</th>
+                  <th scope="col" class="amount">Net</th>
+                  <th scope="col">Paid</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (salary of data.salaries; track salary.payslipId) {
+                  <tr>
+                    <th scope="row">
+                      <a class="link" [routerLink]="['/admin/payroll/slips', salary.payslipId]">{{
+                        salary.month | date: 'MMM y'
+                      }}</a>
+                    </th>
+                    <td class="amount">{{ formatPkr(salary.gross) }}</td>
+                    <td class="amount">{{ formatPkr(salary.deductions) }}</td>
+                    <td class="amount is-strong">{{ formatPkr(salary.net) }}</td>
+                    <td>
+                      @if (salary.payment; as payment) {
+                        {{ payment.paidOn | date: 'd MMM y' }}
+                        <small>{{ payment.methodName }}</small>
+                      } @else {
+                        <app-badge tone="warning">Not paid</app-badge>
+                      }
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="5">No approved salary yet.</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card__head"><h2>Advances</h2></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Given on</th>
+                  <th scope="col" class="amount">Amount</th>
+                  <th scope="col" class="amount">Each month</th>
+                  <th scope="col" class="amount">Left</th>
+                  <th scope="col"><span class="visually-hidden">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (advance of data.advances; track advance.id) {
+                  <tr>
+                    <th scope="row">
+                      {{ advance.givenOn | date: 'd MMM y' }}
+                      <small
+                        >{{ methodLabels[advance.method]
+                        }}{{ advance.note ? ', ' + advance.note : '' }}</small
+                      >
+                    </th>
+                    <td class="amount">{{ formatPkr(advance.amount) }}</td>
+                    <td class="amount">{{ formatPkr(advance.monthlyInstalment) }}</td>
+                    <td class="amount is-strong">{{ formatPkr(advance.left) }}</td>
+                    <td>
+                      @if (advance.isCancelled) {
+                        <app-badge>Cancelled</app-badge>
+                      } @else if (advance.left === advance.amount) {
+                        <button
+                          type="button"
+                          class="btn btn--sm btn--danger"
+                          (click)="cancelling.set(advance)"
+                        >
+                          Cancel
+                        </button>
+                      } @else if (!advance.left) {
+                        <app-badge tone="success">Taken back</app-badge>
+                      }
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="5">No advance was given.</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        @if (!staff.teacherId) {
+          <app-staff-month [staffId]="staff.id" />
+        }
+      </div>
+
+      <form class="card stack" novalidate (ngSubmit)="give()">
+        <div>
+          <h2>Give an advance</h2>
+          <p class="hint">It is taken back from the next salaries on its own.</p>
+        </div>
+        <label class="field">
+          Amount (PKR)
+          <input
+            type="number"
+            name="amount"
+            min="1"
+            step="0.01"
+            inputmode="decimal"
+            [(ngModel)]="amount"
+          />
+        </label>
+        <label class="field">
+          Take back each month (PKR)
+          <input
+            type="number"
+            name="instalment"
+            min="1"
+            step="0.01"
+            inputmode="decimal"
+            [(ngModel)]="instalment"
+          />
+        </label>
+        <label class="field">
+          Given on
+          <input type="date" name="givenOn" [max]="today" [(ngModel)]="givenOn" />
+        </label>
+        <label class="field">
+          Paid by
+          <select name="method" [(ngModel)]="method">
+            @for (option of methods; track option[0]) {
+              <option [value]="option[0]">{{ option[1] }}</option>
+            }
+          </select>
+        </label>
+        <label class="field">
+          Note (optional)
+          <input type="text" name="note" maxlength="500" [(ngModel)]="note" />
+        </label>
+        <button type="submit" class="btn btn--gold" [disabled]="!!problem() || giving.isBusy()">
+          {{ giving.isBusy() ? 'Saving…' : 'Record advance' }}
+        </button>
+        @if (problem()) {
+          <p class="hint">{{ problem() }}</p>
+        }
+      </form>
+    </div>
+
+    @if (cancelling(); as advance) {
+      <app-confirm-dialog
+        heading="Cancel this advance?"
+        confirmLabel="Yes, cancel it"
+        [isDanger]="true"
+        [isBusy]="cancelAction.isBusy()"
+        (confirmed)="cancel(advance)"
+        (cancelled)="cancelling.set(null)"
+      >
+        {{ formatPkr(advance.amount) }} given on {{ advance.givenOn | date: 'd MMMM y' }} will no
+        longer count in the ledger or the payroll. It stays on record as cancelled.
+      </app-confirm-dialog>
+    }
+  } @else {
+    <header class="head">
+      <h1>Staff member</h1>
+      <a class="back" routerLink="/admin/staff"><span aria-hidden="true">‹</span> All staff</a>
+    </header>
+    <app-load-state [source]="account" what="this staff member" />
+  }
+</main>

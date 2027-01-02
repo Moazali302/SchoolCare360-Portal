@@ -1,0 +1,343 @@
+<main class="page">
+  <header class="head">
+    <div>
+      <h1>Expenses</h1>
+      <p>Bills, rent, repairs and everything else the school pays for</p>
+    </div>
+    <label class="field">
+      <span class="visually-hidden">Month</span>
+      <input
+        #monthBox
+        type="month"
+        [max]="thisMonth"
+        [value]="month()"
+        (change)="showMonth(monthBox.value)"
+      />
+    </label>
+  </header>
+
+  <div class="columns">
+    <div class="stack">
+      @if (recurring.data(); as items) {
+        <section class="card">
+          <div class="card__head">
+            <div>
+              <h2>Every month</h2>
+              <p class="hint">You are reminded on the day. It counts once you record it as paid.</p>
+            </div>
+            <button type="button" class="btn btn--sm" (click)="startMonthly()">
+              + Add monthly
+            </button>
+          </div>
+          <ul class="monthly">
+            @for (item of items; track item.id) {
+              <li>
+                <div>
+                  <strong>{{ item.title }}</strong>
+                  <small>{{ item.category }}, {{ item.dueOn | date: 'd MMM' }}</small>
+                </div>
+                <strong>{{ formatPkr(item.amount) }}</strong>
+                <div class="actions">
+                  @if (item.isRecorded) {
+                    <app-badge tone="success">Paid</app-badge>
+                  } @else {
+                    @if (item.dueOn <= today) {
+                      <app-badge tone="danger">Due</app-badge>
+                    }
+                    <button
+                      type="button"
+                      class="btn btn--sm btn--gold"
+                      [attr.aria-label]="'Record ' + item.title + ' as paid'"
+                      (click)="startSingle(item)"
+                    >
+                      Record
+                    </button>
+                  }
+                  <button
+                    type="button"
+                    class="link"
+                    [attr.aria-label]="'Edit ' + item.title"
+                    (click)="startMonthly(item)"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    class="link is-danger"
+                    [attr.aria-label]="'Delete ' + item.title"
+                    (click)="deleting.set(item)"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </li>
+            } @empty {
+              <li class="hint">Rent or internet? Add it once and never forget it.</li>
+            }
+          </ul>
+        </section>
+      }
+
+      @if (expenses.data(); as data) {
+        <section class="card" [attr.aria-busy]="expenses.isLoading()">
+          <div class="card__head">
+            <div>
+              <h2>{{ month() | date: 'MMMM y' }}</h2>
+              <p class="hint">{{ formatPkr(data.totalAmount) }} spent</p>
+            </div>
+            <div class="actions filters">
+              <label class="field">
+                <select
+                  #categoryBox
+                  aria-label="Category"
+                  [value]="categoryFilter()"
+                  (change)="categoryFilter.set(categoryBox.value)"
+                >
+                  <option value="">All categories</option>
+                  @for (name of categories.data(); track name) {
+                    <option [value]="name">{{ name }}</option>
+                  }
+                </select>
+              </label>
+              <label class="field">
+                <input
+                  #searchBox
+                  type="search"
+                  maxlength="100"
+                  aria-label="Search expenses"
+                  placeholder="Search"
+                  [value]="searchText()"
+                  (input)="searchText.set(searchBox.value)"
+                />
+              </label>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Date</th>
+                  <th scope="col">For</th>
+                  <th scope="col">Paid by</th>
+                  <th scope="col" class="amount">Amount</th>
+                  <th scope="col">Bill</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (expense of data.items; track expense.id) {
+                  <tr [class.is-cancelled]="expense.isCancelled">
+                    <td>{{ expense.spentOn | date: 'd MMM' }}</td>
+                    <th scope="row">
+                      {{ expense.title }}
+                      <small
+                        >{{ expense.category
+                        }}{{ expense.paidTo ? ', ' + expense.paidTo : '' }}</small
+                      >
+                    </th>
+                    <td>
+                      {{ methodLabels[expense.method] }}
+                      <small>{{ expense.reference }}</small>
+                    </td>
+                    <td class="amount is-strong">{{ formatPkr(expense.amount) }}</td>
+                    <td>
+                      <div class="actions row-actions">
+                        @if (expense.hasBill) {
+                          <button
+                            type="button"
+                            class="link"
+                            [attr.aria-label]="'Download the bill of ' + expense.title"
+                            (click)="downloadBill(expense)"
+                          >
+                            Download
+                          </button>
+                        }
+                        @if (expense.isCancelled) {
+                          <app-badge>Cancelled</app-badge>
+                        } @else {
+                          @if (!expense.hasBill) {
+                            <label class="link upload">
+                              Add
+                              <input
+                                #billBox
+                                type="file"
+                                class="visually-hidden"
+                                [accept]="billTypes"
+                                [attr.aria-label]="'Add the bill of ' + expense.title"
+                                (change)="
+                                  attachBill(expense, billBox.files?.[0]); billBox.value = ''
+                                "
+                              />
+                            </label>
+                          }
+                          <button
+                            type="button"
+                            class="link is-danger"
+                            [attr.aria-label]="'Cancel ' + expense.title"
+                            (click)="cancelling.set(expense)"
+                          >
+                            Cancel
+                          </button>
+                        }
+                      </div>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="5">
+                      {{
+                        searchText() || categoryFilter()
+                          ? 'No expense matches.'
+                          : 'No expense this month.'
+                      }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          @if (data.total) {
+            <app-pagination
+              [page]="data.page"
+              [limit]="data.limit"
+              [total]="data.total"
+              [isDisabled]="expenses.isLoading()"
+              (pageChange)="page.set($event)"
+            />
+          }
+        </section>
+      } @else {
+        <app-load-state [source]="expenses" what="the expenses" />
+      }
+    </div>
+
+    <form class="card stack" novalidate (ngSubmit)="save()">
+      <div class="card__head form-head">
+        <h2>
+          @if (isMonthly()) {
+            {{ editing() ? 'Edit ' + editing()?.title : 'Add a monthly expense' }}
+          } @else {
+            {{ paying() ? 'Record ' + paying()?.title : 'Record an expense' }}
+          }
+        </h2>
+        @if (isMonthly() || paying()) {
+          <button type="button" class="link" (click)="startSingle()">Back to one expense</button>
+        }
+      </div>
+      <label class="field">
+        Category
+        <input
+          type="text"
+          name="category"
+          maxlength="60"
+          list="categories"
+          placeholder="Electricity"
+          [(ngModel)]="category"
+        />
+      </label>
+      <datalist id="categories">
+        @for (name of categories.data(); track name) {
+          <option [value]="name"></option>
+        }
+      </datalist>
+      <label class="field">
+        For what
+        <input
+          type="text"
+          name="title"
+          maxlength="150"
+          placeholder="December bill"
+          [(ngModel)]="title"
+        />
+      </label>
+      <label class="field">
+        Amount (PKR)
+        <input
+          type="number"
+          name="amount"
+          min="1"
+          step="0.01"
+          inputmode="decimal"
+          [(ngModel)]="amount"
+        />
+      </label>
+      <label class="field">
+        Paid to (optional)
+        <input type="text" name="paidTo" maxlength="150" [(ngModel)]="paidTo" />
+      </label>
+      @if (isMonthly()) {
+        <label class="field">
+          Day of the month
+          <input
+            type="number"
+            name="dayOfMonth"
+            min="1"
+            max="31"
+            inputmode="numeric"
+            [(ngModel)]="dayOfMonth"
+          />
+        </label>
+        <p class="hint">31 is the last day of shorter months.</p>
+      } @else {
+        <label class="field">
+          Date
+          <input type="date" name="spentOn" [max]="today" [(ngModel)]="spentOn" />
+        </label>
+        <label class="field">
+          Paid by
+          <select name="method" [(ngModel)]="method">
+            @for (option of methods; track option[0]) {
+              <option [value]="option[0]">{{ option[1] }}</option>
+            }
+          </select>
+        </label>
+        <label class="field">
+          Bill or transaction number (optional)
+          <input type="text" name="reference" maxlength="60" [(ngModel)]="reference" />
+        </label>
+        <label class="field">
+          Photo or PDF of the bill (optional)
+          <input
+            #newBill
+            type="file"
+            [accept]="billTypes"
+            [value]="bill() ? newBill.value : ''"
+            (change)="bill.set(newBill.files?.[0] ?? null)"
+          />
+        </label>
+      }
+      <button type="submit" class="btn btn--gold" [disabled]="!!problem() || saving.isBusy()">
+        {{ saving.isBusy() ? 'Saving…' : isMonthly() ? 'Save monthly expense' : 'Record expense' }}
+      </button>
+      @if (problem()) {
+        <p class="hint">{{ problem() }}</p>
+      }
+    </form>
+  </div>
+
+  @if (cancelling(); as expense) {
+    <app-confirm-dialog
+      heading="Cancel this expense?"
+      confirmLabel="Yes, cancel it"
+      [isDanger]="true"
+      [isBusy]="action.isBusy()"
+      (confirmed)="cancel(expense)"
+      (cancelled)="cancelling.set(null)"
+    >
+      {{ expense.title }}, {{ formatPkr(expense.amount) }}, will no longer count in the ledger. It
+      stays on record as cancelled.
+    </app-confirm-dialog>
+  }
+  @if (deleting(); as item) {
+    <app-confirm-dialog
+      heading="Delete this monthly expense?"
+      confirmLabel="Delete"
+      busyLabel="Deleting…"
+      [isDanger]="true"
+      [isBusy]="action.isBusy()"
+      (confirmed)="remove(item)"
+      (cancelled)="deleting.set(null)"
+    >
+      You are no longer reminded of {{ item.title }}. What is recorded already stays.
+    </app-confirm-dialog>
+  }
+</main>
