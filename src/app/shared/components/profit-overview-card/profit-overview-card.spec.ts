@@ -1,19 +1,20 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { ProfitOverviewCard } from './profit-overview-card';
+import { ProfitOverviewCardComponent } from './profit-overview-card';
 
-describe('ProfitOverviewCard', () => {
-  let component: ProfitOverviewCard;
-  let fixture: ComponentFixture<ProfitOverviewCard>;
+describe('ProfitOverviewCardComponent', () => {
+  let component: ProfitOverviewCardComponent;
+  let fixture: ComponentFixture<ProfitOverviewCardComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ProfitOverviewCard]
+      imports: [ProfitOverviewCardComponent]
     })
     .compileComponents();
 
-    fixture = TestBed.createComponent(ProfitOverviewCard);
+    fixture = TestBed.createComponent(ProfitOverviewCardComponent);
     component = fixture.componentInstance;
+    fixture.componentRef.setInput('data', { segments: [] });
     await fixture.whenStable();
   });
 

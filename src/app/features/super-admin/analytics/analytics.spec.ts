@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { PlatformAnalyticsService } from '@app/core/services/PlatformAnalyticsService';
+import { ToastService } from '@app/core/services/toast.service';
 import { AnalyticsComponent } from './analytics';
 
 describe('AnalyticsComponent', () => {
@@ -10,7 +11,7 @@ describe('AnalyticsComponent', () => {
       providers: [{
         provide: PlatformAnalyticsService,
         useValue: { getAnalytics: () => of({ data: {} }) },
-      }],
+      }, { provide: ToastService, useValue: {} }],
     });
   });
 

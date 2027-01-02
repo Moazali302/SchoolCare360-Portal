@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
 import { VerifyRegistrationComponent } from './verify-registration.component';
 
@@ -8,7 +9,8 @@ describe('VerifyRegistrationComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [VerifyRegistrationComponent]
+      imports: [VerifyRegistrationComponent],
+      providers: [provideRouter([])],
     })
     .compileComponents();
     

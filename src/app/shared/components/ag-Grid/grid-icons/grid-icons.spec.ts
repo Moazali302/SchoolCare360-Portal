@@ -1,19 +1,21 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { GridIcons } from './grid-icons';
+import { ICellRendererParams } from 'ag-grid-community';
+import { GridIconsComponent } from './grid-icons';
 
-describe('GridIcons', () => {
-  let component: GridIcons;
-  let fixture: ComponentFixture<GridIcons>;
+describe('GridIconsComponent', () => {
+  let component: GridIconsComponent;
+  let fixture: ComponentFixture<GridIconsComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [GridIcons]
+      imports: [GridIconsComponent]
     })
     .compileComponents();
 
-    fixture = TestBed.createComponent(GridIcons);
+    fixture = TestBed.createComponent(GridIconsComponent);
     component = fixture.componentInstance;
+    component.agInit({ node: { data: {} } } as ICellRendererParams);
     await fixture.whenStable();
   });
 

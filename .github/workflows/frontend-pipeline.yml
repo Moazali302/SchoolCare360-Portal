@@ -1,57 +1,100 @@
-name: Frontend CI/CD Pipeline
+name: Frontend CI/CD
 
 on:
   push:
-    branches: [main,Development]
+    branches: [main, Development]
   pull_request:
     branches: [main, Development]
 
+permissions:
+  contents: read
+
+# A newer push to a pull request replaces its running check. Branch runs may be deploying, so they finish.
+concurrency:
+  group: frontend-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NODE_VERSION: '22'
+
 jobs:
-  ci:
-    name: Lint, Test & Build
+  build:
+    name: Production Build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: "22"
-          cache: "npm"
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Run linter
-        run: npx ng lint || true
-
-      # - name: Run unit tests
-      #   run: npm test -- --watch=false --browsers=ChromeHeadless
-
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
       - name: Build
         run: npm run build -- --configuration=production
 
-  deploy-staging:
-    name: Deploy to Staging
+  test:
+    name: Unit Tests
     runs-on: ubuntu-latest
-    needs: ci
-    if: github.ref == 'refs/heads/develop' && github.event_name == 'push'
+    timeout-minutes: 15
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Unit tests
+        run: npm test -- --watch=false
 
-      - name: Staging deploy placeholder
-        run: echo "Staging deploy yahan hoga"
-
-  deploy-production:
-    name: Deploy to Production
+  # The development environment. Production gets a job of its own for `main` later.
+  # Off until the repository variable DEPLOY_ENABLED is "true" (see README, Deployment).
+  deploy:
+    name: Deploy to Development (Vercel)
+    needs: [build, test]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/Development' && vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
-    needs: ci
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    timeout-minutes: 20
+    environment: development
+    concurrency:
+      group: frontend-development
+      cancel-in-progress: false
+    env:
+      VERCEL_CLI: vercel@69
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      PORTAL_URL: ${{ vars.PORTAL_URL }}
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - name: Check the settings
+        run: |
+          for name in VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID PORTAL_URL; do
+            if [ -z "${!name}" ]; then echo "::error::$name is missing"; exit 1; fi
+          done
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      # Vercel's "production" is only the fixed address of the project, which the API allows through CORS.
+      - name: Get the Vercel project settings
+        run: npx --yes "$VERCEL_CLI" pull --yes --environment=production --token="$VERCEL_TOKEN"
+      - name: Build
+        run: npx --yes "$VERCEL_CLI" build --prod --token="$VERCEL_TOKEN"
+      - name: Deploy
+        run: npx --yes "$VERCEL_CLI" deploy --prebuilt --prod --token="$VERCEL_TOKEN"
 
-      - name: Production deploy placeholder
-        run: echo "Production deploy here"
+      # The name of the main script changes with its content.
+      - name: Check that this version is live
+        run: |
+          built=$(grep -o 'main-[A-Za-z0-9_-]*\.js' .vercel/output/static/index.html | head -n 1)
+          if [ -z "$built" ]; then echo "::error::The build has no main script"; exit 1; fi
+          for _ in $(seq 12); do
+            page=$(curl --silent --location --max-time 10 "$PORTAL_URL" || true)
+            if [[ "$page" == *"$built"* ]]; then
+              echo "Live: $built"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::$PORTAL_URL does not serve this version"
+          exit 1

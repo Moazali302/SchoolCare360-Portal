@@ -1,18 +1,20 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
-import { ActivityFeed } from './activity-feed';
+import { ActivityFeedComponent } from './activity-feed';
 
-describe('ActivityFeed', () => {
-  let component: ActivityFeed;
-  let fixture: ComponentFixture<ActivityFeed>;
+describe('ActivityFeedComponent', () => {
+  let component: ActivityFeedComponent;
+  let fixture: ComponentFixture<ActivityFeedComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ActivityFeed]
+      imports: [ActivityFeedComponent],
+      providers: [provideRouter([])],
     })
     .compileComponents();
 
-    fixture = TestBed.createComponent(ActivityFeed);
+    fixture = TestBed.createComponent(ActivityFeedComponent);
     component = fixture.componentInstance;
     await fixture.whenStable();
   });
