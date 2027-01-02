@@ -86,11 +86,11 @@ src/
 
 ## Deployment
 
-`.github/workflows/frontend-pipeline.yml` builds and tests every push and pull request of `Development` and `main`. A push to `Development` that passes is then deployed to the development environment on Vercel, and the run only succeeds once the portal serves the new version. `main` is only checked: production gets its own hosting and deploy job later.
+`.github/workflows/frontend-pipeline.yml` builds and tests every push and pull request of `Development` and `main`. A push to `main` that passes is then deployed to the development environment on Vercel, and the run only succeeds once the portal serves the new version. `Development` is only checked. Production gets its own hosting and deploy job later.
 
 Set up once:
 
-1. GitHub → Settings → Environments → `development`: limit it to the branch `Development` and add the secrets `VERCEL_TOKEN` (Vercel → Account Settings → Tokens), `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` (both in `.vercel/project.json` after `npx vercel link`).
+1. GitHub → Settings → Environments → `development`: limit it to the branch `main` and add the secrets `VERCEL_TOKEN` (Vercel → Account Settings → Tokens), `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` (both in `.vercel/project.json` after `npx vercel link`).
 2. GitHub → Settings → Secrets and variables → Actions → Variables: `PORTAL_URL`, the address of the portal.
 3. Vercel → Project → Settings → Git: disconnect the repository, so that a push is not deployed a second time without the checks.
 4. Add the GitHub variable `DEPLOY_ENABLED` = `true`. Nothing is deployed by the pipeline before that.

@@ -46,12 +46,12 @@ jobs:
       - name: Unit tests
         run: npm test -- --watch=false
 
-  # The development environment. Production gets a job of its own for `main` later.
+  # The development environment. Production gets its own hosting and job later.
   # Off until the repository variable DEPLOY_ENABLED is "true" (see README, Deployment).
   deploy:
     name: Deploy to Development (Vercel)
     needs: [build, test]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/Development' && vars.DEPLOY_ENABLED == 'true'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: development
