@@ -1,0 +1,142 @@
+@let item = slip();
+<article>
+  <header>
+    @if (logoUrl(); as url) {
+      <img [src]="url" alt="" />
+    }
+    <div>
+      <h2>{{ item.school.name }}</h2>
+      <p>{{ item.school.address }}{{ item.school.phone ? ' · ' + item.school.phone : '' }}</p>
+    </div>
+  </header>
+
+  <div class="band">
+    <strong>Salary slip, {{ item.month | date: 'MMMM y' }}</strong>
+    <span>No. {{ item.number }}</span>
+  </div>
+
+  <div class="body">
+    <dl>
+      <div>
+        <dt>Name</dt>
+        <dd>{{ item.staff.name }}</dd>
+      </div>
+      <div>
+        <dt>Designation</dt>
+        <dd>{{ item.staff.designation }}</dd>
+      </div>
+      @if (item.staff.cnic) {
+        <div>
+          <dt>CNIC</dt>
+          <dd>{{ item.staff.cnic }}</dd>
+        </div>
+      }
+      @if (item.staff.joiningDate) {
+        <div>
+          <dt>Joined on</dt>
+          <dd>{{ item.staff.joiningDate | date: 'd MMM y' }}</dd>
+        </div>
+      }
+      <div>
+        <dt>Monthly salary</dt>
+        <dd>{{ formatPkr(item.monthlySalary) }}</dd>
+      </div>
+      <div>
+        <dt>Days employed</dt>
+        <dd>
+          {{
+            item.employedDays === item.monthDays
+              ? 'Full month'
+              : item.employedDays + ' of ' + item.monthDays
+          }}
+        </dd>
+      </div>
+    </dl>
+
+    <div class="money">
+      <section>
+        <h3>Earnings</h3>
+        @for (line of item.earnings; track $index) {
+          <p>
+            <span>{{ line.label }}</span><span>{{ formatPkr(line.amount) }}</span>
+          </p>
+        }
+        <p class="sum">
+          <span>Gross salary</span><span>{{ formatPkr(item.gross) }}</span>
+        </p>
+      </section>
+      <section>
+        <h3>Deductions</h3>
+        @for (line of item.deductions; track $index) {
+          <p>
+            <span>{{ line.label }}</span><span>{{ formatPkr(line.amount) }}</span>
+          </p>
+        } @empty {
+          <p><span>Nothing was deducted</span></p>
+        }
+        <p class="sum">
+          <span>Total deductions</span><span>{{ formatPkr(item.totalDeductions) }}</span>
+        </p>
+      </section>
+    </div>
+
+    <div class="net">
+      <div>
+        <span>Net salary</span>
+        <strong>{{ formatPkr(item.net) }}</strong>
+      </div>
+      <p>{{ item.netInWords }}</p>
+    </div>
+
+    <h3>Attendance</h3>
+    <p class="days">
+      {{ item.absentDays }} absent, {{ item.lateCount }} late, {{ item.paidLeaveDays }} paid leave,
+      {{ item.unpaidLeaveDays }} unpaid leave. Deducted for {{ item.deductedDays }}
+      {{ item.deductedDays === 1 ? 'day' : 'days' }}.
+    </p>
+
+    @if (item.payment; as payment) {
+      <h3>Payment</h3>
+      <dl>
+        <div>
+          <dt>Paid by</dt>
+          <dd>{{ payment.methodName }}</dd>
+        </div>
+        <div>
+          <dt>Paid on</dt>
+          <dd>{{ payment.paidOn | date: 'd MMM y' }}</dd>
+        </div>
+        @if (payment.bankName) {
+          <div>
+            <dt>Bank</dt>
+            <dd>{{ payment.bankName }}</dd>
+          </div>
+        }
+        @if (payment.accountTitle) {
+          <div>
+            <dt>Account title</dt>
+            <dd>{{ payment.accountTitle }}</dd>
+          </div>
+        }
+        @if (payment.accountNumber) {
+          <div>
+            <dt>Account number</dt>
+            <dd>{{ payment.accountNumber }}</dd>
+          </div>
+        }
+        @if (payment.reference) {
+          <div>
+            <dt>Transaction number</dt>
+            <dd>{{ payment.reference }}</dd>
+          </div>
+        }
+      </dl>
+    } @else {
+      <p class="unpaid">Not paid yet</p>
+    }
+
+    <footer>
+      Made by computer, so no signature is needed. Questions? Please ask the school office.
+    </footer>
+  </div>
+</article>

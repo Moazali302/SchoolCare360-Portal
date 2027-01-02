@@ -49,7 +49,11 @@ export class SidebarComponent {
         filter((event) => event instanceof NavigationStart),
         takeUntilDestroyed(),
       )
-      .subscribe(() => this.isOpen.set(false));
+      .subscribe(({ url }) => {
+        this.isOpen.set(false);
+        // Also when a link outside the menu leads there, such as a notification.
+        this.openGroup.update((open) => this.groupOf(url) ?? open);
+      });
   }
 
   isLocked(feature?: PlanFeature): boolean {

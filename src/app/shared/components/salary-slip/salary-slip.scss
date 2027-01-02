@@ -1,0 +1,181 @@
+@use '../../styles/portal-theme' as theme;
+
+:host {
+  display: block;
+}
+article {
+  overflow: hidden;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  border: 1px solid theme.$line;
+  border-radius: 18px;
+  background: #fff;
+  color: theme.$ink;
+  font-family: 'Inter', sans-serif;
+  overflow-wrap: anywhere;
+  print-color-adjust: exact;
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 26px 32px;
+  background: theme.$navy-deep;
+  color: #fff;
+
+  p {
+    margin: 4px 0 0;
+    color: #cfdaf5;
+    font-size: 13px;
+  }
+}
+img {
+  width: 60px;
+  height: 60px;
+  flex: none;
+  border-radius: 12px;
+  background: #fff;
+  object-fit: contain;
+}
+h2 {
+  margin: 0;
+  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.band {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 14px 32px;
+  background: theme.$gold;
+  color: theme.$navy-deep;
+  font-size: 13px;
+
+  strong {
+    font-size: 17px;
+  }
+}
+.body {
+  padding: 24px 32px 28px;
+}
+dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px 20px;
+  margin: 0;
+}
+dt {
+  color: theme.$ink-soft;
+  font-size: 12px;
+}
+dd {
+  margin: 2px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+h3 {
+  margin: 24px 0 8px;
+  color: theme.$navy;
+  font-size: 15px;
+  font-weight: 600;
+}
+.money {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 32px;
+
+  section {
+    display: flex;
+    flex-direction: column;
+  }
+  p {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0;
+    padding: 9px 0;
+    border-bottom: 1px solid theme.$line;
+    font-size: 14px;
+  }
+  span:last-child:not(:first-child) {
+    flex: none;
+    font-variant-numeric: tabular-nums;
+  }
+  // Both totals on one line, whatever is above them.
+  .sum {
+    margin-top: auto;
+    border-bottom: 0;
+    color: theme.$navy;
+    font-weight: 700;
+  }
+}
+.net {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 6px 24px;
+  margin-top: 18px;
+  padding: 18px 22px;
+  border-radius: 14px;
+  background: theme.$navy-deep;
+  color: #fff;
+
+  span {
+    display: block;
+    color: #cfdaf5;
+    font-size: 13px;
+  }
+  strong {
+    color: theme.$gold;
+    font-size: 28px;
+    line-height: 1.2;
+  }
+  p {
+    margin: 0;
+    font-size: 13px;
+  }
+}
+.days {
+  margin: 0;
+  font-size: 14px;
+}
+.unpaid {
+  margin: 22px 0 0;
+  color: theme.$danger;
+  font-weight: 600;
+}
+footer {
+  margin-top: 26px;
+  padding-top: 14px;
+  border-top: 1px solid theme.$line;
+  color: theme.$ink-soft;
+  font-size: 12px;
+}
+
+@media screen and (max-width: 640px) {
+  header,
+  .band,
+  .body {
+    padding-right: 18px;
+    padding-left: 18px;
+  }
+  dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .money {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media print {
+  article {
+    max-width: none;
+    border-radius: 0;
+  }
+}
