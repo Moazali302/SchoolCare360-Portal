@@ -1,0 +1,16 @@
+@use '../../office-page' as theme;
+
+@include theme.base;
+
+.table-wrap {
+  @include theme.scroll-table(760px);
+
+  margin-bottom: 14px;
+}
+app-segmented-control {
+  flex: 1 1 460px;
+  max-width: 560px;
+}
+.search {
+  flex: 0 1 280px;
+}

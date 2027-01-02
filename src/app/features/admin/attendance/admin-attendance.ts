@@ -20,9 +20,10 @@ import { PlanLockedComponent } from '@app/shared/components/plan-locked/plan-loc
 import { toDateKey } from '@app/shared/utlis/date.util';
 import { ClassAttendanceComponent } from './class-attendance/class-attendance';
 import { LeaveRequestsComponent } from './leave-requests/leave-requests';
+import { StaffDayComponent } from './staff-day/staff-day';
 import { AdminTeacherAttendanceComponent } from './teacher-attendance/teacher-attendance';
 
-type AttendanceTab = 'classes' | 'teachers' | 'leaves' | 'student-leaves';
+type AttendanceTab = 'classes' | 'teachers' | 'staff' | 'leaves' | 'student-leaves';
 
 const TABS: {
   value: AttendanceTab;
@@ -44,6 +45,11 @@ const TABS: {
     report: 'Monthly',
     subtitle: 'See where teachers marked their attendance and decide on flagged check-ins.',
     feature: 'teacher_check_in',
+  },
+  {
+    value: 'staff',
+    label: 'Staff Attendance',
+    subtitle: 'Accountant, guards and other staff without a login. The payroll counts what you mark.',
   },
   {
     value: 'leaves',
@@ -69,6 +75,7 @@ const linkedTab = (tab: string | null): AttendanceTab =>
     DatePipe,
     ClassAttendanceComponent,
     AdminTeacherAttendanceComponent,
+    StaffDayComponent,
     LeaveRequestsComponent,
     StudentLeaveReviewComponent,
     PlanLockedComponent,
@@ -97,7 +104,7 @@ export class AdminAttendanceComponent {
   readonly selectedDate = signal(new Date());
   /** Leave requests are not about one day. */
   readonly hasDate = computed(
-    () => ['classes', 'teachers'].includes(this.activeTab()) && !this.lockedFeature(),
+    () => ['classes', 'teachers', 'staff'].includes(this.activeTab()) && !this.lockedFeature(),
   );
   readonly dateKey = computed(() => toDateKey(this.selectedDate()));
   /** Attendance cannot exist for a day that has not come yet. */

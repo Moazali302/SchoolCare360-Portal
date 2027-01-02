@@ -25,6 +25,7 @@ import {
   formatMonth,
   niceStep,
 } from '../admin-dashboard/dashboard-charts.util';
+import { FinanceOverviewComponent } from './finance-overview';
 
 const CHART = { width: 480, left: 42, right: 440, top: 28, bottom: 160 };
 const TICK_COUNT = 4;
@@ -33,7 +34,7 @@ const LOW_COLLECTION_PERCENT = 60;
 @Component({
   selector: 'app-admin-analytics',
   standalone: true,
-  imports: [A11yModule, FormsModule, RouterLink],
+  imports: [A11yModule, FormsModule, RouterLink, FinanceOverviewComponent],
   templateUrl: './admin-analytics.html',
   styleUrl: './admin-analytics.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

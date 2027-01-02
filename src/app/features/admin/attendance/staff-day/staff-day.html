@@ -1,0 +1,102 @@
+@if (current(); as data) {
+  <section class="card" [attr.aria-busy]="day.isLoading()">
+    @if (!data.staff.length) {
+      <p class="hint">
+        Nobody here yet. Add the accountant, guards and other staff on the
+        <a class="link" routerLink="/admin/staff">staff page</a>. Teachers check in on their own.
+      </p>
+    } @else if (!data.isSchoolDay) {
+      <p class="hint">
+        This is a weekly day off or a holiday, so there is nothing to mark. Days off are set in the
+        <a class="link" routerLink="/admin/account-settings">account settings</a>.
+      </p>
+    } @else {
+      <div class="card__head">
+        <ul class="totals" aria-label="Totals">
+          @for (total of totals(); track total.label) {
+            <li>
+              <strong>{{ total.count }}</strong> {{ total.label }}
+            </li>
+          }
+        </ul>
+        <p class="hint">
+          @if (data.isApproved) {
+            The payroll of this month is approved, so this can no longer be changed.
+          } @else {
+            Everybody is present until you mark them. It is saved at once.
+          }
+        </p>
+      </div>
+
+      <ul class="people">
+        @for (person of data.staff; track person.staffId) {
+          <li>
+            <div class="who">
+              <a class="link" [routerLink]="['/admin/staff', person.staffId]">{{ person.name }}</a>
+              <small
+                >{{ person.designation
+                }}{{ person.leaveType ? ' · ' + leaveLabels[person.leaveType] : '' }}</small
+              >
+            </div>
+            <div class="marks" role="group" [attr.aria-label]="'Attendance of ' + person.name">
+              @for (status of statuses; track status[0]) {
+                <button
+                  type="button"
+                  [attr.data-status]="status[0]"
+                  [attr.aria-pressed]="person.status === status[0]"
+                  [disabled]="data.isApproved || saving.isBusy()"
+                  (click)="mark(person, status[0])"
+                >
+                  {{ status[1] }}
+                </button>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+
+  @if (onLeave(); as person) {
+    <app-confirm-dialog
+      [heading]="'Leave of ' + person.name"
+      confirmLabel="Save leave"
+      [isBusy]="saving.isBusy()"
+      [canConfirm]="!leaveProblem()"
+      (confirmed)="saveLeave(person)"
+      (cancelled)="onLeave.set(null)"
+    >
+      <div class="stack">
+        <label class="field">
+          Kind of leave
+          <select name="leaveType" [(ngModel)]="leaveType">
+            @for (type of leaveTypes; track type[0]) {
+              <option [value]="type[0]">{{ type[1] }}</option>
+            }
+          </select>
+        </label>
+        <p class="hint">
+          @if (paidLeft(); as left) {
+            {{ left }} paid {{ left === 1 ? 'day' : 'days' }} left this year. Further days are cut
+            from the salary.
+          } @else {
+            No paid days left this year, so the salary is cut for this leave.
+          }
+        </p>
+        <label class="field">
+          First day
+          <input type="date" name="fromDate" [(ngModel)]="fromDate" />
+        </label>
+        <label class="field">
+          Last day
+          <input type="date" name="toDate" [min]="fromDate()" [(ngModel)]="toDate" />
+        </label>
+        @if (leaveProblem()) {
+          <p class="problem" role="alert">{{ leaveProblem() }}</p>
+        }
+      </div>
+    </app-confirm-dialog>
+  }
+} @else {
+  <app-load-state [source]="day" what="the staff attendance" />
+}

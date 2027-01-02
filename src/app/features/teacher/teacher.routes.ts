@@ -28,6 +28,14 @@ export const teacherRoutes: Routes = [
     },
   ]),
   { path: 'exams', component: TeacherExamsComponent },
+  {
+    path: 'salary',
+    loadComponent: () => import('./pages/salary/my-salary').then((m) => m.MySalaryComponent),
+  },
+  {
+    path: 'salary/:id',
+    loadComponent: () => import('./pages/salary/my-slip').then((m) => m.MySlipComponent),
+  },
   // Its exam rooms are part of the same plan.
   planRoutes('substitutions', [
     {

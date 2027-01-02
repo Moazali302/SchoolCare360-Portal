@@ -1,0 +1,63 @@
+@use '../accounts-page' as theme;
+
+@include theme.base;
+
+.table-wrap {
+  @include theme.scroll-table(560px);
+
+  margin-bottom: 14px;
+
+  td:first-child {
+    white-space: nowrap;
+  }
+
+  .is-cancelled > :not(:last-child) {
+    color: theme.$ink-soft;
+    text-decoration: line-through;
+  }
+}
+.filters .field {
+  flex: 1 1 150px;
+}
+.row-actions {
+  gap: 4px 14px;
+}
+.is-danger {
+  color: theme.$danger;
+}
+.upload {
+  cursor: pointer;
+
+  &:focus-within {
+    outline: 2px solid theme.$focus;
+    outline-offset: 2px;
+  }
+}
+.form-head {
+  margin: 0;
+}
+.monthly {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    padding: 12px 0;
+    border-top: 1px solid theme.$line;
+    font-size: 14px;
+
+    > :first-child {
+      min-width: 0;
+      flex: 1 1 160px;
+      overflow-wrap: anywhere;
+    }
+  }
+  small {
+    display: block;
+    color: theme.$ink-soft;
+  }
+}

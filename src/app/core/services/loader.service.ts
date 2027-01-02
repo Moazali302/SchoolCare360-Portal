@@ -1,4 +1,4 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, signal, untracked } from '@angular/core';
 
 @Injectable({ providedIn: 'root' })
 export class LoaderService {
@@ -14,7 +14,8 @@ export class LoaderService {
     this.activeRequests += 1;
     this.clearHideTimer();
 
-    if (this.activeRequests === 1 && !this.loading()) {
+    // Untracked, so an effect that sends a request does not run again with the loader.
+    if (this.activeRequests === 1 && !untracked(this.loading)) {
       this.showTimer = setTimeout(() => {
         this.showTimer = null;
         if (this.activeRequests > 0) {

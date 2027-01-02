@@ -223,6 +223,8 @@
     </article>
   </section>
 
+  <app-finance-overview [month]="month()" />
+
   @if (feeToCollect(); as fee) {
     <div class="analytics__backdrop" (click)="cancelCollect()" (keydown.escape)="cancelCollect()">
       <section class="analytics__dialog" role="alertdialog" aria-modal="true"

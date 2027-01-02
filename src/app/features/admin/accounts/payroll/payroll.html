@@ -1,0 +1,443 @@
+<main class="page">
+  <header class="head">
+    <div>
+      <h1>Payroll</h1>
+      <p>Worked out from salary, attendance and advances. Check, approve, then pay.</p>
+    </div>
+    <div class="actions">
+      <label class="field">
+        <span class="visually-hidden">Month</span>
+        <input
+          #monthBox
+          type="month"
+          [max]="thisMonth"
+          [value]="month()"
+          (change)="openMonth(monthBox.value)"
+        />
+      </label>
+      @if (current(); as data) {
+        <button type="button" class="btn" (click)="download(data)">Download Excel (CSV)</button>
+      }
+    </div>
+  </header>
+
+  @if (!payrolls.data()) {
+    <app-load-state [source]="payrolls" what="the payroll" />
+  } @else if (!isMade()) {
+    <section class="card start">
+      <h2>{{ month() | date: 'MMMM y' }} has no payroll yet</h2>
+      <p class="hint">
+        The salary of everyone is worked out from their attendance, leave and advances. You can
+        check and change it before anything is paid.
+      </p>
+      <button type="button" class="btn btn--gold" [disabled]="action.isBusy()" (click)="generate()">
+        {{ action.isBusy() ? 'Working it out…' : 'Make payroll' }}
+      </button>
+      <a class="link" routerLink="/admin/account-settings">Rules for absences and leave</a>
+    </section>
+  } @else if (current(); as data) {
+    @let isDraft = data.status === 'draft';
+    <section class="stats" aria-label="Totals">
+      <div class="card stat">
+        <span>Salaries to pay</span>
+        <strong>{{ formatPkr(data.totals.net) }}</strong>
+        <small>{{ data.payslips.length }} people</small>
+      </div>
+      <div class="card stat">
+        <span>Deductions</span>
+        <strong>{{ formatPkr(data.totals.deductions) }}</strong>
+        <small>of {{ formatPkr(data.totals.gross) }} gross</small>
+      </div>
+      <div class="card stat">
+        <span>Paid</span>
+        <strong>{{ formatPkr(data.totals.paid) }}</strong>
+        <small>{{ paidPeople() }} people</small>
+      </div>
+      <div class="card stat">
+        <span>Still to pay</span>
+        <strong>{{ formatPkr(data.totals.net - data.totals.paid) }}</strong>
+        <small>{{ isDraft ? 'after you approve it' : unpaid().length + ' people' }}</small>
+      </div>
+    </section>
+
+    @if (isDraft) {
+      @if (!data.isMonthOver) {
+        <p class="note">
+          {{ data.month | date: 'MMMM' }} is not over. Approve it after its end, so the last days
+          count too.
+        </p>
+      }
+      @if (undecidedDays()) {
+        <p class="note">
+          {{ undecidedDays() }} check-in{{ undecidedDays() === 1 ? '' : 's' }} outside the campus
+          still wait for your decision and count as present.
+          <a class="link" routerLink="/admin/attendance" [queryParams]="{ tab: 'teachers' }"
+            >Decide now</a
+          >
+        </p>
+      }
+      @if (data.withoutSalary.length) {
+        <p class="note">
+          Left out, because no salary is set:
+          @for (person of data.withoutSalary; track person.id; let isLast = $last) {
+            <a class="link" [routerLink]="['/admin/staff', person.id, 'edit']">{{
+              person.name
+            }}</a>{{ isLast ? '' : ', ' }}
+          }
+        </p>
+      }
+    }
+
+    <section class="card" [attr.aria-busy]="payroll.isLoading()">
+      <div class="card__head">
+        <div class="title">
+          <h2>{{ data.month | date: 'MMMM y' }}</h2>
+          @if (isDraft) {
+            <app-badge tone="warning">Draft</app-badge>
+          } @else if (unpaid().length) {
+            <app-badge tone="info">Approved</app-badge>
+          } @else {
+            <app-badge tone="success">All paid</app-badge>
+          }
+        </div>
+        <div class="actions">
+          @if (isDraft) {
+            <button type="button" class="btn" [disabled]="action.isBusy()" (click)="recalculate()">
+              Calculate again
+            </button>
+            <button
+              type="button"
+              class="btn btn--gold"
+              [disabled]="action.isBusy()"
+              (click)="question.set('approve')"
+            >
+              Approve
+            </button>
+          } @else {
+            @if (!data.totals.paid && unpaid().length === data.payslips.length) {
+              <button
+                type="button"
+                class="btn"
+                [disabled]="action.isBusy()"
+                (click)="question.set('reopen')"
+              >
+                Change again
+              </button>
+            }
+            @if (unpaid().length) {
+              <button
+                type="button"
+                class="btn btn--gold"
+                [disabled]="action.isBusy() || !toPay().length"
+                (click)="question.set('pay')"
+              >
+                Pay {{ toPay().length }} · {{ formatPkr(payTotal()) }}
+              </button>
+            }
+          }
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              @if (unpaid().length) {
+                <th scope="col" class="check">
+                  <input
+                    type="checkbox"
+                    aria-label="Choose everybody"
+                    [checked]="toPay().length === unpaid().length"
+                    [indeterminate]="toPay().length > 0 && toPay().length < unpaid().length"
+                    (change)="toggleAll()"
+                  />
+                </th>
+              }
+              <th scope="col">Name</th>
+              <th scope="col">Attendance</th>
+              <th scope="col" class="amount">Gross</th>
+              <th scope="col" class="amount">Deductions</th>
+              <th scope="col" class="amount">Net salary</th>
+              <th scope="col">{{ isDraft ? 'Change' : 'Payment' }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (slip of data.payslips; track slip.id) {
+              <tr>
+                @if (unpaid().length) {
+                  <td class="check">
+                    @if (!slip.payment) {
+                      <input
+                        type="checkbox"
+                        [attr.aria-label]="'Pay ' + slip.name"
+                        [checked]="selected().has(slip.id)"
+                        (change)="toggle(slip.id)"
+                      />
+                    }
+                  </td>
+                }
+                <th scope="row">
+                  <a class="link" [routerLink]="['/admin/staff', slip.staffId]">{{ slip.name }}</a>
+                  <small>{{ slip.designation }}</small>
+                </th>
+                <td>
+                  @if (slip.deductedDays) {
+                    {{ slip.deductedDays }} {{ slip.deductedDays === 1 ? 'day' : 'days' }} deducted
+                  } @else {
+                    Nothing deducted
+                  }
+                  <small>
+                    {{ slip.absentDays }} absent, {{ slip.lateCount }} late,
+                    {{ slip.unpaidLeaveDays }} unpaid leave
+                    @if (slip.employedDays < slip.monthDays) {
+                      · here {{ slip.employedDays }} of {{ slip.monthDays }} days
+                    }
+                  </small>
+                </td>
+                <td class="amount">{{ formatPkr(slip.gross) }}</td>
+                <td class="amount">
+                  {{ formatPkr(slip.totalDeductions) }}
+                  @if (slip.advanceDeduction) {
+                    <small>{{ formatPkr(slip.advanceDeduction) }} advance</small>
+                  }
+                </td>
+                <td class="amount is-strong">{{ formatPkr(slip.net) }}</td>
+                <td>
+                  @if (isDraft) {
+                    <button
+                      type="button"
+                      class="btn btn--sm"
+                      [attr.aria-label]="'Change the salary of ' + slip.name"
+                      (click)="edit(slip)"
+                    >
+                      Change
+                    </button>
+                  } @else if (slip.payment; as payment) {
+                    {{ payment.methodName }}, {{ payment.paidOn | date: 'd MMM y' }}
+                    <small>
+                      {{
+                        slip.emailedAt
+                          ? 'Slip emailed'
+                          : slip.email
+                            ? 'Slip not emailed yet'
+                            : 'No email address'
+                      }}
+                    </small>
+                    <div class="actions row-actions">
+                      <a class="link" [routerLink]="['/admin/payroll/slips', slip.id]">Slip</a>
+                      @if (slip.email) {
+                        <button
+                          type="button"
+                          class="link"
+                          [disabled]="action.isBusy()"
+                          [attr.aria-label]="'Email the slip of ' + slip.name + ' again'"
+                          (click)="email(slip)"
+                        >
+                          Email again
+                        </button>
+                      }
+                      <button
+                        type="button"
+                        class="link is-danger"
+                        [attr.aria-label]="'Cancel the payment of ' + slip.name"
+                        (click)="cancelling.set(slip)"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  } @else {
+                    <app-badge tone="warning">Not paid</app-badge>
+                    <div class="actions row-actions">
+                      <a class="link" [routerLink]="['/admin/payroll/slips', slip.id]">Slip</a>
+                    </div>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    @switch (question()) {
+      @case ('approve') {
+        <app-confirm-dialog
+          heading="Approve this payroll?"
+          confirmLabel="Approve"
+          [isBusy]="action.isBusy()"
+          (confirmed)="approve()"
+          (cancelled)="question.set(null)"
+        >
+          {{ formatPkr(data.totals.net) }} for {{ data.payslips.length }} people. The amounts are
+          fixed then: later changes of attendance or salary no longer touch them.
+        </app-confirm-dialog>
+      }
+      @case ('reopen') {
+        <app-confirm-dialog
+          heading="Change this payroll again?"
+          confirmLabel="Make it a draft"
+          [isBusy]="action.isBusy()"
+          (confirmed)="reopen()"
+          (cancelled)="question.set(null)"
+        >
+          It has to be approved again before it can be paid.
+        </app-confirm-dialog>
+      }
+      @case ('pay') {
+        <app-confirm-dialog
+          [heading]="'Pay ' + formatPkr(payTotal())"
+          confirmLabel="Record as paid"
+          [isBusy]="action.isBusy()"
+          [canConfirm]="!payProblem()"
+          (confirmed)="pay()"
+          (cancelled)="question.set(null)"
+        >
+          <div class="stack">
+            <p>
+              For {{ toPay().length }} {{ toPay().length === 1 ? 'person' : 'people' }}. Send the
+              money first: this records it, emails the salary slips and tells the teachers.
+            </p>
+            <label class="field">
+              Paid by
+              <select name="method" [(ngModel)]="method">
+                @for (option of methods; track option[0]) {
+                  <option [value]="option[0]">{{ option[1] }}</option>
+                }
+              </select>
+            </label>
+            <label class="field">
+              Paid on
+              <input type="date" name="paidOn" [max]="today" [(ngModel)]="paidOn" />
+            </label>
+            @if (method() !== 'cash') {
+              <label class="field">
+                Transaction number (optional)
+                <input type="text" name="reference" maxlength="60" [(ngModel)]="reference" />
+              </label>
+              @if (toPay().length > 1) {
+                <p class="hint">It is printed on all these slips.</p>
+              }
+            }
+            @if (payProblem()) {
+              <p class="problem" role="alert">{{ payProblem() }}</p>
+            }
+          </div>
+        </app-confirm-dialog>
+      }
+    }
+
+    @if (editing(); as slip) {
+      <app-confirm-dialog
+        [heading]="slip.name"
+        confirmLabel="Save"
+        [isBusy]="action.isBusy()"
+        [canConfirm]="!editProblem()"
+        (confirmed)="saveEdit(slip)"
+        (cancelled)="editing.set(null)"
+      >
+        <div class="stack">
+          <label class="field">
+            Days to deduct
+            <input
+              type="number"
+              name="deductedDays"
+              min="0"
+              max="31"
+              step="0.5"
+              inputmode="decimal"
+              placeholder="From attendance"
+              [(ngModel)]="deductedDays"
+            />
+          </label>
+          <label class="field">
+            Take back from advance (PKR)
+            <input
+              type="number"
+              name="advance"
+              min="0"
+              step="0.01"
+              inputmode="decimal"
+              placeholder="Monthly instalment"
+              [(ngModel)]="advance"
+            />
+          </label>
+          <p class="hint">Leave a field empty to use what was worked out.</p>
+          @for (line of lines(); track $index) {
+            <div class="line">
+              <input
+                type="text"
+                maxlength="60"
+                [placeholder]="line.kind === 'bonus' ? 'Bonus for' : 'Deduction for'"
+                [name]="'line-' + $index"
+                [attr.aria-label]="'Name of this ' + line.kind"
+                [ngModel]="line.label"
+                (ngModelChange)="changeLine($index, { label: $event })"
+              />
+              <input
+                type="number"
+                min="1"
+                step="0.01"
+                inputmode="decimal"
+                placeholder="Amount"
+                [name]="'line-amount-' + $index"
+                [attr.aria-label]="'Amount of this ' + line.kind"
+                [ngModel]="line.amount"
+                (ngModelChange)="changeLine($index, { amount: $event })"
+              />
+              <button
+                type="button"
+                class="btn btn--sm btn--danger"
+                aria-label="Remove this line"
+                (click)="removeLine($index)"
+              >
+                ×
+              </button>
+            </div>
+          }
+          <div class="actions">
+            <button
+              type="button"
+              class="btn btn--sm"
+              [disabled]="lines().length >= 20"
+              (click)="addLine('bonus')"
+            >
+              + Bonus
+            </button>
+            <button
+              type="button"
+              class="btn btn--sm"
+              [disabled]="lines().length >= 20"
+              (click)="addLine('deduction')"
+            >
+              + Deduction
+            </button>
+          </div>
+          <label class="field">
+            Note for the office (optional)
+            <input type="text" name="note" maxlength="500" [(ngModel)]="note" />
+          </label>
+          @if (editProblem()) {
+            <p class="problem" role="alert">{{ editProblem() }}</p>
+          }
+        </div>
+      </app-confirm-dialog>
+    }
+
+    @if (cancelling(); as slip) {
+      <app-confirm-dialog
+        heading="Cancel this payment?"
+        confirmLabel="Yes, cancel it"
+        [isDanger]="true"
+        [isBusy]="action.isBusy()"
+        (confirmed)="cancelPayment(slip)"
+        (cancelled)="cancelling.set(null)"
+      >
+        Only for a payment recorded by mistake. {{ slip.name }} shows as not paid again{{
+          slip.isTeacher ? ' and is told about it' : ''
+        }}. No money moves.
+      </app-confirm-dialog>
+    }
+  } @else {
+    <app-load-state [source]="payroll" what="this payroll" />
+  }
+</main>

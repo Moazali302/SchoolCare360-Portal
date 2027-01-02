@@ -1,0 +1,130 @@
+@if (summary.data(); as data) {
+  <section class="card" [attr.aria-busy]="summary.isLoading()">
+    <div class="card__head">
+      <div>
+        <h2>Income and spending</h2>
+        <p class="hint">All money received and paid, {{ data.month | date: 'MMMM y' }}</p>
+      </div>
+      <a class="link" routerLink="/admin/ledger">Open ledger</a>
+    </div>
+
+    @if (current(); as now) {
+      <dl class="figures">
+        <div>
+          <dt>Received</dt>
+          <dd>{{ formatPkr(now.income) }}</dd>
+        </div>
+        <div>
+          <dt>Spent</dt>
+          <dd>{{ formatPkr(now.spent) }}</dd>
+        </div>
+        <div>
+          <dt>{{ now.left < 0 ? 'Spent more than received' : 'Left over' }}</dt>
+          <dd [class.is-negative]="now.left < 0">{{ formatPkr(now.left) }}</dd>
+        </div>
+        <div>
+          <dt>Balance today</dt>
+          <dd [class.is-negative]="data.balance < 0">{{ formatPkr(data.balance) }}</dd>
+        </div>
+      </dl>
+    }
+    @if (data.unpaidSalaries.people) {
+      <p class="note">
+        {{ formatPkr(data.unpaidSalaries.amount) }} of salaries for
+        {{ data.unpaidSalaries.people }}
+        {{ data.unpaidSalaries.people === 1 ? 'person is' : 'people are' }} approved but not paid.
+        <a class="link" routerLink="/admin/payroll">Pay now</a>
+      </p>
+    }
+
+    <ul class="legend">
+      <li><span class="swatch swatch--in"></span>Received</li>
+      <li><span class="swatch swatch--out"></span>Spent</li>
+    </ul>
+    <div class="chart" aria-hidden="true">
+      @for (tick of chart().ticks; track tick.position) {
+        <span class="tick" [style.bottom.%]="tick.position"
+          ><span>{{ tick.label }}</span></span
+        >
+      }
+      <div class="bars">
+        @for (month of chart().months; track month.month) {
+          <div class="group" tabindex="-1">
+            <span class="bar bar--in" [style.height.%]="month.incomeHeight"></span>
+            <span class="bar bar--out" [style.height.%]="month.spentHeight"></span>
+            <span class="label">{{ month.month | date: 'MMM' }}</span>
+            <span class="tooltip">
+              <strong>{{ month.month | date: 'MMMM y' }}</strong>
+              <span>Received {{ formatPkr(month.income) }}</span>
+              <span>Spent {{ formatPkr(month.spent) }}</span>
+              <span>Left {{ formatPkr(month.left) }}</span>
+            </span>
+          </div>
+        }
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Month</th>
+            <th scope="col" class="amount">Fees</th>
+            <th scope="col" class="amount">Salaries</th>
+            <th scope="col" class="amount">Advances</th>
+            <th scope="col" class="amount">Expenses</th>
+            <th scope="col" class="amount">Left</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (month of chart().months; track month.month) {
+            <tr>
+              <th scope="row">{{ month.month | date: 'MMM y' }}</th>
+              <td class="amount">{{ formatPkr(month.income) }}</td>
+              <td class="amount">{{ formatPkr(month.salaries) }}</td>
+              <td class="amount">{{ formatPkr(month.advances) }}</td>
+              <td class="amount">{{ formatPkr(month.expenses) }}</td>
+              <td class="amount is-strong" [class.is-negative]="month.left < 0">
+                {{ formatPkr(month.left) }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="split">
+      <div>
+        <h3>Salaries of {{ data.month | date: 'MMMM' }}</h3>
+        <dl class="figures">
+          <div>
+            <dt>Teachers</dt>
+            <dd>{{ formatPkr(data.staffCost.teachers) }}</dd>
+          </div>
+          <div>
+            <dt>Other staff</dt>
+            <dd>{{ formatPkr(data.staffCost.others) }}</dd>
+          </div>
+        </dl>
+      </div>
+      <div>
+        <h3>Expenses by category</h3>
+        <ul class="categories">
+          @for (category of categories(); track category.name) {
+            <li>
+              <span>{{ category.name }}</span>
+              <span>{{ formatPkr(category.amount) }}</span>
+              <span class="track" aria-hidden="true"
+                ><span [style.width.%]="category.width"></span
+              ></span>
+            </li>
+          } @empty {
+            <li class="hint">No expense in this month.</li>
+          }
+        </ul>
+      </div>
+    </div>
+  </section>
+} @else {
+  <app-load-state [source]="summary" what="income and spending" />
+}

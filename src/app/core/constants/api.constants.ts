@@ -136,6 +136,59 @@ export const API = {
     DELETE: (id: number) => `/families/DeleteFamily/${id}`,
     PAYMENT: (id: number) => `/families/CreateFamilyPayment/${id}`
   },
+  ACCOUNT_SETTINGS: {
+    GET: '/account-settings/GetAccountSettings',
+    UPDATE_RULES: '/account-settings/UpdatePayrollRules',
+    UPDATE_OPENING_BALANCE: '/account-settings/UpdateOpeningBalance',
+    CLOSE: '/account-settings/CloseAccounts',
+    HOLIDAYS: '/account-settings/GetHolidays',
+    CREATE_HOLIDAY: '/account-settings/CreateHoliday',
+    DELETE_HOLIDAY: (id: number) => `/account-settings/DeleteHoliday/${id}`
+  },
+  STAFF: {
+    LIST: '/staff/GetAllStaff',
+    GET: (id: number) => `/staff/GetStaff/${id}`,
+    CREATE: '/staff/CreateStaff',
+    UPDATE: (id: number) => `/staff/UpdateStaff/${id}`
+  },
+  STAFF_ATTENDANCE: {
+    DAY: '/staff-attendance/GetStaffDay',
+    MONTH: (staffId: number) => `/staff-attendance/GetStaffMonth/${staffId}`,
+    MARK: '/staff-attendance/MarkStaff'
+  },
+  PAYROLL: {
+    LIST: '/payroll/GetPayrolls',
+    GET: '/payroll/GetPayroll',
+    GENERATE: '/payroll/GeneratePayroll',
+    RECALCULATE: '/payroll/RecalculatePayroll',
+    APPROVE: '/payroll/ApprovePayroll',
+    REOPEN: '/payroll/ReopenPayroll',
+    UPDATE_PAYSLIP: (id: number) => `/payroll/UpdatePayslip/${id}`,
+    PAY: '/payroll/PaySalaries',
+    CANCEL_PAYMENT: (id: number) => `/payroll/CancelSalaryPayment/${id}`,
+    SLIP: (id: number) => `/payroll/GetSalarySlip/${id}`,
+    EMAIL_SLIP: (id: number) => `/payroll/EmailSalarySlip/${id}`,
+    MINE: '/payroll/GetMySalaries',
+    STAFF_ACCOUNT: (staffId: number) => `/payroll/GetStaffAccount/${staffId}`,
+    CREATE_ADVANCE: (staffId: number) => `/payroll/CreateAdvance/${staffId}`,
+    CANCEL_ADVANCE: (id: number) => `/payroll/CancelAdvance/${id}`
+  },
+  EXPENSES: {
+    LIST: '/expenses/GetExpenses',
+    CATEGORIES: '/expenses/GetExpenseCategories',
+    CREATE: '/expenses/CreateExpense',
+    CANCEL: (id: number) => `/expenses/CancelExpense/${id}`,
+    UPLOAD_BILL: (id: number) => `/expenses/UploadExpenseBill/${id}`,
+    BILL: (id: number) => `/expenses/GetExpenseBill/${id}`,
+    RECURRING: '/expenses/GetRecurringExpenses',
+    CREATE_RECURRING: '/expenses/CreateRecurringExpense',
+    UPDATE_RECURRING: (id: number) => `/expenses/UpdateRecurringExpense/${id}`,
+    DELETE_RECURRING: (id: number) => `/expenses/DeleteRecurringExpense/${id}`
+  },
+  LEDGER: {
+    GET: '/ledger/GetLedger',
+    SUMMARY: '/ledger/GetFinanceSummary'
+  },
   ADMISSIONS: {
     LIST: '/admissions/GetAllInquiries',
     SUMMARY: '/admissions/GetInquirySummary',

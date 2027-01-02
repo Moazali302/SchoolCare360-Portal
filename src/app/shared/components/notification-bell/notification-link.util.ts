@@ -24,6 +24,7 @@ const LINKS: Record<Role, Links> = {
     plan_expiring: '/admin/complaints/raise',
     result_submitted: (id) => `/admin/exams/papers/${id}`,
     announcement: '/admin/announcements',
+    expense_due: '/admin/expenses',
   },
   [Role.TEACHER]: {
     leave_decided: '/teacher/leaves',
@@ -35,6 +36,7 @@ const LINKS: Record<Role, Links> = {
     substitution: '/teacher/duties',
     timetable: '/teacher/classes',
     announcement: '/teacher/announcements',
+    salary_paid: (id) => `/teacher/salary/${id}`,
   },
   [Role.STUDENT]: {
     student_leave_decided: '/parent/attendance',

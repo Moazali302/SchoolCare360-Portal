@@ -1,8 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { EMPTY, of, throwError } from 'rxjs';
 import { FeeAnalytics } from '@app/core/models/fee.model';
 import { AdminFeesService } from '@app/core/services/admin-fees.service';
+import { LedgerService } from '@app/core/services/ledger.service';
 import { ToastService } from '@app/core/services/toast.service';
 import { feeRecord } from '../fees/fees.testing';
 import { AdminAnalyticsComponent } from './admin-analytics';
@@ -38,6 +39,7 @@ describe('AdminAnalyticsComponent', () => {
       providers: [
         provideRouter([]),
         { provide: AdminFeesService, useValue: service },
+        { provide: LedgerService, useValue: { getSummary: () => EMPTY } },
         { provide: ToastService, useValue: { success: vi.fn(), error: vi.fn() } },
       ],
     });

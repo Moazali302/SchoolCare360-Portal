@@ -1,0 +1,96 @@
+<main class="page">
+  <header class="head">
+    <div>
+      <h1>Staff &amp; Salaries</h1>
+      <p>Teachers are listed on their own. Add the accountant, guards and everyone else here.</p>
+    </div>
+    <a class="btn btn--primary" routerLink="/admin/staff/add">+ Add staff</a>
+  </header>
+
+  @if (staff.data(); as data) {
+    <section class="card" [attr.aria-busy]="staff.isLoading()">
+      <div class="card__head">
+        <app-segmented-control label="Which staff" [options]="views" [(value)]="view" />
+        <label class="field search">
+          <input
+            #searchBox
+            type="search"
+            maxlength="100"
+            aria-label="Search staff"
+            placeholder="Name, job, phone or CNIC"
+            [value]="searchText()"
+            (input)="searchText.set(searchBox.value)"
+          />
+        </label>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              <th scope="col" class="amount">Monthly salary</th>
+              <th scope="col" class="amount">Advance left</th>
+              <th scope="col">Bank account</th>
+              <th scope="col">Email for slip</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (person of data.items; track person.id) {
+              <tr>
+                <th scope="row">
+                  <a class="link" [routerLink]="['/admin/staff', person.id]">{{ person.name }}</a>
+                  <small>
+                    {{ person.designation }}
+                    @if (person.leftOn) {
+                      · last day {{ person.leftOn | date: 'd MMM y' }}
+                    }
+                  </small>
+                </th>
+                <td class="amount is-strong">
+                  @if (person.monthlySalary) {
+                    {{ formatPkr(person.monthlySalary) }}
+                    @if (allowancesOf(person); as allowances) {
+                      <small>+ {{ formatPkr(allowances) }} allowances</small>
+                    }
+                  } @else {
+                    <a [routerLink]="['/admin/staff', person.id, 'edit']" class="link"
+                      >Set salary</a
+                    >
+                  }
+                </td>
+                <td class="amount">
+                  {{ person.advanceBalance ? formatPkr(person.advanceBalance) : '—' }}
+                </td>
+                <td>{{ person.bankName || (person.accountNumber ? 'Saved' : '—') }}</td>
+                <td>
+                  @if (person.email) {
+                    {{ person.email }}
+                  } @else {
+                    <app-badge tone="warning">No email</app-badge>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5">
+                  {{ searchText() ? 'Nobody matches this search.' : 'Nobody here yet.' }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (data.total) {
+        <app-pagination
+          [page]="data.page"
+          [limit]="data.limit"
+          [total]="data.total"
+          [isDisabled]="staff.isLoading()"
+          (pageChange)="page.set($event)"
+        />
+      }
+    </section>
+  } @else {
+    <app-load-state [source]="staff" what="the staff" />
+  }
+</main>

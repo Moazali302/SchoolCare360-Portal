@@ -32,9 +32,11 @@
                 @if (openGroup() === item.label) {
                   <ul class="sidebar__list sidebar__sublist">
                     @for (child of item.children; track child.route) {
-                      <li>
-                        <ng-container [ngTemplateOutlet]="link" [ngTemplateOutletContext]="{ $implicit: child }" />
-                      </li>
+                      @if (isShown(child.feature)) {
+                        <li>
+                          <ng-container [ngTemplateOutlet]="link" [ngTemplateOutletContext]="{ $implicit: child }" />
+                        </li>
+                      }
                     }
                   </ul>
                 }

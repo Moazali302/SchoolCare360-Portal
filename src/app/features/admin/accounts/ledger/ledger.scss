@@ -1,0 +1,68 @@
+@use '../accounts-page' as theme;
+
+@include theme.base;
+
+.table-wrap {
+  @include theme.scroll-table(760px);
+
+  margin-bottom: 14px;
+
+  td:first-child {
+    white-space: nowrap;
+  }
+}
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 12px;
+
+  @media (max-width: 640px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.is-in {
+  color: theme.$success;
+}
+.print-only {
+  display: none;
+}
+
+@page {
+  margin: 12mm;
+}
+@media print {
+  .page {
+    display: block;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    background: #fff;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block;
+  }
+  .stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: 14px 0;
+  }
+  .card {
+    box-shadow: none;
+  }
+  .table-wrap {
+    overflow: visible;
+
+    table {
+      min-width: 0;
+      font-size: 11px;
+    }
+    tr :is(th, td) {
+      padding: 4px 8px;
+    }
+    tr {
+      break-inside: avoid;
+    }
+  }
+}

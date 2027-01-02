@@ -50,6 +50,42 @@ export const adminRoutes: Routes = [
       import('./fees/fee-account/fee-account').then((m) => m.FeeAccountComponent),
   },
   { path: 'fees', component: AdminFeesComponent },
+  {
+    path: 'staff/add',
+    loadComponent: () => import('./accounts/staff-form/staff-form').then((m) => m.StaffFormComponent),
+  },
+  {
+    path: 'staff/:id/edit',
+    loadComponent: () => import('./accounts/staff-form/staff-form').then((m) => m.StaffFormComponent),
+  },
+  {
+    path: 'staff/:id',
+    loadComponent: () => import('./accounts/staff-account/staff-account').then((m) => m.StaffAccountComponent),
+  },
+  {
+    path: 'staff',
+    loadComponent: () => import('./accounts/staff-listing/staff-listing').then((m) => m.StaffListingComponent),
+  },
+  {
+    path: 'payroll/slips/:id',
+    loadComponent: () => import('./accounts/slip-page/slip-page').then((m) => m.SlipPageComponent),
+  },
+  {
+    path: 'payroll',
+    loadComponent: () => import('./accounts/payroll/payroll').then((m) => m.PayrollComponent),
+  },
+  {
+    path: 'expenses',
+    loadComponent: () => import('./accounts/expenses/expenses').then((m) => m.ExpensesComponent),
+  },
+  {
+    path: 'ledger',
+    loadComponent: () => import('./accounts/ledger/ledger').then((m) => m.LedgerComponent),
+  },
+  {
+    path: 'account-settings',
+    loadComponent: () => import('./accounts/account-settings/account-settings').then((m) => m.AccountSettingsComponent),
+  },
   planRoutes('analytics', [
     { path: 'analytics', component: AdminAnalyticsComponent },
   ]),

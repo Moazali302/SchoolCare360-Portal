@@ -1,0 +1,262 @@
+<main class="page">
+  <header class="head">
+    <div>
+      <h1>Account Settings</h1>
+      <p>Rules for salaries, holidays, and the start and end of the books</p>
+    </div>
+  </header>
+
+  @if (settings.data(); as data) {
+    <div class="columns">
+      <div class="stack">
+        <form class="card stack" novalidate (ngSubmit)="saveRules()">
+          <h2>Salary rules</h2>
+          <div class="fields">
+            <label class="field">
+              One day's pay is the salary divided by
+              <input
+                type="number"
+                name="salaryDays"
+                min="20"
+                max="31"
+                inputmode="numeric"
+                [(ngModel)]="salaryDays"
+              />
+            </label>
+            <label class="field">
+              Late arrivals that cost one day
+              <input
+                type="number"
+                name="latesPerDay"
+                min="0"
+                max="31"
+                inputmode="numeric"
+                [(ngModel)]="latesPerDay"
+              />
+            </label>
+          </div>
+          <p class="hint">0 late arrivals means being late is never deducted.</p>
+
+          <h3>Paid leave in a year</h3>
+          <div class="fields">
+            <label class="field">
+              Casual days
+              <input
+                type="number"
+                name="casualDays"
+                min="0"
+                max="365"
+                inputmode="numeric"
+                [(ngModel)]="casualDays"
+              />
+            </label>
+            <label class="field">
+              Sick days
+              <input
+                type="number"
+                name="sickDays"
+                min="0"
+                max="365"
+                inputmode="numeric"
+                [(ngModel)]="sickDays"
+              />
+            </label>
+            <label class="field">
+              Other days
+              <input
+                type="number"
+                name="otherDays"
+                min="0"
+                max="365"
+                inputmode="numeric"
+                [(ngModel)]="otherDays"
+              />
+            </label>
+          </div>
+          <p class="hint">More approved leave than this is unpaid.</p>
+
+          <fieldset>
+            <legend>Weekly days off</legend>
+            @for (day of weekdays; track day) {
+              <label class="choice">
+                <input
+                  type="checkbox"
+                  [checked]="weeklyOff().includes($index)"
+                  (change)="toggleDay($index)"
+                />
+                {{ day }}
+              </label>
+            }
+          </fieldset>
+          <label class="choice">
+            <input type="checkbox" name="usesCheckIns" [(ngModel)]="usesCheckIns" />
+            Deduct absences and late arrivals from the teachers' check-ins
+          </label>
+          <button
+            type="submit"
+            class="btn btn--gold save"
+            [disabled]="!!rulesProblem() || savingRules.isBusy()"
+          >
+            {{ savingRules.isBusy() ? 'Saving…' : 'Save rules' }}
+          </button>
+          @if (rulesProblem()) {
+            <p class="hint">{{ rulesProblem() }}</p>
+          }
+        </form>
+
+        <section class="card stack">
+          <div class="card__head heading">
+            <div>
+              <h2>Holidays {{ year() }}</h2>
+              <p class="hint">Nobody is absent on these days.</p>
+            </div>
+            <div class="actions">
+              <button type="button" class="btn btn--sm" (click)="year.set(year() - 1)">
+                ‹ {{ year() - 1 }}
+              </button>
+              <button type="button" class="btn btn--sm" (click)="year.set(year() + 1)">
+                {{ year() + 1 }} ›
+              </button>
+            </div>
+          </div>
+          @if (holidays.data(); as items) {
+            <ul class="holidays">
+              @for (holiday of items; track holiday.id) {
+                <li>
+                  <div>
+                    <strong>{{ holiday.title }}</strong>
+                    <small>
+                      {{ holiday.fromDate | date: 'd MMM y' }}
+                      @if (holiday.toDate !== holiday.fromDate) {
+                        to {{ holiday.toDate | date: 'd MMM y' }}
+                      }
+                    </small>
+                  </div>
+                  <button
+                    type="button"
+                    class="btn btn--sm btn--danger"
+                    [disabled]="holidayAction.isBusy()"
+                    [attr.aria-label]="'Delete ' + holiday.title"
+                    (click)="removeHoliday(holiday)"
+                  >
+                    Delete
+                  </button>
+                </li>
+              } @empty {
+                <li class="hint">No holiday added for this year.</li>
+              }
+            </ul>
+          } @else {
+            <app-load-state [source]="holidays" what="the holidays" />
+          }
+          <form class="fields" novalidate (ngSubmit)="addHoliday()">
+            <label class="field">
+              Holiday
+              <input
+                type="text"
+                name="title"
+                maxlength="100"
+                placeholder="Pakistan Day"
+                [(ngModel)]="title"
+              />
+            </label>
+            <label class="field">
+              From
+              <input type="date" name="fromDate" [(ngModel)]="fromDate" />
+            </label>
+            <label class="field">
+              To (if more than a day)
+              <input type="date" name="toDate" [min]="fromDate()" [(ngModel)]="toDate" />
+            </label>
+            <button
+              type="submit"
+              class="btn add"
+              [disabled]="!canAddHoliday() || holidayAction.isBusy()"
+            >
+              Add holiday
+            </button>
+          </form>
+        </section>
+      </div>
+
+      <div class="stack">
+        <form class="card stack" novalidate (ngSubmit)="saveOpening()">
+          <div>
+            <h2>Opening balance</h2>
+            <p class="hint">What the school had in cash and bank when this ledger starts.</p>
+          </div>
+          <label class="field">
+            Amount (PKR)
+            <input
+              type="number"
+              name="openingAmount"
+              step="0.01"
+              inputmode="decimal"
+              [(ngModel)]="openingAmount"
+            />
+          </label>
+          <label class="field">
+            Ledger starts on
+            <input type="date" name="openingDate" [(ngModel)]="openingDate" />
+          </label>
+          <p class="hint">Anything before this day is not counted. Empty counts everything.</p>
+          <button
+            type="submit"
+            class="btn btn--gold"
+            [disabled]="openingAmount() === null || savingOpening.isBusy()"
+          >
+            {{ savingOpening.isBusy() ? 'Saving…' : 'Save opening balance' }}
+          </button>
+        </form>
+
+        <section class="card stack">
+          <div>
+            <h2>Close months</h2>
+            <p class="hint">
+              In a closed month no fee, salary or expense can be added or cancelled any more.
+            </p>
+          </div>
+          @if (data.closedThrough; as month) {
+            <p class="note">Closed up to {{ month | date: 'MMMM y' }}.</p>
+          }
+          <label class="field">
+            Close up to and including
+            <input type="month" name="closeMonth" [max]="lastFullMonth" [(ngModel)]="closeMonth" />
+          </label>
+          <button
+            type="button"
+            class="btn"
+            [disabled]="
+              !closeMonth() || closeMonth() > lastFullMonth || closeMonth() === data.closedThrough
+            "
+            (click)="closing.set(closeMonth())"
+          >
+            Close
+          </button>
+          @if (data.closedThrough) {
+            <button type="button" class="link" (click)="closing.set(null)">Open all months</button>
+          }
+        </section>
+      </div>
+    </div>
+
+    @if (closing() !== undefined) {
+      @let month = closing() ?? null;
+      <app-confirm-dialog
+        [heading]="month ? 'Close up to ' + (month | date: 'MMMM y') + '?' : 'Open all months?'"
+        [confirmLabel]="month ? 'Close' : 'Open'"
+        [isBusy]="closeAction.isBusy()"
+        (confirmed)="close(month)"
+        (cancelled)="closing.set(undefined)"
+      >
+        {{
+          month
+            ? 'Nothing in these months can be changed until you open them again.'
+            : 'Payments and expenses of all months can be changed again.'
+        }}
+      </app-confirm-dialog>
+    }
+  } @else {
+    <app-load-state [source]="settings" what="the account settings" />
+  }
+</main>

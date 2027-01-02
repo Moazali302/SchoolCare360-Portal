@@ -56,6 +56,14 @@ describe('SidebarComponent', () => {
     ]);
   });
 
+  it('opens the menu of a page that is reached another way', async () => {
+    const { fixture, children } = render('/admin/dashboard', Role.ADMIN);
+    expect(children()).toEqual([]);
+    await TestBed.inject(Router).navigateByUrl('/admin/payroll?month=2026-12').catch(() => null);
+    fixture.detectChanges();
+    expect(children()).toContain('/admin/payroll');
+  });
+
   it('closes the drawer on the close button, Escape and navigation', async () => {
     const { fixture } = render('/super-admin/dashboard');
     const { isOpen } = TestBed.inject(SidebarService);
@@ -94,15 +102,24 @@ describe('SidebarComponent', () => {
       const { fixture } = render('/', role);
       TestBed.inject(CurrentPlanService).plan.set({
         plan: 'Basic',
-        features: ['student_portal', 'leaves', 'documents', 'teacher_check_in'].map((key) => ({
+        features: ['student_portal', 'leaves', 'families', 'documents', 'teacher_check_in'].map((key) => ({
           key,
           label: key,
           plan: 'Advanced',
           isOpen: false,
         })),
       } as SchoolPlan);
+      // One menu after another: only one is open at a time.
+      const element = fixture.nativeElement as HTMLElement;
+      const anchors = () => [...element.querySelectorAll('a')];
       fixture.detectChanges();
-      return [...(fixture.nativeElement as HTMLElement).querySelectorAll('a')].map((link) => ({
+      const found = new Map(anchors().map((link) => [link.getAttribute('href'), link]));
+      for (const group of element.querySelectorAll<HTMLButtonElement>('.sidebar__group')) {
+        group.click();
+        fixture.detectChanges();
+        for (const link of anchors()) found.set(link.getAttribute('href'), link);
+      }
+      return [...found.values()].map((link) => ({
         href: link.getAttribute('href'),
         isLocked: !!link.querySelector('.sidebar__lock'),
       }));
@@ -112,6 +129,7 @@ describe('SidebarComponent', () => {
       const shown = links(Role.ADMIN);
       expect(shown).toContainEqual({ href: '/admin/documents/leaving', isLocked: true });
       expect(shown).toContainEqual({ href: '/admin/students', isLocked: false });
+      expect(shown).toContainEqual({ href: '/admin/families', isLocked: true });
     });
 
     it('leaves it out for teachers, with the button at the bottom', () => {

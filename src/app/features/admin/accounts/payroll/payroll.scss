@@ -1,0 +1,50 @@
+@use '../accounts-page' as theme;
+
+@include theme.base;
+
+.table-wrap {
+  @include theme.scroll-table(860px);
+}
+.start {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+.title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.check {
+  width: 20px;
+
+  input {
+    width: 18px;
+    height: 18px;
+    accent-color: theme.$brand;
+  }
+}
+.row-actions {
+  gap: 4px 14px;
+  margin-top: 4px;
+}
+.is-danger {
+  color: theme.$danger;
+}
+.problem {
+  margin: 0;
+  color: theme.$danger;
+  font-size: 13px;
+  font-weight: 600;
+}
+.line {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) auto;
+  align-items: center;
+  gap: 8px;
+
+  input {
+    @include theme.control;
+  }
+}

@@ -47,6 +47,9 @@
       @case ('teachers') {
         <app-admin-teacher-attendance [date]="dateKey()" />
       }
+      @case ('staff') {
+        <app-staff-day [date]="dateKey()" />
+      }
       @case ('leaves') {
         <app-leave-requests [summary]="leaveSummary()" (decided)="loadLeaveSummary()" />
       }

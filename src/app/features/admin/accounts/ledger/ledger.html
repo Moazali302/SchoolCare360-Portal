@@ -1,0 +1,150 @@
+<main class="page">
+  <header class="head">
+    <div>
+      <h1>Ledger</h1>
+      <p class="no-print">Fees that came in, salaries and expenses that went out</p>
+      <p class="print-only">{{ from() | date: 'd MMMM y' }} to {{ to() | date: 'd MMMM y' }}</p>
+    </div>
+    @if (ledger.data(); as data) {
+      <div class="actions no-print">
+        <button type="button" class="btn" [disabled]="exporting.isBusy()" (click)="print()">
+          Print or save PDF
+        </button>
+        <button
+          type="button"
+          class="btn btn--primary"
+          [disabled]="exporting.isBusy()"
+          (click)="download(data)"
+        >
+          {{ exporting.isBusy() ? 'Preparing…' : 'Download Excel (CSV)' }}
+        </button>
+      </div>
+    }
+  </header>
+
+  <section class="card filters no-print" aria-label="Filters">
+    <label class="field">
+      Month
+      <input #monthBox type="month" [value]="month()" (change)="showMonth(monthBox.value)" />
+    </label>
+    <label class="field">
+      From
+      <input #fromBox type="date" [value]="from()" (change)="showFrom(fromBox.value)" />
+    </label>
+    <label class="field">
+      To
+      <input #toBox type="date" [value]="to()" (change)="showTo(toBox.value)" />
+    </label>
+    <label class="field">
+      Type
+      <select #kindBox [value]="kind()" (change)="kind.set($any(kindBox.value))">
+        <option value="">All</option>
+        @for (option of kinds; track option[0]) {
+          <option [value]="option[0]">{{ option[1] }}</option>
+        }
+      </select>
+    </label>
+    <label class="field">
+      Paid by
+      <select #methodBox [value]="method()" (change)="method.set($any(methodBox.value))">
+        <option value="">All</option>
+        @for (option of methods; track option[0]) {
+          <option [value]="option[0]">{{ option[1] }}</option>
+        }
+      </select>
+    </label>
+    <label class="field">
+      Search
+      <input
+        #searchBox
+        type="search"
+        maxlength="100"
+        placeholder="Name or title"
+        [value]="searchText()"
+        (input)="searchText.set(searchBox.value)"
+      />
+    </label>
+  </section>
+
+  @if (ledger.data(); as data) {
+    <section class="stats" aria-label="Totals">
+      <div class="card stat">
+        <span>Opening balance</span>
+        <strong>{{ formatPkr(data.openingBalance) }}</strong>
+        <a class="link no-print" routerLink="/admin/account-settings">Set the start</a>
+      </div>
+      <div class="card stat">
+        <span>Money in</span>
+        <strong>{{ formatPkr(data.totalIn) }}</strong>
+      </div>
+      <div class="card stat">
+        <span>Money out</span>
+        <strong>{{ formatPkr(data.totalOut) }}</strong>
+      </div>
+      <div class="card stat">
+        <span>Closing balance</span>
+        <strong>{{ formatPkr(data.closingBalance) }}</strong>
+      </div>
+    </section>
+    @if (isFiltered()) {
+      <p class="note">
+        Money in and out count only what the filters show. The balances always count everything.
+      </p>
+    }
+
+    <section class="card" [attr.aria-busy]="ledger.isLoading()">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Date</th>
+              <th scope="col">For</th>
+              <th scope="col">Paid by</th>
+              <th scope="col" class="amount">Money in</th>
+              <th scope="col" class="amount">Money out</th>
+              <th scope="col" class="amount">Balance</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (entry of printed() ?? data.items; track entry.kind + entry.referenceId) {
+              <tr>
+                <td>{{ entry.date | date: 'd MMM y' }}</td>
+                <th scope="row">
+                  {{ entry.title }}
+                  <small>
+                    {{ entry.kind === 'expense' ? entry.category : kindLabels[entry.kind]
+                    }}{{ entry.detail ? ', ' + entry.detail : '' }}
+                  </small>
+                </th>
+                <td>{{ methodLabels[entry.method] }}</td>
+                <td class="amount is-in">{{ entry.moneyIn ? formatPkr(entry.moneyIn) : '' }}</td>
+                <td class="amount">{{ entry.moneyOut ? formatPkr(entry.moneyOut) : '' }}</td>
+                <td class="amount is-strong">{{ formatPkr(entry.balance) }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6">
+                  {{
+                    isFiltered() ? 'Nothing matches the filters.' : 'No money moved in this time.'
+                  }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (data.total) {
+        <app-pagination
+          class="no-print"
+          [page]="data.page"
+          [limit]="data.limit"
+          [total]="data.total"
+          [isDisabled]="ledger.isLoading()"
+          (pageChange)="page.set($event)"
+        />
+      }
+    </section>
+  } @else {
+    <app-load-state [source]="ledger" what="the ledger" />
+  }
+</main>
