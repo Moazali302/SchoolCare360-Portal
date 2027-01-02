@@ -27,7 +27,9 @@ export type NotificationType =
   | 'contact_message'
   | 'website_review'
   | 'school_registered'
-  | 'plan_expiring';
+  | 'plan_expiring'
+  | 'salary_paid'
+  | 'expense_due';
 
 export interface AppNotification {
   id: number;
